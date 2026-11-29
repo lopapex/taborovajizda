@@ -15,8 +15,8 @@ use WP_Query;
  */
 final class Home
 {
-    public const PHONE = '605 947 103';
-    public const PHONE_URI = 'tel:+420605947103';
+    public const PHONE = '776 173 997';
+    public const PHONE_URI = 'tel:+420776173997';
     public const ADDRESS = 'Pionýrů 1332<br>564 01 Žamberk';
 
     /** Activity posts grouped by slug; unknown slugs fall into "Další aktivity". */
