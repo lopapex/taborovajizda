@@ -35,6 +35,10 @@ function admin_url(string $path): string
 {
     return 'https://example.test/wp-admin/' . $path;
 }
+function home_url(string $path): string
+{
+    return 'https://example.test' . $path;
+}
 function add_query_arg(array $args, string $url): string
 {
     return $url . '?' . http_build_query($args);

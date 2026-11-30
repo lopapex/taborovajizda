@@ -12,7 +12,9 @@ namespace TaborovaJizda\Theme;
  * The e-mail links to an image this site draws on request. The link holds the
  * registration number, the account and the amount with a signature, never
  * personal data, so an e-mail keeps its code even when the payment settings
- * change later. No outside service sees the payment.
+ * change later. No outside service sees the payment. The image is served on the
+ * front end (`/?tj_payment_qr=1&…`): production sends logged-out visitors of
+ * wp-admin, admin-post.php included, to the home page.
  */
 final class PaymentQr
 {
@@ -22,8 +24,11 @@ final class PaymentQr
 
     public function register(): void
     {
-        add_action('admin_post_nopriv_' . self::ACTION, [$this, 'serve']);
-        add_action('admin_post_' . self::ACTION, [$this, 'serve']);
+        add_action('init', function (): void {
+            if (isset($_GET[self::ACTION])) {
+                $this->serve();
+            }
+        }, 0);
     }
 
     /** Czech account "prefix-number/bank" as an IBAN; null when the account is not in that format. */
@@ -67,7 +72,7 @@ final class PaymentQr
     {
         $query = ['r' => $reference, 'u' => trim($account), 'a' => (string) ($amount ?? '')];
 
-        return add_query_arg(['action' => self::ACTION] + $query + ['s' => self::signature($query)], admin_url('admin-post.php'));
+        return add_query_arg([self::ACTION => '1'] + $query + ['s' => self::signature($query)], home_url('/'));
     }
 
     public function serve(): never
