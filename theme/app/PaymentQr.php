@@ -4,13 +4,11 @@ declare(strict_types=1);
 
 namespace TaborovaJizda\Theme;
 
-use DateTimeImmutable;
-
 /**
  * The Czech "QR Platba" (SPD 1.0) code in the payment section (Payment): account,
  * amount, the child's personal ID as the variable symbol and the child's name.
- * Banks take the code's date as the day to send the money, so it is the day
- * after the code is drawn; the deadline (end of June) stays in the e-mail text.
+ * The code has no date: without one the bank pays at once, and the deadline
+ * (end of June) stays in the e-mail text.
  * The e-mail links to an image this site draws on request. The link holds the
  * registration number, the account and the amount with a signature, never
  * personal data, so an e-mail keeps its code even when the payment settings
@@ -44,15 +42,12 @@ final class PaymentQr
     }
 
     /** The SPD string; banks read it from the QR code. */
-    public static function spd(string $account, ?int $amount, string $personalId, string $message, ?DateTimeImmutable $due): string
+    public static function spd(string $account, ?int $amount, string $personalId, string $message): string
     {
         $parts = ['SPD', '1.0', 'ACC:' . (self::iban($account) ?? throw new \InvalidArgumentException('Unknown account format.'))];
         if ($amount !== null && $amount > 0) {
             $parts[] = 'AM:' . number_format($amount, 2, '.', '');
             $parts[] = 'CC:CZK';
-        }
-        if ($due !== null) {
-            $parts[] = 'DT:' . $due->format('Ymd');
         }
         $symbol = preg_replace('/\D/', '', $personalId) ?? '';
         if ($symbol !== '' && strlen($symbol) <= 10) {
@@ -84,12 +79,10 @@ final class PaymentQr
         $payload = null;
         if ($query['r'] !== '' && hash_equals(self::signature($query), (string) ($_GET['s'] ?? ''))) {
             try {
-                // The bank sends the money the next day; a later date would let it wait until the deadline.
-                $due = new DateTimeImmutable('tomorrow');
                 $child = $query['r'] === self::SAMPLE ? ['rc' => '165512/1234', 'name' => 'Anna Ukazkova'] : self::child((int) $query['r']);
                 if ($child !== null) {
                     $amount = ctype_digit($query['a']) ? (int) $query['a'] : null;
-                    $payload = self::spd($query['u'], $amount, $child['rc'], 'Tabor ' . $child['name'], $due);
+                    $payload = self::spd($query['u'], $amount, $child['rc'], 'Tabor ' . $child['name']);
                 }
             } catch (\Throwable $error) {
                 error_log('[taborovajizda] Payment QR unavailable: ' . $error->getMessage());

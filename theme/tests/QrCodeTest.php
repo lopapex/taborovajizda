@@ -59,11 +59,11 @@ if (count(QrCode::matrix(str_repeat('x', 210))) !== 57) {
 if (PaymentQr::iban('27-3094190207/0100') !== 'CZ7001000000273094190207' || PaymentQr::iban('12/34') !== null) {
     $fail('Unexpected IBAN: ' . PaymentQr::iban('27-3094190207/0100'));
 }
-$spd = PaymentQr::spd('27-3094190207/0100', 5900, '165512/1234', 'Tábor 2027 Anna Ukázková*', new DateTimeImmutable('2027-06-30'));
-if ($spd !== 'SPD*1.0*ACC:CZ7001000000273094190207*AM:5900.00*CC:CZK*DT:20270630*X-VS:1655121234*MSG:TABOR 2027 ANNA UKAZKOVA') {
+$spd = PaymentQr::spd('27-3094190207/0100', 5900, '165512/1234', 'Tábor 2027 Anna Ukázková*');
+if ($spd !== 'SPD*1.0*ACC:CZ7001000000273094190207*AM:5900.00*CC:CZK*X-VS:1655121234*MSG:TABOR 2027 ANNA UKAZKOVA') {
     $fail('Unexpected SPD: ' . $spd);
 }
-if (PaymentQr::spd('27-3094190207/0100', null, '', '', null) !== 'SPD*1.0*ACC:CZ7001000000273094190207') {
+if (PaymentQr::spd('27-3094190207/0100', null, '', '') !== 'SPD*1.0*ACC:CZ7001000000273094190207') {
     $fail('Unknown values must stay out of the SPD string');
 }
 
