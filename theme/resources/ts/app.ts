@@ -910,8 +910,8 @@ const czechMonths = ['leden', 'únor', 'březen', 'duben', 'květen', 'červen',
  * Replaces the native date picker (which follows the browser language) with
  * Czech day / month / year selects; the original input receives the ISO date.
  */
-function initialiseCzechDateInputs(): void {
-  $$<HTMLInputElement>('input[type="date"][data-czech-date]').forEach((input) => {
+function initialiseCzechDateInputs(root: ParentNode = document): void {
+  $$<HTMLInputElement>('input[type="date"][data-czech-date]', root).forEach((input) => {
     const pad = (value: number) => String(value).padStart(2, '0');
     const makeSelect = (label: string, options: Array<[string, string]>) => {
       const select = document.createElement('select');
@@ -952,13 +952,91 @@ function initialiseCzechDateInputs(): void {
   });
 }
 
-function initialisePersonalIdValidation(): void {
-  const input = $<HTMLInputElement>('#rodne_c');
-  if (!input) return;
-  const pattern = /^\d{0,2}((0[1-9]|1[0-2])|(2[1-9]|3[0-2])|(5[1-9]|6[0-2])|(7[1-9]|8[0-2]))(0[1-9]|[1-2][0-9]|3[01])\/?[0-9]{3,4}$/;
-  const validate = () => input.setCustomValidity(input.value.trim() === '' || pattern.test(input.value.trim()) ? '' : 'Rodné číslo nemá správný formát.');
-  input.addEventListener('input', validate);
-  input.addEventListener('blur', validate);
+const personalIdPattern = /^\d{0,2}((0[1-9]|1[0-2])|(2[1-9]|3[0-2])|(5[1-9]|6[0-2])|(7[1-9]|8[0-2]))(0[1-9]|[1-2][0-9]|3[01])\/?[0-9]{3,4}$/;
+
+/** Format of every personal ID, and no child twice in one registration. */
+function initialisePersonalIdValidation(root: ParentNode = document): void {
+  $$<HTMLInputElement>('input[data-personal-id]', root).forEach((input) => {
+    const validate = () => {
+      const value = input.value.trim();
+      const digits = value.replace(/\D/g, '');
+      const twice = digits !== '' && $$<HTMLInputElement>('input[data-personal-id]', input.form ?? document)
+        .some((other) => other !== input && other.value.replace(/\D/g, '') === digits);
+      input.setCustomValidity(
+        value !== '' && !personalIdPattern.test(value) ? 'Rodné číslo nemá správný formát.'
+          : twice ? 'Toto rodné číslo už má v přihlášce jiné dítě.' : '',
+      );
+    };
+    input.addEventListener('input', validate);
+    input.addEventListener('blur', validate);
+  });
+}
+
+/**
+ * "Přidat sourozence": another child card in step 1 (from a template) with its
+ * own health notes in step 3, as many as the family needs. The surname and the
+ * travel choices start as the first child's. Without JavaScript the form stays
+ * for one child.
+ */
+function initialiseSiblings(): void {
+  const form = $<HTMLFormElement>('[data-registration-form]');
+  const template = $<HTMLTemplateElement>('template[data-sibling-template]', form ?? document);
+  const noteTemplate = $<HTMLTemplateElement>('template[data-sibling-note-template]', form ?? document);
+  const list = $('[data-siblings]', form ?? document);
+  const notes = $('[data-sibling-notes]', form ?? document);
+  const add = $<HTMLButtonElement>('[data-sibling-add]', form ?? document);
+  if (!form || !template || !noteTemplate || !list || !notes || !add) return;
+
+  const maxChildren = 10;
+  let next = 0;
+  const fromTemplate = (source: HTMLTemplateElement, index: number) => {
+    const holder = document.createElement('div');
+    holder.innerHTML = source.innerHTML.replaceAll('__N__', String(index));
+    return holder.firstElementChild as HTMLElement;
+  };
+  const value = (selector: string, root: ParentNode = form) => $<HTMLInputElement>(selector, root)?.value.trim() ?? '';
+  const refresh = () => {
+    const cards = $$('[data-sibling]', list);
+    cards.forEach((card, index) => {
+      const name = value('[data-sibling-name]', card);
+      const label = `${index + 2}. dítě`;
+      const title = $('[data-sibling-title]', card);
+      if (title) title.textContent = name ? `${label}: ${name}` : label;
+      const noteName = $(`[data-sibling-note="${card.dataset.sibling}"] [data-note-name]`, notes);
+      if (noteName) noteName.textContent = name || label;
+    });
+    const firstName = $('[data-first-name]', form);
+    if (firstName) firstName.textContent = cards.length ? ` – ${value('#jmeno') || '1. dítě'}` : '';
+    const submit = $<HTMLButtonElement>('button[type="submit"]', form);
+    if (submit) submit.textContent = cards.length ? `Závazně přihlásit děti (${cards.length + 1})` : 'Závazně přihlásit dítě';
+    add.hidden = cards.length + 1 >= maxChildren;
+  };
+
+  add.addEventListener('click', () => {
+    const index = next++;
+    const card = fromTemplate(template, index);
+    $$<HTMLInputElement | HTMLSelectElement>('[data-copy-from]', card).forEach((field) => {
+      field.value = $<HTMLInputElement | HTMLSelectElement>(`#${field.dataset.copyFrom}`, form)?.value ?? '';
+    });
+    list.append(card);
+    notes.append(fromTemplate(noteTemplate, index));
+    initialiseCzechDateInputs(card);
+    initialisePersonalIdValidation(card);
+    refresh();
+    $<HTMLInputElement>('[data-sibling-name]', card)?.focus();
+  });
+  list.addEventListener('click', (event) => {
+    const button = event.target instanceof Element ? event.target.closest('[data-sibling-remove]') : null;
+    const card = button?.closest<HTMLElement>('[data-sibling]');
+    if (!card) return;
+    $(`[data-sibling-note="${card.dataset.sibling}"]`, notes)?.remove();
+    card.remove();
+    refresh();
+    add.focus();
+  });
+  form.addEventListener('input', (event) => {
+    if (event.target instanceof Element && event.target.matches('#jmeno, [data-sibling-name]')) refresh();
+  });
 }
 
 /** Validated steps and a final review of everything entered; without JavaScript the whole form stays on one page. */
@@ -1003,7 +1081,14 @@ function initialiseRegistrationSteps(): void {
       head.append(heading, edit);
       const list = document.createElement('dl');
       list.className = 'tj:m-0 tj:mt-3 tj:grid tj:gap-x-6 tj:gap-y-2 tj:sm:grid-cols-[minmax(0,14rem)_minmax(0,1fr)]';
-      $$<HTMLLabelElement>('label[for]', step).forEach((label) => {
+      $$<HTMLElement>('label[for], [data-summary-heading]', step).forEach((label) => {
+        if (!(label instanceof HTMLLabelElement)) {
+          const title = document.createElement('dt');
+          title.className = 'tj:col-span-full tj:mt-3 tj:font-bold tj:text-ink';
+          title.textContent = label.textContent?.trim() ?? '';
+          list.append(title);
+          return;
+        }
         const field = document.getElementById(label.htmlFor);
         const value = field ? fieldValue(field) : '';
         if (!value) return;
@@ -1078,6 +1163,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initialiseExternalLinks();
   initialiseCzechDateInputs();
   initialisePersonalIdValidation();
+  initialiseSiblings();
   initialiseRegistrationSteps();
   $$('.youtube-player').forEach(createYouTubePreview);
 });

@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 
+use TaborovaJizda\Theme\Forms\RegistrationHandler;
 use TaborovaJizda\Theme\Home;
 
 $season = taborovajizda_season();
@@ -43,7 +44,7 @@ get_header();
 			<div>
 				<p class="tj:m-0 tj:mb-3 tj:font-semibold tj:text-on-night-muted"><?php echo esc_html(Home::dashes($season->title()) . ' ' . $season->year()); ?></p>
 				<h1 class="tj-h1 tj:text-[clamp(2.1rem,5vw,3.5rem)]">Přihláška na tábor</h1>
-				<p class="tj:mt-4 tj:mb-0 tj:max-w-136 tj:text-[1.1rem] tj:leading-[1.55] tj:text-on-night-muted">Čtyři krátké kroky: dítě, kontakt na Vás, zdraví a poznámky a kontrola. Kopii přihlášky a pokyny k platbě pošleme na Váš e-mail.</p>
+				<p class="tj:mt-4 tj:mb-0 tj:max-w-136 tj:text-[1.1rem] tj:leading-[1.55] tj:text-on-night-muted">Čtyři krátké kroky: dítě, kontakt na Vás, zdraví a poznámky a kontrola. Sourozence přihlásíte rovnou s ním. Potvrzení pošleme na Váš e-mail.</p>
 			</div>
 			<?php get_template_part('template-parts/facts', null, ['facts' => Home::facts($season, false)]); ?>
 		</div>
@@ -82,13 +83,39 @@ get_header();
 						$field('jmeno', 'Jméno', $input('text', 'jmeno', ' autocomplete="given-name" required'), ['required' => true]);
 						$field('prijmeni', 'Příjmení', $input('text', 'prijmeni', ' autocomplete="family-name" required'), ['required' => true]);
 						$field('datum_nar', 'Datum narození', $input('date', 'datum_nar', ' autocomplete="bday" required data-czech-date'), ['required' => true, 'date' => true]);
-						$field('rodne_c', 'Rodné číslo', $input('text', 'rodne_c', ' inputmode="numeric" required'), ['required' => true, 'hint' => 'S lomítkem i bez něj.']);
+						$field('rodne_c', 'Rodné číslo', $input('text', 'rodne_c', ' inputmode="numeric" required data-personal-id'), ['required' => true, 'hint' => 'S lomítkem i bez něj.']);
 						$field('adresa', 'Adresa bydliště', $input('text', 'adresa', ' autocomplete="street-address" required'), ['required' => true, 'wide' => true, 'hint' => 'Ulice a číslo domu, obec a PSČ.']);
 						$field('spolubydlici', 'S kým chci být ve stanu', $input('text', 'spolubydlici'), ['wide' => true]);
-						$field('nastup', 'Kde se k vám připojím', $select('nastup', ['ŽBK' => 'Žamberk', 'HK' => 'Hradec Králové', 'MS' => 'Malá Skála', 'JINÉ' => 'Dám ještě vědět']), ['required' => true]);
-						$field('vystup', 'Z tábora s vámi pojedu do', $select('vystup', ['ŽBK' => 'Žamberk', 'HK' => 'Hradec Králové', 'TÁBOR' => 'Nikam: Budu vyzvednut na táboře', 'JINÉ' => 'Dám ještě vědět']), ['required' => true]);
+						$field('nastup', 'Kde se k vám připojím', $select('nastup', RegistrationHandler::ARRIVALS), ['required' => true]);
+						$field('vystup', 'Z tábora s vámi pojedu do', $select('vystup', RegistrationHandler::DEPARTURES), ['required' => true]);
 						?>
 					</div>
+					<div class="tj:grid" data-siblings></div>
+					<div class="tj:mt-6 tj:flex tj:flex-wrap tj:items-center tj:gap-x-4 tj:gap-y-2 tj:rounded-xl tj:bg-sand tj:px-5 tj:py-4 tj:nojs:hidden">
+						<button class="tj-btn tj-btn-quiet" type="button" data-sibling-add>+ Přidat sourozence</button>
+						<p class="tj:m-0 tj:min-w-0 tj:flex-1 tj:basis-60 tj:text-[.95rem] tj:leading-snug tj:text-muted">Jede s ním bratr nebo sestra? Přidejte je sem, přihlásíte všechny najednou a sourozenci mají slevu.</p>
+					</div>
+					<template data-sibling-template>
+						<section class="tj:mt-7 tj:border-t tj:border-ink/14 tj:pt-6" data-sibling="__N__">
+							<div class="tj:mb-5 tj:flex tj:items-center tj:justify-between tj:gap-4">
+								<h3 class="tj:m-0 tj:text-[1.25rem] tj:font-bold tj:text-ink" data-sibling-title data-summary-heading>Sourozenec</h3>
+								<button class="tj-link tj:cursor-pointer tj:border-0 tj:bg-transparent tj:p-0" type="button" data-sibling-remove>Odebrat</button>
+							</div>
+							<div class="<?php echo $grid; ?>">
+								<?php
+								$sibling = static fn (string $key): string => 'sourozenci[__N__][' . $key . ']';
+								$field('s__N__-jmeno', 'Jméno', $input('text', $sibling('jmeno'), ' autocomplete="off" required data-sibling-name'), ['required' => true]);
+								$field('s__N__-prijmeni', 'Příjmení', $input('text', $sibling('prijmeni'), ' autocomplete="off" required data-copy-from="prijmeni"'), ['required' => true]);
+								$field('s__N__-datum_nar', 'Datum narození', $input('date', $sibling('datum_nar'), ' required data-czech-date'), ['required' => true, 'date' => true]);
+								$field('s__N__-rodne_c', 'Rodné číslo', $input('text', $sibling('rodne_c'), ' inputmode="numeric" required data-personal-id'), ['required' => true]);
+								$field('s__N__-spolubydlici', 'S kým chci být ve stanu', $input('text', $sibling('spolubydlici')), ['wide' => true]);
+								$field('s__N__-nastup', 'Kde se k vám připojím', str_replace(' required', ' required data-copy-from="nastup"', $select($sibling('nastup'), RegistrationHandler::ARRIVALS)), ['required' => true]);
+								$field('s__N__-vystup', 'Z tábora s vámi pojedu do', str_replace(' required', ' required data-copy-from="vystup"', $select($sibling('vystup'), RegistrationHandler::DEPARTURES)), ['required' => true]);
+								?>
+							</div>
+							<p class="tj:mt-4 tj:mb-0 tj:text-[.95rem] tj:text-muted">Adresu a kontakt mají sourozenci společné, zdravotní potřeby vyplníte každému zvlášť v kroku Zdraví.</p>
+						</section>
+					</template>
 					<?php $stepNav(false); ?>
 				</fieldset>
 
@@ -99,7 +126,7 @@ get_header();
 						<?php
 						$field('kontakt_jmeno', 'Jméno a příjmení', $input('text', 'kontakt_jmeno', ' autocomplete="name"'));
 						$field('kontakt_tel', 'Telefon', $input('tel', 'kontakt_tel', ' autocomplete="tel"'));
-						$field('kontakt_email', 'E-mail', $input('email', 'kontakt_email', ' autocomplete="email" required'), ['required' => true, 'wide' => true, 'hint' => 'Sem pošleme kopii přihlášky a pokyny k platbě.']);
+						$field('kontakt_email', 'E-mail', $input('email', 'kontakt_email', ' autocomplete="email" required'), ['required' => true, 'wide' => true, 'hint' => 'Sem pošleme potvrzení přihlášky.']);
 						?>
 					</div>
 					<?php $stepNav(true); ?>
@@ -108,7 +135,7 @@ get_header();
 				<fieldset class="<?php echo $fieldset; ?>" data-step="3">
 					<legend class="<?php echo $legend; ?>">Zdraví a poznámky</legend>
 					<div class="tj:grid tj:min-w-0 tj:gap-[.6rem]">
-						<label class="tj:font-semibold tj:text-ink" for="dotaz">Zdravotní potřeby a poznámky <?php echo $required; ?></label>
+						<label class="tj:font-semibold tj:text-ink" for="dotaz">Zdravotní potřeby a poznámky<span data-first-name></span> <?php echo $required; ?></label>
 						<div class="tj:rounded-xl tj:bg-sand tj:px-5 tj:py-4 tj:leading-normal tj:text-ink" id="dotaz-hint">
 							<p class="tj:m-0">Napište prosím vše, o čem by měl vědět náš zdravotník a vedoucí, například:</p>
 							<ul class="tj:m-0 tj:mt-2 tj:grid tj:gap-1 tj:pl-5 tj:list-disc">
@@ -121,6 +148,13 @@ get_header();
 							<p class="tj:m-0 tj:mt-3 tj:font-semibold">Nemá-li dítě nic z toho, napište „žádné“.</p>
 						</div>
 						<textarea class="tj-input" id="dotaz" name="dotaz" rows="6" required aria-describedby="dotaz-hint" placeholder="Např.: alergie na ořechy (otok rtů), bere lék na alergii 1× denně ráno. Nebo: žádné"></textarea>
+						<div class="tj:grid tj:gap-[.6rem]" data-sibling-notes></div>
+						<template data-sibling-note-template>
+							<div class="tj:mt-4 tj:grid tj:gap-[.6rem]" data-sibling-note="__N__">
+								<label class="tj:font-semibold tj:text-ink" for="s__N__-dotaz">Zdravotní potřeby a poznámky – <span data-note-name>sourozenec</span> <?php echo $required; ?></label>
+								<textarea class="tj-input" id="s__N__-dotaz" name="sourozenci[__N__][dotaz]" rows="5" required aria-describedby="dotaz-hint" placeholder="Alergie, léky, dieta, omezení… Nebo: žádné"></textarea>
+							</div>
+						</template>
 					</div>
 					<?php $stepNav(true); ?>
 				</fieldset>

@@ -5,7 +5,7 @@
  */
 $contactEmail = taborovajizda_season()->contactEmail();
 $successMessages = [
-	1 => ['Přihláška je přijatá', 'Na Váš e-mail jsme poslali její kopii a pokyny k platbě. Pokud zpráva do několika minut nedorazí, podívejte se do spamu nebo nám napište.'],
+	1 => ['Přihláška je přijatá', 'Na Váš e-mail jsme poslali potvrzení. Pokud zpráva do několika minut nedorazí, podívejte se do spamu nebo nám napište.'],
 	2 => ['Dotaz je odeslaný', 'Odpověď pošleme na e-mail, který jste uvedli.'],
 ];
 $errorMessages = [
@@ -13,10 +13,12 @@ $errorMessages = [
 	2 => 'Chybí některý z povinných údajů. Doplňte ho prosím a odešlete formulář znovu.',
 	3 => 'Přihlášku se nepodařilo přiřadit k letošnímu táboru.',
 	4 => 'Přihlášku se nepodařilo uložit.',
-	5 => 'Dítě s tímto rodným číslem už je na tábor přihlášené.',
+	5 => 'Dítě s tímto rodným číslem už je na tábor přihlášené. Když jste přihlašovali víc dětí, neuložilo se žádné.',
 	6 => 'E-mailová adresa není platná. Opravte ji prosím a odešlete formulář znovu.',
 	7 => 'Chybí některý z povinných údajů. Doplňte ho prosím a odešlete formulář znovu.',
 	15 => 'Rodné číslo nemá správný formát. Zkontrolujte ho prosím a odešlete přihlášku znovu.',
+	16 => 'Dvě děti v přihlášce mají stejné rodné číslo. Opravte ho prosím a odešlete přihlášku znovu.',
+	17 => 'Najednou jde přihlásit nejvýš 10 dětí. Další přihlaste prosím v nové přihlášce.',
 	100 => 'Formulář dorazil bez údajů. Vyplňte ho prosím znovu.',
 	101 => 'Nepodařilo se spojit s databází.',
 	102 => 'Požadavek se nepodařilo zpracovat.',

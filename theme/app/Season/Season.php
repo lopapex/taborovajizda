@@ -119,6 +119,10 @@ final class Season implements JsonSerializable
         if ($amount !== null && (! is_int($amount) || $amount < 0)) {
             throw new \UnexpectedValueException('Season price amount must be a non-negative integer or null.');
         }
+        $discount = $data['price']['siblingDiscount'] ?? 500;
+        if (! is_int($discount) || $discount < 0) {
+            throw new \UnexpectedValueException('Season sibling discount must be a non-negative integer.');
+        }
 
         return new self($data);
     }
@@ -180,6 +184,12 @@ final class Season implements JsonSerializable
         }
 
         return sprintf('%s. %s. - %s. %s. %d', $start->format('j'), $start->format('n'), $end->format('j'), $end->format('n'), $end->format('Y'));
+    }
+
+    /** How much less every further sibling pays. */
+    public function siblingDiscount(): int
+    {
+        return (int) ($this->data['price']['siblingDiscount'] ?? 500);
     }
 
     public function formattedPrice(): ?string

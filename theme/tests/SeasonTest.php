@@ -54,6 +54,13 @@ assertSameValue(['lat' => 50.1, 'lon' => 15.2], $season->mapCoordinates(), 'Map 
 assertSameValue(true, $season->acceptsRegistrations(new DateTimeImmutable('2027-08-01')), 'Open season should accept registrations.');
 assertSameValue(false, $season->acceptsRegistrations(new DateTimeImmutable('2027-08-15')), 'Ended season should reject registrations.');
 
+assertSameValue(500, $season->siblingDiscount(), 'A missing sibling discount must be 500 Kč.');
+assertSameValue(700, Season::fromArray(array_replace_recursive($valid, ['price' => ['siblingDiscount' => 700]]))->siblingDiscount(), 'Sibling discount mapping failed.');
+
+$invalid = $valid;
+$invalid['price']['siblingDiscount'] = -1;
+assertInvalidSeason($invalid, 'A negative sibling discount was accepted.');
+
 $invalid = $valid;
 $invalid['registration']['status'] = 'unknown';
 assertInvalidSeason($invalid, 'Invalid registration status was accepted.');

@@ -2,8 +2,12 @@
 
 declare(strict_types=1);
 
+require_once dirname(__DIR__) . '/app/Home.php';
+require_once dirname(__DIR__) . '/app/MailLayout.php';
+require_once dirname(__DIR__) . '/app/Payment.php';
 require_once dirname(__DIR__) . '/app/ParentMail.php';
 
+use TaborovaJizda\Theme\MailLayout;
 use TaborovaJizda\Theme\ParentMail;
 
 $fail = static function (string $message): never {
@@ -11,16 +15,22 @@ $fail = static function (string $message): never {
     exit(1);
 };
 
-$job = ['body' => "Dobrý den,\nvezměte {deti} kartičku pojišťovny.", 'year' => 2027];
+$job = ['body' => "Dobrý den,\nvezměte {deti} kartičku <pojišťovny> & léky.\n\nVíc na https://taborovajizda.cz/dokumenty/.", 'year' => 2027];
 $message = ParentMail::message($job, ['children' => 'Anna Nováková, Petr Novák']);
-if (! str_starts_with($message, "Dobrý den,\nvezměte Anna Nováková, Petr Novák kartičku pojišťovny.\n\n-- \n")) {
-    $fail('The placeholder must become the family\'s children');
+if (! str_contains($message, '<p>Dobrý den,<br>' . "\n" . 'vezměte Anna Nováková, Petr Novák kartičku &lt;pojišťovny&gt; &amp; léky.</p>')) {
+    $fail('The placeholder must become the family\'s children and the text must be escaped');
 }
-if (! str_contains($message, 'na tábor Táborová jízda 2027.')) {
-    $fail('The footer must name the season');
+if (! str_contains($message, '<a href="https://taborovajizda.cz/dokumenty/">https://taborovajizda.cz/dokumenty/</a>.</p>')) {
+    $fail('Links must be clickable without the full stop after them');
+}
+if (! str_contains($message, 'na tábor Táborová jízda 2027.') || ! str_contains($message, 'logo_color_320.png')) {
+    $fail('The e-mail must have the logo and the footer naming the season');
 }
 if (! str_contains(ParentMail::footer(null), 'na tábor Táborová jízda.')) {
     $fail('The footer must work without a year');
+}
+if (MailLayout::textToHtml("Pište na info@taborovajizda.cz") !== '<p>Pište na <a href="mailto:info@taborovajizda.cz">info@taborovajizda.cz</a></p>') {
+    $fail('E-mail addresses must become mailto links');
 }
 
 if (ParentMail::plainText("a\r\nb\rc <d> & e\x07") !== "a\nb\nc <d> & e") {

@@ -49,10 +49,12 @@ final class Theme
         (new PostContentEndpoint())->register();
         (new IndexPermalinks())->register();
         (new GoogleGalleries())->register();
+        (new PaymentQr())->register();
         if (is_admin()) {
             (new ChildrenList())->register();
             (new ParentContacts())->register();
             (new RegistrationEmail())->register();
+        (new Payment())->register();
         }
     }
 

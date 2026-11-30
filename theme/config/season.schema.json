@@ -48,6 +48,7 @@
       "required": ["amount", "currency"],
       "properties": {
         "amount": { "type": ["integer", "null"], "minimum": 0 },
+        "siblingDiscount": { "type": "integer", "minimum": 0, "description": "How much less every further sibling pays; 500 when missing." },
         "currency": { "const": "CZK" }
       }
     },

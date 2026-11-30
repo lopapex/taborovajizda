@@ -25,6 +25,9 @@ param(
     [Nullable[int]]$Price,
 
     [AllowNull()]
+    [Nullable[int]]$SiblingDiscount,
+
+    [AllowNull()]
     [string]$Location,
 
     [AllowNull()]
@@ -84,6 +87,7 @@ if ($resolvedContactEmail -notmatch '^[^@\s]+@[^@\s]+\.[^@\s]+$') {
 }
 
 # Place, age range and map point carry over from the previous season unless given explicitly.
+$resolvedSiblingDiscount = if ($null -ne $SiblingDiscount) { [int]$SiblingDiscount } elseif ($null -ne $previous.price.siblingDiscount) { [int]$previous.price.siblingDiscount } else { 500 }
 $resolvedLocation = if ([string]::IsNullOrWhiteSpace($Location)) { $previous.location } else { $Location }
 $resolvedAgeMin = if ($null -ne $AgeMin) { [int]$AgeMin } elseif ($previous.ageRange) { [int]$previous.ageRange.min } else { $null }
 $resolvedAgeMax = if ($null -ne $AgeMax) { [int]$AgeMax } elseif ($previous.ageRange) { [int]$previous.ageRange.max } else { $null }
@@ -106,6 +110,7 @@ $configuration = [ordered]@{
     mapCoordinates = if ($null -ne $resolvedLat -and $null -ne $resolvedLon) { [ordered]@{ lat = $resolvedLat; lon = $resolvedLon } } else { $null }
     price = [ordered]@{
         amount = if ($null -eq $Price) { $null } else { [int]$Price }
+        siblingDiscount = $resolvedSiblingDiscount
         currency = 'CZK'
     }
     registration = [ordered]@{

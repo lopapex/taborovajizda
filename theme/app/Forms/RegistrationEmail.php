@@ -5,6 +5,10 @@ declare(strict_types=1);
 namespace TaborovaJizda\Theme\Forms;
 
 use TaborovaJizda\Theme\ExternalDatabase;
+use TaborovaJizda\Theme\Home;
+use TaborovaJizda\Theme\MailLayout;
+use TaborovaJizda\Theme\Payment;
+use TaborovaJizda\Theme\PaymentQr;
 use TaborovaJizda\Theme\Registrations;
 use TaborovaJizda\Theme\Season\Season;
 
@@ -12,15 +16,21 @@ use TaborovaJizda\Theme\Season\Season;
  * The e-mail parents get after the registration, and Přihlášky → E-mail po
  * přihlášce to edit and format it. The text lives in the WordPress option
  * `tj_registration_email` of each environment; without it the default below
- * (the original text) is used. Placeholders such as {jmeno_ditete} are
- * replaced with HTML-escaped values from the registration.
+ * is used. Placeholders such as {jmeno_ditete} are replaced with HTML-escaped
+ * values from the registration, and MailLayout adds the logo and the footer.
  */
 final class RegistrationEmail
 {
     private const OPTION = 'tj_registration_email';
-    private const PAGE = 'tj-email-po-prihlasce';
+    public const PAGE = 'tj-email-po-prihlasce';
     private const ACTION = 'tj_registration_email';
     private const FULL_SUFFIX = ' (TÁBOR JIŽ OBSAZEN)';
+    private const NOTE = 'Tento e-mail jste dostali, protože jste adresu uvedli v elektronické přihlášce na tábor. Odpovědět můžete přímo na něj.';
+
+    /** The per-child summary block of the e-mail (HTML from summary()). */
+    public const SUMMARY = '{souhrn_deti}';
+    /** Placeholders with a value per child; with siblings they list every child. */
+    private const PER_CHILD = ['{jmeno_ditete}', '{datum_narozeni}', '{rodne_cislo}', '{spolubydlici}', '{nastup}', '{vystup}', '{poznamka}'];
 
     /** Placeholder => what it shows, in the order of the form. */
     public const PLACEHOLDERS = [
@@ -28,7 +38,7 @@ final class RegistrationEmail
         '{rok}' => 'rok',
         '{termin}' => 'termín, např. 15. 8. – 28. 8.',
         '{cena}' => 'cena tábora v Kč',
-        '{cena_sourozenec}' => 'cena za dalšího sourozence (o 500 Kč méně)',
+        '{cena_sourozenec}' => 'cena za dalšího sourozence (sleva podle ročníku)',
         '{jmeno_ditete}' => 'jméno a příjmení dítěte',
         '{datum_narozeni}' => 'datum narození',
         '{rodne_cislo}' => 'rodné číslo',
@@ -37,9 +47,11 @@ final class RegistrationEmail
         '{kontakt_telefon}' => 'telefon',
         '{kontakt_email}' => 'e-mail',
         '{spolubydlici}' => 's kým chce být ve stanu',
-        '{nastup}' => 'kde se připojí',
+        '{nastup}' => 'kde se připojí (Žamberk, Hradec Králové…)',
         '{vystup}' => 'kam pojede z tábora',
-        '{poznamka}' => 'doplňující informace',
+        '{poznamka}' => 'zdravotní potřeby a poznámky',
+        '{souhrn_deti}' => 'shrnutí za každé dítě: jméno, narození, stan, nástup, výstup a zdraví',
+        '{platba}' => 'sekce Platba s QR kódem z Přihlášky → Platba (když je vypnutá, věta, že pokyny přijdou)',
         '{obsazeno}' => 'text pro obsazený tábor (jinak nic)',
     ];
 
@@ -58,18 +70,27 @@ final class RegistrationEmail
     public static function defaults(): array
     {
         return [
-            'subject' => 'Elektronická přihláška na tábor "{tabor}"',
+            'subject' => 'Přihláška přijata: {jmeno_ditete} – {tabor} {rok}',
             'body' => <<<'HTML'
-<p>Dobrý den,<br>toto je automaticky vygenerovaný e-mail ze stránek https://taborovajizda.cz a byl Vám odeslán, protože Vaše adresa byla uvedena jako kontaktní e-mail v elektronické přihlášce na letní dětský tábor "{tabor}".</p>
+<h2>Přihlášku jsme přijali</h2>
+<p>Dobrý den,<br>děkujeme, přihláška pro <strong>{jmeno_ditete}</strong> na tábor <strong>{tabor}</strong> ({termin} {rok}, Plátěná osada u Malé Skály) k nám v pořádku dorazila.</p>
 <p>{obsazeno}</p>
-<p>Jméno dítěte: {jmeno_ditete}<br>Datum narození: {datum_narozeni}<br>Rodné číslo: {rodne_cislo}<br>Adresa bydliště: {adresa}<br>Kontakt jméno: {kontakt_jmeno}<br>Kontakt telefon: {kontakt_telefon}<br>Kontakt e-mail: {kontakt_email}<br>S kým chci být ve stanu: {spolubydlici}<br>Kde se k vám připojím: {nastup}<br>Z tábora s Vámi pojedu: {vystup}</p>
-<p>Doplňující informace:<br>{poznamka}</p>
-<p>Tábor se koná v areálu Plátěná osada v termínu {termin} {rok}. Cena tábora je {cena} Kč. Za každého dalšího sourozence dítěte však zaplatíte pouze {cena_sourozenec} Kč. Platbu proveďte nejpozději do konce <strong>června</strong> na účet 27-3094190207/0100 a jako variabilní symbol uveďte rodné číslo svého dítěte. Pokud provádíte platbu pro více dětí najednou (sourozenci), použijte rodné číslo jednoho z nich.</p>
-<p>Rádi Vám vystavíme fakturu pro zaměstnavatele, pokud chcete čerpat příspěvek z FKSP nebo potvrzení pro pojišťovnu o absolvování tábora.</p>
-<p>V den odjezdu nezapomeňte potřebné dokumenty (potvrzení o zdravotní způsobilosti, potvrzení bezinfekčnosti, kartičku zdravotní pojišťovny, souhlas s využitím mediálních materiálů pro propagaci tábora, zmocnění pro zdravotníka)</p>
-<p>Přejeme krásný den a těšíme se v srpnu na viděnou<br>Tým Táborové jízdy.</p>
+<p>{platba}</p>
+<h3>Co dítě odevzdá v den odjezdu</h3>
+<ul>
+<li><strong>Potvrzení lékaře o zdravotní způsobilosti</strong> – platí dva roky, poslouží i potvrzení ze školní akce nebo jiného tábora.</li>
+<li><strong>Prohlášení o bezinfekčnosti a souhlas s fotografiemi</strong> – datum nesmí být starší než 24 hodin.</li>
+<li><strong>Zmocnění pro zdravotníka</strong></li>
+<li><strong>Kopii kartičky zdravotní pojišťovny</strong></li>
+</ul>
+<p>Formuláře jsou ke stažení v <a href="https://taborovajizda.cz/dokumenty/">dokumentech</a>, co zabalit, poradí <a href="https://taborovajizda.cz/obsah-taboroveho-kufru/">obsah táborového kufru</a>. Časy vlaků zveřejníme na webu nejpozději 14 dní před odjezdem.</p>
+<h3>Shrnutí přihlášky</h3>
+<p>{souhrn_deti}</p>
+<p>Kontakt: {kontakt_jmeno}, {kontakt_telefon}, {kontakt_email}</p>
+<p>Je v přihlášce chyba? Odpovězte na tento e-mail a opravíme ji.</p>
+<p>Těšíme se na viděnou<br>Tým Táborové jízdy</p>
 HTML,
-            'full' => '<p><strong>Omlouváme se. TÁBOR JE JIŽ PLNĚ OBSAZEN!</strong><br>Vaše přihláška bude zařazena do seznamu náhradníků, pokud se uvolní místo, ozveme se. <strong>TÁBOR ZATÍM NEPLAŤTE!</strong><br>Děkujeme za zájem i za pochopení.</p>',
+            'full' => '<p><strong>Tábor je už plně obsazený.</strong> Přihlášku jsme zařadili mezi náhradníky, a když se uvolní místo, ozveme se. <strong>Zatím prosím neplaťte.</strong></p>',
         ];
     }
 
@@ -104,7 +125,7 @@ HTML,
      * @param array<string, string> $values Placeholder => plain-text value.
      * @return array{subject: string, html: string}
      */
-    public static function compose(array $template, array $values, bool $full): array
+    public static function compose(array $template, array $values, bool $full, array $blocks = []): array
     {
         $html = [];
         foreach ($values as $placeholder => $value) {
@@ -112,17 +133,20 @@ HTML,
         }
         $notice = $full ? $template['full'] : '';
         $body = str_replace(['<p>{obsazeno}</p>', '{obsazeno}'], $notice, $template['body']);
+        // Blocks are HTML (the payment section), so they replace a paragraph of their own and are not escaped.
+        foreach ($blocks + [Payment::PLACEHOLDER => '', self::SUMMARY => ''] as $placeholder => $block) {
+            $body = str_replace(['<p>' . $placeholder . '</p>', $placeholder], $block, $body);
+        }
         $body = strtr($body, $html);
         $subject = strtr($template['subject'], $values + ['{obsazeno}' => '']) . ($full ? self::FULL_SUFFIX : '');
 
-        return ['subject' => trim(preg_replace('/\s+/u', ' ', $subject) ?? ''), 'html' => self::document($body)];
+        return ['subject' => trim(preg_replace('/\s+/u', ' ', $subject) ?? ''), 'html' => MailLayout::wrap($body, self::NOTE)];
     }
 
     /** @return array<string, string> */
     public static function values(Season $season, ?array $camp, array $registration): array
     {
-        $amount = $season->jsonSerialize()['price']['amount'] ?? null;
-        $price = $amount ?? (isset($camp['cena']) && is_numeric($camp['cena']) ? (int) $camp['cena'] : null);
+        [$price, $sibling] = Payment::amounts(Payment::settings(), $camp, $season);
         $date = static fn (?\DateTimeInterface $seasonDate, string $column): string => $seasonDate?->format('j. n.')
             ?? (($campDate = date_create_immutable_from_format('!Y-m-d', (string) ($camp[$column] ?? ''))) ? $campDate->format('j. n.') : '');
         $start = $date($season->startDate(), 'termin_od');
@@ -130,31 +154,23 @@ HTML,
         $birth = date_create_immutable_from_format('!Y-m-d', (string) ($registration['birthDate'] ?? ''));
 
         return [
-            '{tabor}' => $season->title(),
+            '{tabor}' => Home::dashes($season->title()),
             '{rok}' => (string) $season->year(),
             '{termin}' => $start !== '' && $end !== '' ? "$start – $end" : '',
             '{cena}' => $price === null ? '' : (string) $price,
-            '{cena_sourozenec}' => $price === null ? '' : (string) ($price - 500),
+            '{cena_sourozenec}' => $sibling === null ? '' : (string) $sibling,
             '{jmeno_ditete}' => trim(($registration['firstName'] ?? '') . ' ' . ($registration['lastName'] ?? '')),
             '{datum_narozeni}' => $birth ? $birth->format('j. n. Y') : (string) ($registration['birthDate'] ?? ''),
             '{rodne_cislo}' => (string) ($registration['personalId'] ?? ''),
             '{adresa}' => (string) ($registration['address'] ?? ''),
             '{kontakt_jmeno}' => (string) ($registration['contactName'] ?? ''),
-            '{kontakt_telefon}' => (string) ($registration['contactPhone'] ?? ''),
+            '{kontakt_telefon}' => Registrations::phone((string) ($registration['contactPhone'] ?? '')),
             '{kontakt_email}' => (string) ($registration['email'] ?? ''),
             '{spolubydlici}' => (string) ($registration['roommate'] ?? ''),
-            '{nastup}' => (string) ($registration['arrival'] ?? ''),
-            '{vystup}' => (string) ($registration['departure'] ?? ''),
+            '{nastup}' => RegistrationHandler::ARRIVALS[$registration['arrival'] ?? ''] ?? (string) ($registration['arrival'] ?? ''),
+            '{vystup}' => RegistrationHandler::DEPARTURES[$registration['departure'] ?? ''] ?? (string) ($registration['departure'] ?? ''),
             '{poznamka}' => (string) ($registration['note'] ?? ''),
         ];
-    }
-
-    /** A plain e-mail layout with inline styles, which mail clients keep. */
-    private static function document(string $body): string
-    {
-        return '<!doctype html><html lang="cs"><head><meta charset="utf-8"></head>'
-            . '<body style="margin:0;padding:24px 16px;background:#ffffff;color:#1d2327;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.55">'
-            . '<div style="max-width:640px;margin:0 auto">' . $body . '</div></body></html>';
     }
 
     public function handle(): never
@@ -194,10 +210,10 @@ HTML,
         set_transient(self::draftKey(), $draft, DAY_IN_SECONDS);
         $done = 'preview';
         if ($step === 'test') {
-            $mail = self::compose($draft, self::sampleValues(), false);
-            $to = (string) wp_get_current_user()->user_email;
+            $mail = self::sample($draft, 1, false);
+            $to = MailLayout::requestedTestAddress();
             $from = Season::current()->contactEmail();
-            $sent = is_email($to) && wp_mail($to, '[Zkouška] ' . $mail['subject'], $mail['html'], [
+            $sent = $to !== '' && wp_mail($to, '[Zkouška] ' . $mail['subject'], $mail['html'], [
                 "From: Táborová jízda <$from>",
                 'Content-Type: text/html; charset=UTF-8',
             ]);
@@ -217,49 +233,61 @@ HTML,
         $draft = isset($_GET['tj_draft']) ? get_transient(self::draftKey()) : false;
         $template = is_array($draft) ? $draft : self::template();
         $done = sanitize_key(wp_unslash((string) ($_GET['tj_done'] ?? '')));
-        $to = (string) wp_get_current_user()->user_email;
+        $to = MailLayout::testAddress();
         $notices = [
             'saved' => ['success', 'Uloženo. Další přihlášky dostanou tento e-mail.'],
-            'reset' => ['success', 'Obnoven původní text e-mailu.'],
+            'reset' => ['success', 'Obnoven výchozí text e-mailu.'],
             'tested' => ['success', "Zkušební e-mail s ukázkovou přihláškou odešel na $to. Text zatím není uložený."],
-            'test-failed' => ['error', 'Zkušební e-mail se nepodařilo odeslat. Text zatím není uložený.'],
+            'test-failed' => ['error', 'Zkušební e-mail se nepodařilo odeslat; zkontrolujte adresu. Text zatím není uložený.'],
             'preview' => ['warning', 'Náhled níže ukazuje neuložený návrh.'],
             'empty' => ['error', 'Předmět ani text e-mailu nesmí být prázdný. Nic se neuložilo.'],
         ];
-        $preview = self::compose($template, self::sampleValues(), false);
-        $previewFull = self::compose($template, self::sampleValues(), true);
+        $preview = self::sample($template, 1, false);
+        $previewSiblings = self::sample($template, 2, false);
+        $previewFull = self::sample($template, 1, true);
+        $payment = Payment::settings();
+        $paymentOn = Payment::confirmationHasPayment(Payment::camp());
+        $paymentUrl = admin_url('admin.php?page=' . Payment::PAGE);
+        $frame = 'width:100%;border:1px solid #c3c4c7;border-radius:4px;background:#fff';
         ?>
-        <div class="wrap">
+        <div class="wrap tj-mail-tool">
             <h1>E-mail po přihlášce</h1>
+            <p class="tj-lead">
+                Co rodič dostane hned po odeslání přihlášky; kopie jde na <?php echo esc_html(Season::current()->contactEmail()); ?>.
+                <?php if (is_array($saved) && isset($saved['updated'])) : ?>
+                    Naposledy upravil(a) <?php echo esc_html($saved['user'] . ', ' . wp_date('j. n. Y H:i', (int) $saved['updated'])); ?>.
+                <?php else : ?>
+                    Zatím se posílá výchozí text.
+                <?php endif; ?>
+            </p>
             <?php if (isset($notices[$done])) : ?>
                 <div class="notice notice-<?php echo esc_attr($notices[$done][0]); ?> inline"><p><?php echo esc_html($notices[$done][1]); ?></p></div>
             <?php endif; ?>
             <?php if (wp_get_environment_type() !== 'production') : ?>
                 <div class="notice notice-warning inline"><p>Text se ukládá jen do tohoto prostředí (<?php echo esc_html(wp_get_environment_type()); ?>) a e-maily se tu jen simulují. Na produkci ho upravte v její administraci.</p></div>
             <?php endif; ?>
-            <p>
-                Tento e-mail dostane kontaktní adresa z přihlášky hned po odeslání; kopie jde na <?php echo esc_html(Season::current()->contactEmail()); ?>.
-                <?php if (is_array($saved) && isset($saved['updated'])) : ?>
-                    Naposledy upravil(a) <?php echo esc_html($saved['user'] . ', ' . wp_date('j. n. Y H:i', (int) $saved['updated'])); ?>.
-                <?php else : ?>
-                    Zatím se posílá původní text.
-                <?php endif; ?>
-            </p>
 
-            <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" style="max-width:60rem">
+            <?php if (! str_contains($template['body'], Payment::PLACEHOLDER)) : ?>
+                <div class="tj-state is-warn"><strong>V textu chybí <code><?php echo esc_html(Payment::PLACEHOLDER); ?></code>, takže se do e-mailu nedostane platba.</strong> Vložte ho tam, kde má být sekce Platba, nebo obnovte výchozí text.</div>
+            <?php elseif ($paymentOn) : ?>
+                <div class="tj-state is-on"><strong>Platba je zapnutá:</strong> místo <code><?php echo esc_html(Payment::PLACEHOLDER); ?></code> je sekce s QR kódem (<?php echo esc_html($payment['account']); ?>). <a href="<?php echo esc_url($paymentUrl); ?>">Upravit platbu</a></div>
+            <?php else : ?>
+                <div class="tj-state"><strong>Platba je vypnutá:</strong> místo <code><?php echo esc_html(Payment::PLACEHOLDER); ?></code> je věta, že pokyny přijdou. <a href="<?php echo esc_url($paymentUrl); ?>">Nastavit a zapnout platbu</a></div>
+            <?php endif; ?>
+
+            <form method="post" id="tj-email-form" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" class="tj-card">
                 <input type="hidden" name="action" value="<?php echo esc_attr(self::ACTION); ?>">
                 <?php wp_nonce_field(self::ACTION); ?>
+                <h2 class="tj-step-title"><span>1</span>Upravte text</h2>
                 <p>
-                    <label for="tj-email-subject"><strong>Předmět</strong></label><br>
+                    <label for="tj-email-subject">Předmět</label>
                     <input type="text" id="tj-email-subject" name="subject" class="large-text" value="<?php echo esc_attr($template['subject']); ?>" required>
                     <span class="description">Když je tábor obsazený, přidá se na konec „<?php echo esc_html(trim(self::FULL_SUFFIX)); ?>“.</span>
                 </p>
-                <p><strong>Text e-mailu</strong></p>
-                <?php
-                wp_editor($template['body'], 'tj_email_body', self::editorSettings('body', 22));
-                ?>
-                <details style="margin:1rem 0">
-                    <summary><strong>Zástupné texty</strong>: napište je do textu a v e-mailu se nahradí údaji z přihlášky</summary>
+                <label for="tj_email_body">Text e-mailu</label>
+                <?php wp_editor($template['body'], 'tj_email_body', Payment::editorSettings('body', 22)); ?>
+                <details class="tj-more">
+                    <summary>Zástupné texty: v e-mailu se nahradí údaji z přihlášky</summary>
                     <table class="widefat striped" style="margin-top:.5rem">
                         <tbody>
                             <?php foreach (self::PLACEHOLDERS as $placeholder => $label) : ?>
@@ -267,76 +295,157 @@ HTML,
                             <?php endforeach; ?>
                         </tbody>
                     </table>
-                    <p class="description">Prázdný údaj se ukáže jako „-“. Rodné číslo a adresa v e-mailu být nemusí: rodiče je znají a e-mail není šifrovaný.</p>
+                    <p class="description">Prázdný údaj se ukáže jako „-“. Přihlásí-li rodič víc dětí najednou, dostane jeden e-mail: <code>{souhrn_deti}</code> a <code>{platba}</code> ukážou každé dítě zvlášť a ostatní údaje dítěte vypíšou všechny děti. Rodné číslo a adresa ve výchozím textu nejsou: rodiče je znají a e-mail není šifrovaný. Logo nahoře a patičku s kontakty přidá web sám.</p>
                 </details>
-                <p><strong>Text pro obsazený tábor</strong> <span class="description">(vloží se místo <code>{obsazeno}</code>, jen když je tábor plný)</span></p>
-                <?php wp_editor($template['full'], 'tj_email_full', self::editorSettings('full', 5)); ?>
-                <p style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:1rem">
+                <details class="tj-more">
+                    <summary>Text pro obsazený tábor</summary>
+                    <p class="description">Vloží se místo <code>{obsazeno}</code>, jen když je tábor plný. Platba se pak neposílá.</p>
+                    <?php wp_editor($template['full'], 'tj_email_full', Payment::editorSettings('full', 5)); ?>
+                </details>
+                <p class="tj-actions">
                     <button class="button button-primary" name="step" value="save">Uložit</button>
                     <button class="button" name="step" value="preview">Náhled bez uložení</button>
-                    <button class="button" name="step" value="test">Poslat zkušební e-mail na <?php echo esc_html($to); ?></button>
-                    <button class="button-link button-link-delete" name="step" value="reset" style="margin-left:auto" formnovalidate onclick="return confirm('Vrátit původní text e-mailu? Upravený text se smaže.')">Obnovit původní text</button>
+                    <button class="button-link button-link-delete tj-push" name="step" value="reset" formnovalidate onclick="return confirm('Vrátit výchozí text e-mailu? Upravený text se smaže.')">Obnovit výchozí text</button>
                 </p>
             </form>
 
-            <h2>Náhled<?php echo is_array($draft) ? ' neuloženého návrhu' : ''; ?></h2>
+            <h2 class="tj-step-title"><span>2</span>Zkontrolujte a vyzkoušejte<?php echo is_array($draft) ? ' neuložený návrh' : ''; ?></h2>
+            <div class="tj-test">
+                <label for="tj-email-test-to">Zkušební e-mail na</label>
+                <input type="email" id="tj-email-test-to" name="test_to" form="tj-email-form" value="<?php echo esc_attr($to); ?>">
+                <button class="button" name="step" value="test" form="tj-email-form">Poslat zkušební e-mail</button>
+            </div>
             <p class="description">S ukázkovou přihláškou. Předmět: <strong><?php echo esc_html($preview['subject']); ?></strong></p>
-            <iframe title="Náhled e-mailu" srcdoc="<?php echo esc_attr($preview['html']); ?>" style="width:100%;max-width:60rem;height:36rem;border:1px solid #c3c4c7;background:#fff" sandbox></iframe>
-            <details style="max-width:60rem">
+            <iframe title="Náhled e-mailu" srcdoc="<?php echo esc_attr($preview['html']); ?>" style="<?php echo esc_attr($frame); ?>;height:52rem" sandbox="allow-same-origin"></iframe>
+            <details class="tj-more">
+                <summary>Náhled pro dva sourozence v jedné přihlášce</summary>
+                <p class="description">Předmět: <strong><?php echo esc_html($previewSiblings['subject']); ?></strong></p>
+                <iframe title="Náhled e-mailu pro sourozence" srcdoc="<?php echo esc_attr($previewSiblings['html']); ?>" style="<?php echo esc_attr($frame); ?>;height:52rem" sandbox="allow-same-origin"></iframe>
+            </details>
+            <details class="tj-more">
                 <summary>Náhled, když je tábor obsazený</summary>
                 <p class="description">Předmět: <strong><?php echo esc_html($previewFull['subject']); ?></strong></p>
-                <iframe title="Náhled e-mailu pro obsazený tábor" srcdoc="<?php echo esc_attr($previewFull['html']); ?>" style="width:100%;height:36rem;border:1px solid #c3c4c7;background:#fff" sandbox></iframe>
+                <iframe title="Náhled e-mailu pro obsazený tábor" srcdoc="<?php echo esc_attr($previewFull['html']); ?>" style="<?php echo esc_attr($frame); ?>;height:40rem" sandbox="allow-same-origin"></iframe>
             </details>
         </div>
         <?php
+        MailLayout::adminStyles();
     }
 
-    /** A made-up registration for the preview and the test e-mail, with the active season's data. */
-    private static function sampleValues(): array
+    /**
+     * Values of several children for one e-mail: the family's from the first
+     * child, the names joined ("Anna, Petr a Ema"), and every other per-child
+     * value once when the children share it, else one line per child.
+     *
+     * @param non-empty-list<array<string, string>> $sets values() of each child.
+     * @return array<string, string>
+     */
+    public static function mergeValues(array $sets): array
     {
-        static $values = null;
-        if ($values !== null) {
-            return $values;
+        $merged = $sets[0];
+        if (count($sets) === 1) {
+            return $merged;
+        }
+        $names = array_column($sets, '{jmeno_ditete}');
+        $merged['{jmeno_ditete}'] = implode(', ', array_slice($names, 0, -1)) . ' a ' . end($names);
+        foreach (self::PER_CHILD as $placeholder) {
+            $values = array_column($sets, $placeholder);
+            if ($placeholder === '{jmeno_ditete}' || count(array_unique($values)) === 1) {
+                continue;
+            }
+            $merged[$placeholder] = implode("\n", array_map(
+                static fn (array $set): string => $set['{jmeno_ditete}'] . ': ' . ($set[$placeholder] === '' ? '-' : $set[$placeholder]),
+                $sets
+            ));
+        }
+
+        return $merged;
+    }
+
+    /**
+     * {souhrn_deti}: one paragraph per child, HTML-escaped.
+     *
+     * @param list<array<string, string>> $sets values() of each child.
+     */
+    public static function summary(array $sets): string
+    {
+        $show = static fn (string $value): string => $value === '' ? '-' : nl2br(esc_html($value), false);
+        $html = '';
+        foreach ($sets as $set) {
+            $html .= '<p><strong>' . $show($set['{jmeno_ditete}']) . '</strong>, datum narození ' . $show($set['{datum_narozeni}'])
+                . '<br>Ve stanu s: ' . $show($set['{spolubydlici}'])
+                . '<br>Připojí se: ' . $show($set['{nastup}'])
+                . '<br>Z tábora pojede: ' . $show($set['{vystup}'])
+                . '<br>Zdravotní potřeby a poznámky:<br>' . $show($set['{poznamka}']) . '</p>';
+        }
+
+        return $html;
+    }
+
+    /** The e-mail for made-up children (one, or a pair of siblings) for the previews and the test e-mail. */
+    private static function sample(array $template, int $children, bool $full): array
+    {
+        $sets = array_slice(self::sampleSets(), 0, $children);
+        $payment = [];
+        foreach ($sets as $index => $set) {
+            $payment[] = ['reference' => PaymentQr::SAMPLE, 'name' => $set['{jmeno_ditete}'], 'sibling' => $index > 0];
+        }
+
+        return self::compose($template, self::mergeValues($sets), $full, [
+            Payment::PLACEHOLDER => Payment::forRegistration(Payment::camp(), $payment, $full),
+            self::SUMMARY => self::summary($sets),
+        ]);
+    }
+
+    /**
+     * Two made-up siblings with the active season's data.
+     *
+     * @return list<array<string, string>>
+     */
+    private static function sampleSets(): array
+    {
+        static $sets = null;
+        if ($sets !== null) {
+            return $sets;
         }
         $season = Season::current();
         $camp = null;
         if (($season->jsonSerialize()['price']['amount'] ?? null) === null || $season->startDate() === null) {
             try {
-                $camp = self::camp((new ExternalDatabase())->connection(), $season);
+                $database = new ExternalDatabase();
+                $camp = self::camp($database->connection(), $season);
             } catch (\Throwable) {
                 // Without the registration database the preview only misses the price.
             }
         }
 
-        $values = self::values($season, $camp, [
-            'firstName' => 'Anna', 'lastName' => 'Ukázková', 'birthDate' => '2016-05-12', 'personalId' => '165512/1234',
+        $family = [
             'address' => 'Táborová 12, 110 00 Praha 1', 'contactName' => 'Jana Ukázková', 'contactPhone' => '777 111 222',
-            'email' => 'jana@example.com', 'roommate' => 'Eliška', 'arrival' => 'Praha', 'departure' => 'Praha',
-            'note' => "Alergie na ořechy.\nBere léky na astma.",
-        ]);
-        foreach (['{cena}', '{cena_sourozenec}', '{termin}'] as $placeholder) {
-            if ($values[$placeholder] === '') {
-                $values[$placeholder] = '[' . self::PLACEHOLDERS[$placeholder] . ' z databáze přihlášek]';
+            'email' => 'jana@example.com',
+        ];
+        $sets = [];
+        foreach ([
+            ['firstName' => 'Anna', 'lastName' => 'Ukázková', 'birthDate' => '2016-05-12', 'personalId' => '165512/1234', 'roommate' => 'Eliška',
+                'arrival' => 'HK', 'departure' => 'TÁBOR', 'note' => "Alergie na ořechy (otok rtů).\nBere lék na alergii 1× denně ráno."],
+            ['firstName' => 'Petr', 'lastName' => 'Ukázkový', 'birthDate' => '2018-09-03', 'personalId' => '180903/1235', 'roommate' => 'Anna',
+                'arrival' => 'HK', 'departure' => 'TÁBOR', 'note' => 'žádné'],
+        ] as $child) {
+            $values = self::values($season, $camp, $child + $family);
+            foreach (['{cena}', '{cena_sourozenec}', '{termin}'] as $placeholder) {
+                if ($values[$placeholder] === '') {
+                    $values[$placeholder] = '[' . self::PLACEHOLDERS[$placeholder] . ' z databáze přihlášek]';
+                }
             }
+            $sets[] = $values;
         }
 
-        return $values;
+        return $sets;
     }
 
-    private static function editorSettings(string $name, int $rows): array
+    /** Whether a saved text still has the place for the payment section. */
+    public static function hasPaymentPlace(): bool
     {
-        return [
-            'textarea_name' => $name,
-            'textarea_rows' => $rows,
-            'media_buttons' => false,
-            'wpautop' => false,
-            'tinymce' => [
-                'toolbar1' => 'formatselect,bold,italic,underline,forecolor,bullist,numlist,link,unlink,alignleft,aligncenter,removeformat,undo,redo',
-                'toolbar2' => '',
-                'block_formats' => 'Odstavec=p;Nadpis=h2;Menší nadpis=h3',
-            ],
-            'quicktags' => true,
-        ];
+        return str_contains(self::template()['body'], Payment::PLACEHOLDER);
     }
 
     private static function draftKey(): string

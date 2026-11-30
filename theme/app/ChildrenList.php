@@ -7,12 +7,15 @@ namespace TaborovaJizda\Theme;
 /**
  * Přihlášky → Seznam dětí (the menu's first page): the children registered for one season with their age
  * on the first camp day and gender derived from the personal ID; every column
- * sorts in the browser. Read-only; administrators only.
+ * sorts in the browser. Administrators can unregister a child and register it
+ * again (Registrations::setUnregistered); the registration database itself is
+ * only read. Administrators only.
  */
 final class ChildrenList
 {
     private const PAGE = 'tj-seznam-deti';
     private const CSV_ACTION = 'tj_children_csv';
+    private const STATUS_ACTION = 'tj_child_status';
     private const COLUMNS = [
         'number' => '#', 'lastName' => 'Příjmení', 'firstName' => 'Jméno', 'age' => 'Věk', 'gender' => 'Holka / kluk',
         'arrival' => 'Nástup', 'departure' => 'Výstup', 'roommate' => 'Ve stanu s', 'contactName' => 'Kontakt',
@@ -23,6 +26,7 @@ final class ChildrenList
     {
         add_action('admin_menu', [$this, 'addPage']);
         add_action('admin_post_' . self::CSV_ACTION, [$this, 'downloadCsv']);
+        add_action('admin_post_' . self::STATUS_ACTION, [$this, 'changeStatus']);
         // As early as admin_menu: right after it WordPress refuses a Tools page it no longer knows.
         add_action('admin_menu', [self::class, 'redirectFromTools'], 0);
     }
@@ -58,6 +62,7 @@ final class ChildrenList
             error_log('[taborovajizda] Children list unavailable: ' . $error->getMessage());
             wp_die('Databáze přihlášek není v tomto prostředí dostupná.');
         }
+        $children = array_values(array_filter($children, static fn (array $child): bool => $child['unregistered'] === null));
 
         $header = self::COLUMNS;
         $header['number'] = 'Číslo';
@@ -71,6 +76,23 @@ final class ChildrenList
         }
         $year = $selected === null ? 'rocnik' : (string) ($seasons[$selected]['year'] ?? $selected);
         Registrations::sendCsv("seznam-deti-$year.csv", array_values($header), $rows);
+    }
+
+    /** Odhlásit / Znovu přihlásit: only the list of unregistered IDs in WordPress changes. */
+    public function changeStatus(): never
+    {
+        if (! current_user_can('manage_options')) {
+            wp_die('Nemáte oprávnění měnit přihlášky.', '', ['response' => 403]);
+        }
+        check_admin_referer(self::STATUS_ACTION);
+        $id = absint($_POST['id'] ?? 0);
+        $unregister = ($_POST['do'] ?? '') === 'odhlasit';
+        if ($id > 0) {
+            Registrations::setUnregistered($id, $unregister);
+        }
+        $back = wp_get_referer() ?: admin_url('admin.php?page=' . self::PAGE);
+        wp_safe_redirect(add_query_arg(['tj_done' => $unregister ? 'unregistered' : 'restored', 'tj_child' => $id], remove_query_arg(['tj_done', 'tj_child'], $back)));
+        exit;
     }
 
     public function addPage(): void
@@ -100,7 +122,38 @@ final class ChildrenList
         }
 
         Registrations::renderSeasonPicker(self::PAGE, $seasons, $selected, false);
-        if ($children === []) {
+        $done = sanitize_key(wp_unslash((string) ($_GET['tj_done'] ?? '')));
+        $changed = absint($_GET['tj_child'] ?? 0);
+        foreach ($children as $child) {
+            if ($child['id'] === $changed && in_array($done, ['unregistered', 'restored'], true)) {
+                $name = $child['firstName'] . ' ' . $child['lastName'];
+                printf(
+                    '<div class="notice notice-success inline"><p>%s</p></div>',
+                    esc_html($done === 'unregistered'
+                        ? "$name je odhlášen(a): není v seznamu, v počtech ani v kontaktech a nedostane hromadné e-maily. V databázi přihlášek zůstává, vrátit jde níže."
+                        : "$name je znovu přihlášen(a).")
+                );
+            }
+        }
+        $cancelled = array_values(array_filter($children, static fn (array $child): bool => $child['unregistered'] !== null));
+        $children = array_values(array_filter($children, static fn (array $child): bool => $child['unregistered'] === null));
+        $nonce = wp_create_nonce(self::STATUS_ACTION);
+        $statusButton = static function (array $child, bool $unregister) use ($nonce): void {
+            $name = $child['firstName'] . ' ' . $child['lastName'];
+            $question = $unregister
+                ? "Odhlásit $name? Zmizí ze seznamu, počtů a kontaktů a nedostane hromadné e-maily. Údaje zůstanou a jde to vrátit."
+                : "Znovu přihlásit $name?";
+            ?>
+            <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" style="margin:0">
+                <input type="hidden" name="action" value="<?php echo esc_attr(self::STATUS_ACTION); ?>">
+                <input type="hidden" name="_wpnonce" value="<?php echo esc_attr($nonce); ?>">
+                <input type="hidden" name="id" value="<?php echo esc_attr((string) $child['id']); ?>">
+                <input type="hidden" name="do" value="<?php echo $unregister ? 'odhlasit' : 'prihlasit'; ?>">
+                <button class="<?php echo $unregister ? 'button-link button-link-delete' : 'button'; ?>" onclick="return confirm(<?php echo esc_attr(wp_json_encode($question)); ?>)"><?php echo $unregister ? 'Odhlásit' : 'Znovu přihlásit'; ?></button>
+            </form>
+            <?php
+        };
+        if ($children === [] && $cancelled === []) {
             echo '<p>Na tento ročník zatím nikdo není přihlášený.</p></div>';
             return;
         }
@@ -139,6 +192,7 @@ final class ChildrenList
                                 <?php endif; ?>
                             </th>
                         <?php endforeach; ?>
+                        <th scope="col"><span class="screen-reader-text">Akce</span></th>
                     </tr>
                 </thead>
                 <tbody>
@@ -157,11 +211,29 @@ final class ChildrenList
                             <td style="white-space:nowrap"><?php echo esc_html($child['contactPhone']); ?></td>
                             <td><?php echo esc_html($child['email']); ?></td>
                             <td><?php echo esc_html($child['note']); ?></td>
+                            <td><?php $statusButton($child, true); ?></td>
                         </tr>
                     <?php endforeach; ?>
                 </tbody>
             </table>
         </div>
+        <?php if ($cancelled !== []) : ?>
+            <h2>Odhlášené děti (<?php echo esc_html((string) count($cancelled)); ?>)</h2>
+            <p class="description">Nejsou v seznamu, počtech, kontaktech ani CSV a nedostávají hromadné e-maily. Jejich přihláška zůstává v databázi přihlášek, takže je jde vrátit.</p>
+            <table class="widefat striped" style="max-width:60rem">
+                <thead><tr><th>Dítě</th><th>Kontakt</th><th>Odhlášen(a)</th><th><span class="screen-reader-text">Akce</span></th></tr></thead>
+                <tbody>
+                    <?php foreach ($cancelled as $child) : ?>
+                        <tr>
+                            <td><strong><?php echo esc_html($child['lastName']); ?></strong> <?php echo esc_html($child['firstName']); ?></td>
+                            <td><?php echo esc_html(trim($child['contactName'] . ' ' . $child['email'])); ?></td>
+                            <td><?php echo esc_html(wp_date('j. n. Y H:i', (int) $child['unregistered']['time']) . ', ' . $child['unregistered']['user']); ?></td>
+                            <td><?php $statusButton($child, false); ?></td>
+                        </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        <?php endif; ?>
         <script>
             (() => {
                 const table = document.getElementById('tj-children');
