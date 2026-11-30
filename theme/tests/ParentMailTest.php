@@ -42,4 +42,20 @@ if (ParentMail::plainText("tab\there") !== "tab\there") {
     $fail('Plain text keeps tabs');
 }
 
+if (! function_exists('is_email')) {
+    function is_email(string $email): bool
+    {
+        return filter_var($email, FILTER_VALIDATE_EMAIL) !== false;
+    }
+}
+[$valid, $invalid] = ParentMail::customAddresses(" Jana@Example.com; petr@example.com,\njana@example.com  neplatna ");
+if ($valid !== ['jana@example.com', 'petr@example.com'] || $invalid !== ['neplatna']) {
+    $fail('Vlastní adresy: split by , ; and white space, lower-case, no duplicates, invalid ones listed');
+}
+$family = ['email' => 'jana@example.com', 'name' => 'Jana', 'children' => 'Eva', 'phone' => '', 'address' => '', 'registrations' => [['id' => 5, 'name' => 'Eva']]];
+$own = ParentMail::customContacts($valid, [$family]);
+if ($own[0] !== $family || $own[1]['email'] !== 'petr@example.com' || $own[1]['registrations'] !== []) {
+    $fail('A family address keeps its children; another address goes without children');
+}
+
 echo "ParentMail tests passed\n";

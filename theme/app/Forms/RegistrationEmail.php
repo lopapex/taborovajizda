@@ -38,6 +38,8 @@ final class RegistrationEmail
         '{rok}' => 'rok',
         '{termin}' => 'termín, např. 15. 8. – 28. 8.',
         '{misto}' => 'místo tábora',
+        '{mapa}' => 'odkaz na tábořiště v Google Mapách (jako na webu)',
+        '{mapa_cz}' => 'odkaz na tábořiště na Mapy.cz (jako na webu)',
         '{cena}' => 'cena tábora v Kč',
         '{cena_sourozenec}' => 'cena za dalšího sourozence (sleva podle ročníku)',
         '{ucet}' => 'číslo účtu z nastavení platby tohoto e-mailu',
@@ -59,8 +61,8 @@ final class RegistrationEmail
         '{spolubydlici}' => 's kým chce být ve stanu',
         '{nastup}' => 'kde se připojí (Žamberk, Hradec Králové…)',
         '{vystup}' => 'kam pojede z tábora',
-        '{poznamka}' => 'zdravotní potřeby a poznámky',
-        '{souhrn_deti}' => 'shrnutí za každé dítě: jméno, narození, stan, nástup, výstup a zdraví',
+        '{poznamka}' => 'zdravotní potřeby a poznámky (zdravotní údaje, do e-mailu je raději nedávejte)',
+        '{souhrn_deti}' => 'shrnutí za každé dítě: jméno, narození, stan, nástup a výstup (bez zdravotních údajů)',
         '{platba}' => 'sekce Platba s QR kódem z rozbalovací části Platba níže (když je vypnutá, věta, že pokyny přijdou)',
         '{obsazeno}' => 'text pro obsazený tábor (jinak nic)',
     ];
@@ -83,7 +85,7 @@ final class RegistrationEmail
             'subject' => 'Přihláška přijata: {jmeno_ditete} – {tabor} {rok}',
             'body' => <<<'HTML'
 <h2>Přihlášku jsme přijali</h2>
-<p>Dobrý den,<br>děkujeme, přihláška pro <strong>{jmeno_ditete}</strong> na tábor <strong>{tabor}</strong> ({termin} {rok}, Plátěná osada u Malé Skály) k nám v pořádku dorazila.</p>
+<p>Dobrý den,<br>děkujeme, přihláška pro <strong>{jmeno_ditete}</strong> na tábor <strong>{tabor}</strong> ({termin} {rok}, <a href="{mapa}">{misto}</a>) k nám v pořádku dorazila.</p>
 <p>{obsazeno}</p>
 <p>{platba}</p>
 <h3>Co dítě odevzdá v den odjezdu</h3>
@@ -186,12 +188,16 @@ HTML,
         $year = $season?->year() ?? (isset($camp['rok']) && (int) $camp['rok'] > 0 ? (int) $camp['rok']
             : ((date_create_immutable_from_format('!Y-m-d', (string) ($camp['termin_od'] ?? '')) ?: null)?->format('Y')));
 
+        $map = $season !== null ? Home::mapLinks($season) : [];
+
         return [
             '{tabor}' => Home::dashes($season?->title() ?? trim((string) ($camp['nazev'] ?? ''))),
             '{rok}' => (string) ($year ?? ''),
             // The invisible joiner keeps Gmail from reading "Splzov (15. 8." as a street address and linking a map.
             '{termin}' => $start !== '' && $end !== '' ? "\u{200C}$start – $end" : '',
             '{misto}' => (string) ($season?->location() ?? ''),
+            '{mapa}' => (string) ($map['google'] ?? ''),
+            '{mapa_cz}' => (string) ($map['mapy'] ?? ''),
             '{cena}' => $price === null ? '' : (string) $price,
             '{cena_sourozenec}' => $sibling === null ? '' : (string) $sibling,
             '{ucet}' => (string) $settings['account'],
@@ -331,7 +337,9 @@ HTML,
                 <div class="notice notice-warning inline"><p>Text se ukládá jen do tohoto prostředí (<?php echo esc_html(wp_get_environment_type()); ?>) a e-maily se tu jen simulují. Na produkci ho upravte v její administraci.</p></div>
             <?php endif; ?>
 
-            <?php if (! str_contains($template['body'], Payment::PLACEHOLDER)) : ?>
+            <?php if (! str_contains($template['body'], Payment::PLACEHOLDER) && ! $template['payment']['enabled']) : ?>
+                <div class="tj-state"><strong>Platba je vypnutá a <code><?php echo esc_html(Payment::PLACEHOLDER); ?></code> v textu není:</strong> e-mail bude bez platby i bez věty, že pokyny přijdou. Zaškrtnutí „Posílat platbu“ ho do textu vrátí. <a href="<?php echo esc_url($paymentUrl); ?>">Nastavit platbu</a></div>
+            <?php elseif (! str_contains($template['body'], Payment::PLACEHOLDER)) : ?>
                 <div class="tj-state is-warn"><strong>V textu chybí <code><?php echo esc_html(Payment::PLACEHOLDER); ?></code>, takže se do e-mailu nedostane platba.</strong> Vložte ho tam, kde má být sekce Platba, nebo obnovte výchozí text.</div>
             <?php elseif ($paymentOn) : ?>
                 <div class="tj-state is-on"><strong>Platba je zapnutá:</strong> místo <code><?php echo esc_html(Payment::PLACEHOLDER); ?></code> je sekce s QR kódem (<?php echo esc_html($payment['account']); ?>). <a href="<?php echo esc_url($paymentUrl); ?>">Upravit platbu</a></div>
@@ -359,7 +367,7 @@ HTML,
                             <?php endforeach; ?>
                         </tbody>
                     </table>
-                    <p class="description">Prázdný údaj se ukáže jako „-“. Přihlásí-li rodič víc dětí najednou, dostane jeden e-mail: <code>{souhrn_deti}</code> a <code>{platba}</code> ukážou každé dítě zvlášť a ostatní údaje dítěte vypíšou všechny děti. Rodné číslo a adresa ve výchozím textu nejsou: rodiče je znají a e-mail není šifrovaný. Logo nahoře a patičku s kontakty přidá web sám.</p>
+                    <p class="description">Prázdný údaj se ukáže jako „-“. Přihlásí-li rodič víc dětí najednou, dostane jeden e-mail: <code>{souhrn_deti}</code> a <code>{platba}</code> ukážou každé dítě zvlášť a ostatní údaje dítěte vypíšou všechny děti. Rodné číslo, adresa ani zdravotní údaje ve výchozím textu nejsou: rodiče je znají, e-mail není šifrovaný a při překlepu v adrese by je dostal cizí člověk. Logo nahoře a patičku s kontakty přidá web sám.</p>
                 </details>
                 <details class="tj-more">
                     <summary>Text pro obsazený tábor</summary>
@@ -382,7 +390,7 @@ HTML,
                         <span class="description">Obsazený tábor ji nedostane nikdy: náhradníci zatím neplatí.</span>
                     </p>
                     <?php Payment::fields($template['payment'], $camp, 'tj-confirmation-payment'); ?>
-                    <p><strong>Když je platba vypnutá</strong> <span class="description">(vloží se místo <code><?php echo esc_html(Payment::PLACEHOLDER); ?></code>)</span></p>
+                    <p><strong>Když je platba vypnutá</strong> <span class="description">(vloží se místo <code><?php echo esc_html(Payment::PLACEHOLDER); ?></code>, když ho v textu necháte; odškrtnutí platby ho z textu odebere)</span></p>
                     <?php wp_editor($template['payment']['off'], 'tj_confirmation_payment_off', Payment::editorSettings('payment_off', 4)); ?>
                     <p class="description">Rodičům přihlášeným dřív pošlete platbu v <a href="<?php echo esc_url(admin_url('admin.php?page=tj-kontakty-rodicu')); ?>">Napsat rodičům</a>; má vlastní nastavení platby se stejnými výchozími hodnotami.</p>
                 </details>
@@ -392,6 +400,40 @@ HTML,
                         const open = () => { if (location.hash === '#platba') document.getElementById('platba').open = true; };
                         open();
                         window.addEventListener('hashchange', open);
+                    })();
+                    // Posílat platbu puts {platba} into the text (after {obsazeno}, as in the default) and takes it out when unchecked.
+                    (() => {
+                        const toggle = document.querySelector('#tj-email-form input[name="payment_enabled"]');
+                        const placeholder = <?php echo wp_json_encode(Payment::PLACEHOLDER); ?>;
+                        toggle?.addEventListener('change', () => {
+                            const editor = window.tinymce?.get('tj_email_body');
+                            const visual = editor && !editor.isHidden();
+                            const field = document.getElementById('tj_email_body');
+                            let html = visual ? editor.getContent() : field.value;
+                            if (toggle.checked && !html.includes(placeholder)) {
+                                const paragraph = `<p>${placeholder}</p>`;
+                                const full = html.search(/<p>\s*\{obsazeno\}\s*<\/p>/);
+                                const firstEnd = html.indexOf('</p>');
+                                if (full >= 0) {
+                                    const end = html.indexOf('</p>', full) + 4;
+                                    html = `${html.slice(0, end)}\n${paragraph}${html.slice(end)}`;
+                                } else if (firstEnd >= 0) {
+                                    html = `${html.slice(0, firstEnd + 4)}\n${paragraph}${html.slice(firstEnd + 4)}`;
+                                } else {
+                                    html = `${html}\n${paragraph}`;
+                                }
+                            } else if (!toggle.checked && html.includes(placeholder)) {
+                                html = html.replace(/<p>\s*\{platba\}\s*<\/p>\n?/g, '').replaceAll(placeholder, '');
+                            } else {
+                                return;
+                            }
+                            if (visual) {
+                                editor.setContent(html);
+                                editor.save();
+                            } else {
+                                field.value = html;
+                            }
+                        });
                     })();
                 </script>
                 <p class="tj-actions">
@@ -456,7 +498,8 @@ HTML,
     }
 
     /**
-     * {souhrn_deti}: one paragraph per child, HTML-escaped.
+     * {souhrn_deti}: one paragraph per child, HTML-escaped. Without the health notes:
+     * they are special-category data (GDPR art. 9) and e-mail is not encrypted.
      *
      * @param list<array<string, string>> $sets values() of each child.
      */
@@ -468,8 +511,7 @@ HTML,
             $html .= '<p><strong>' . $show($set['{jmeno_ditete}']) . '</strong>, datum narození ' . $show($set['{datum_narozeni}'])
                 . '<br>Ve stanu s: ' . $show($set['{spolubydlici}'])
                 . '<br>Připojí se: ' . $show($set['{nastup}'])
-                . '<br>Z tábora pojede: ' . $show($set['{vystup}'])
-                . '<br>Zdravotní potřeby a poznámky:<br>' . $show($set['{poznamka}']) . '</p>';
+                . '<br>Z tábora pojede: ' . $show($set['{vystup}']) . '</p>';
         }
 
         return $html;

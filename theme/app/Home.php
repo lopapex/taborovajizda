@@ -84,20 +84,36 @@ final class Home
         ], static fn (?string $value): bool => $value !== null);
     }
 
-    /** @return array{google: ?string, mapy: ?string, embed: ?string} */
-    public static function map(Season $season): array
+    /**
+     * Where the camp is in Google Maps and Mapy.cz, the same links as on the home page and in the e-mails.
+     *
+     * @return array{google: ?string, mapy: ?string}
+     */
+    public static function mapLinks(Season $season): array
     {
         $coordinates = $season->mapCoordinates();
         $query = $coordinates ? $coordinates['lat'] . ',' . $coordinates['lon'] : $season->location();
+        $google = $query ? 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode($query) : null;
         if (! $coordinates) {
-            return ['google' => $query ? 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode($query) : null, 'mapy' => null, 'embed' => null];
+            return ['google' => $google, 'mapy' => null];
+        }
+        ['lat' => $lat, 'lon' => $lon] = $coordinates;
+
+        return ['google' => $google, 'mapy' => 'https://mapy.cz/zakladni?x=' . $lon . '&y=' . $lat . '&z=16&source=coor&id=' . rawurlencode($lon . ',' . $lat)];
+    }
+
+    /** @return array{google: ?string, mapy: ?string, embed: ?string} */
+    public static function map(Season $season): array
+    {
+        $links = self::mapLinks($season);
+        $coordinates = $season->mapCoordinates();
+        if (! $coordinates) {
+            return $links + ['embed' => null];
         }
 
         ['lat' => $lat, 'lon' => $lon] = $coordinates;
 
-        return [
-            'google' => 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode($query),
-            'mapy' => 'https://mapy.cz/zakladni?x=' . $lon . '&y=' . $lat . '&z=16&source=coor&id=' . rawurlencode($lon . ',' . $lat),
+        return $links + [
             'embed' => add_query_arg([
                 'bbox' => implode(',', [$lon - 0.025, $lat - 0.012, $lon + 0.025, $lat + 0.012]),
                 'layer' => 'mapnik',

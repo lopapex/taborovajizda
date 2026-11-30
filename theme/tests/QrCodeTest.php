@@ -32,7 +32,7 @@ foreach ([7 => 0x07C94, 8 => 0x085BC, 10 => 0x0A4D3] as $version => $bits) {
     }
 }
 
-$payload = 'SPD*1.0*ACC:CZ6501000000273094190207*AM:5900.00*CC:CZK*DT:20270630*X-VS:1655121234*MSG:TABOR 2027 ANNA UKAZKOVA';
+$payload = 'SPD*1.0*ACC:CZ6501000000273094190207*AM:5900.00*CC:CZK*DT:20270630*X-VS:2027000123*MSG:TABOR 2027 ANNA UKAZKOVA';
 $matrix = QrCode::matrix($payload);
 $size = count($matrix);
 if ($size !== 17 + 4 * 7 || count($matrix[0]) !== $size) {
@@ -59,11 +59,14 @@ if (count(QrCode::matrix(str_repeat('x', 210))) !== 57) {
 if (PaymentQr::iban('27-3094190207/0100') !== 'CZ7001000000273094190207' || PaymentQr::iban('12/34') !== null) {
     $fail('Unexpected IBAN: ' . PaymentQr::iban('27-3094190207/0100'));
 }
-$spd = PaymentQr::spd('27-3094190207/0100', 5900, '165512/1234', 'Tábor 2027 Anna Ukázková*');
-if ($spd !== 'SPD*1.0*ACC:CZ7001000000273094190207*AM:5900.00*CC:CZK*X-VS:1655121234*MSG:TABOR 2027 ANNA UKAZKOVA') {
+$spd = PaymentQr::spd('27-3094190207/0100', 5900, '1234', 'Tábor 2027 Anna Ukázková*');
+if ($spd !== 'SPD*1.0*ACC:CZ7001000000273094190207*AM:5900.00*CC:CZK*X-VS:1234*MSG:TABOR 2027 ANNA UKAZKOVA') {
     $fail('Unexpected SPD: ' . $spd);
 }
-if (PaymentQr::spd('27-3094190207/0100', null, '', '') !== 'SPD*1.0*ACC:CZ7001000000273094190207') {
+if (PaymentQr::symbol('46') !== '46' || PaymentQr::symbol(PaymentQr::SAMPLE) !== PaymentQr::SAMPLE_SYMBOL || PaymentQr::symbol('165512/1234') !== '') {
+    $fail('The variable symbol is the registration number, never a personal ID');
+}
+if (PaymentQr::spd('27-3094190207/0100', null, '165512/1234', '') !== 'SPD*1.0*ACC:CZ7001000000273094190207' || PaymentQr::spd('27-3094190207/0100', null, '', '') !== 'SPD*1.0*ACC:CZ7001000000273094190207') {
     $fail('Unknown values must stay out of the SPD string');
 }
 

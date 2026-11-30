@@ -17,7 +17,10 @@ $about = Home::about(get_post());
 $documents = Home::documents();
 $part = static fn (string $name, array $args) => get_template_part('template-parts/' . $name, null, $args);
 $plain = static fn (string $html): string => html_entity_decode(wp_strip_all_tags($html), ENT_QUOTES | ENT_HTML5, 'UTF-8');
-$youtubeThumbnail = static fn (array $video): string => sprintf('https://i.ytimg.com/vi/%s/%s.jpg', rawurlencode($video['youtubeId']), rawurlencode($video['thumbnail']));
+// A copy in web_images/youtube/<id>.jpg keeps the page from calling Google before the visitor clicks play.
+$youtubeThumbnail = static fn (array $video): string => is_readable(get_theme_file_path('web_images/youtube/' . $video['youtubeId'] . '.jpg'))
+	? get_theme_file_uri('web_images/youtube/' . rawurlencode($video['youtubeId']) . '.jpg')
+	: sprintf('https://i.ytimg.com/vi/%s/%s.jpg', rawurlencode($video['youtubeId']), rawurlencode($video['thumbnail']));
 $youtubeUrl = static fn (array $video): string => 'https://www.youtube.com/watch?v=' . rawurlencode($video['youtubeId']);
 $player = static function (array $video, string $title) use ($youtubeThumbnail, $youtubeUrl): void { ?>
 	<div class="youtube-player youtube-player--box" data-id="<?php echo esc_attr($video['youtubeId']); ?>" data-title="<?php echo esc_attr($title); ?>" data-thumbnail="<?php echo esc_url($youtubeThumbnail($video)); ?>">

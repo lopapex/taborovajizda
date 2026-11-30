@@ -152,22 +152,27 @@ if (! str_contains($section, 'r=44&amp;u=27-3094190207%2F0100&amp;a=5400') || ! 
     $fail('The sibling flags win over the order of the children');
 }
 
-$section = Payment::section($settings, $camp, [['reference' => '46', 'name' => 'Eva', 'symbol' => '1655121234'], ['reference' => '47', 'name' => 'Jan']]);
-if (! str_contains($section, 'Variabilní symbol: <strong>1655121234</strong>') || substr_count($section, '<br>Variabilní symbol:') !== 1) {
-    $fail('A child with a known personal ID shows its variable symbol; without one, nothing');
+$section = Payment::section($settings, $camp, [['reference' => '46', 'name' => 'Eva'], ['reference' => 'x', 'name' => 'Jan']]);
+if (! str_contains($section, 'Variabilní symbol: <strong>46</strong>') || substr_count($section, '<br>Variabilní symbol:') !== 1) {
+    $fail('Every child shows its registration number as the variable symbol; without one, nothing');
 }
 $job = ['body' => 'Dobrý den', 'year' => 2027, 'payment' => ['settings' => $settings, 'camp' => $camp]];
-if (! str_contains(ParentMail::message($job, ['children' => 'Eva', 'registrations' => [['id' => 46, 'name' => 'Eva', 'symbol' => '1655121234']]]), '1655121234')) {
-    $fail('The bulk e-mail shows the variable symbol read at sending');
+if (! str_contains(ParentMail::message($job, ['children' => 'Eva', 'registrations' => [['id' => 46, 'name' => 'Eva']]]), 'Variabilní symbol: <strong>46</strong>')) {
+    $fail('The bulk e-mail shows the registration number as the variable symbol');
 }
 
-$one = Payment::section($settings, $camp, [['reference' => '48', 'name' => 'Eva', 'symbol' => '1655121234']]);
-if (! str_contains($one, 'Variabilní symbol: <strong>1655121234</strong></li>') || str_contains($one, '<br>Variabilní symbol:')) {
+$one = Payment::section($settings, $camp, [['reference' => '48', 'name' => 'Eva']]);
+if (! str_contains($one, 'Variabilní symbol: <strong>48</strong></li>') || str_contains($one, '<br>Variabilní symbol:')) {
     $fail('One child: the text shows the number itself, not again under the code');
 }
 $old = ['text' => str_replace('<strong>{variabilni_symbol}</strong>', '<strong>rodné číslo dítěte</strong> bez lomítka.', $settings['text'])] + $settings;
-if (! str_contains(Payment::section($old, $camp, [['reference' => '48', 'name' => 'Eva', 'symbol' => '1655121234']]), '<strong>1655121234</strong>')) {
+if (! str_contains(Payment::section($old, $camp, [['reference' => '48', 'name' => 'Eva']]), '<strong>48</strong>')) {
     $fail('A text saved before the placeholder gets the number too');
+}
+
+$rest = Payment::section($settings, $camp, [['reference' => '49', 'name' => 'Eva', 'sibling' => false, 'amount' => 3200]]);
+if (! str_contains($rest, 'a=3200') || ! str_contains($rest, '(doplatek)')) {
+    $fail('After a partial payment the code asks for the rest');
 }
 
 echo "Payment tests passed\n";

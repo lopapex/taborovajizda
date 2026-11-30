@@ -156,6 +156,11 @@ get_header();
 							</div>
 						</template>
 					</div>
+					<?php // Health data are special-category data (GDPR art. 9): explicit consent of the legal guardian, its own unticked box. ?>
+					<label class="tj:mt-6 tj:flex tj:items-start tj:gap-3 tj:rounded-xl tj:bg-sand tj:px-5 tj:py-4 tj:leading-normal tj:text-ink">
+						<input class="tj:mt-1 tj:size-5 tj:flex-none" type="checkbox" name="souhlas_zdravi" value="1" required>
+						<span>Souhlasím se zpracováním údajů z přihlášky včetně údajů o zdraví dítěte. <?php echo $required; ?></span>
+					</label>
 					<?php $stepNav(true); ?>
 				</fieldset>
 
@@ -163,7 +168,7 @@ get_header();
 					<legend class="<?php echo $legend; ?>">Kontrola a odeslání</legend>
 					<p class="tj:mt-0 tj:mb-5 tj:leading-normal tj:text-muted tj:nojs:hidden">Projděte si prosím údaje. Cokoli můžete ještě upravit.</p>
 					<div class="tj:grid tj:gap-6 tj:empty:hidden" data-registration-summary></div>
-					<p class="tj:mt-6 tj:mb-0 tj:text-[.95rem] tj:leading-normal tj:text-muted">Odesláním přihlášky souhlasíte se zpracováním osobních údajů. Podrobnosti jsou v <a class="tj-link" href="<?php echo esc_url(home_url('/ochrana-osobnich-udaju/#menu')); ?>">prohlášení o zpracování osobních údajů</a>.</p>
+					<p class="tj:mt-6 tj:mb-0 tj:text-[.95rem] tj:leading-normal tj:text-muted">Údaje z přihlášky zpracováváme, abychom mohli tábor uspořádat (smlouva a povinnosti pořadatele zotavovací akce). Co s nimi děláme, kdo je vidí a kdy je smažeme, je v <a class="tj-link" href="<?php echo esc_url(home_url('/ochrana-osobnich-udaju/#menu')); ?>">zásadách ochrany osobních údajů</a>.</p>
 					<?php $stepNav(true, 'Závazně přihlásit dítě', 'submit'); ?>
 				</fieldset>
 			</form>

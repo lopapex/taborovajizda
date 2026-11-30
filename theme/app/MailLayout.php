@@ -25,6 +25,8 @@ final class MailLayout
     private const STRIPE = ['#ffb703', '#ff6b2c', '#56ccf2', '#3ddc97'];
     private const FONT = "Arial,'Helvetica Neue',Helvetica,sans-serif";
     private const TEST_ADDRESS = 'tj_test_email';
+    /** The footer's social links as 96 px icons in web_images, shown at 32 px. */
+    private const SOCIAL_ICONS = ['YouTube' => 'mail-youtube.png', 'Instagram' => 'mail-instagram.png', 'Facebook' => 'mail-facebook.png'];
 
     /**
      * @param string $body HTML of the message.
@@ -86,15 +88,18 @@ final class MailLayout
                 . ($email !== '' ? ' · <a href="mailto:' . self::esc($email) . '" style="color:' . self::ON_NIGHT . '">' . self::esc($email) . '</a>' : '')
                 . ' · <a href="' . self::esc(Home::PHONE_URI) . '" style="color:' . self::ON_NIGHT . ';white-space:nowrap">' . self::esc(Home::PHONE) . '</a>',
         ];
-        $social = function_exists('taborovajizda_social_links') ? taborovajizda_social_links() : [];
-        if ($social !== []) {
-            $lines[] = implode(' · ', array_map(
-                static fn (string $label, string $url): string => '<a href="' . self::esc($url) . '" style="color:' . self::ON_NIGHT . '">' . self::esc($label) . '</a>',
-                array_keys($social),
-                $social
-            ));
-        }
         $html = '<p style="margin:0 0 6px">' . implode('<br>', $lines) . '</p>';
+        $social = function_exists('taborovajizda_social_links') ? taborovajizda_social_links() : [];
+        $icons = '';
+        foreach ($social as $label => $url) {
+            $icon = self::SOCIAL_ICONS[$label] ?? '';
+            $icons .= $icon === ''
+                ? '<td style="padding:0 14px 0 0"><a href="' . self::esc($url) . '" style="color:' . self::ON_NIGHT . '">' . self::esc($label) . '</a></td>'
+                : '<td style="padding:0 10px 0 0"><a href="' . self::esc($url) . '" title="' . self::esc($label) . '"><img src="' . self::esc(self::imageUrl($icon)) . '" width="32" height="32" alt="' . self::esc($label) . '" style="display:block;width:32px;height:32px;border:0;border-radius:7px"></a></td>';
+        }
+        if ($icons !== '') {
+            $html .= '<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:12px 0 2px"><tr>' . $icons . '</tr></table>';
+        }
         if ($note !== '') {
             $html .= '<p style="margin:12px 0 0;font-size:13px;color:' . self::ON_NIGHT_MUTED . '">' . self::esc($note) . '</p>';
         }
@@ -147,6 +152,21 @@ final class MailLayout
             .tj-mail-tool .tj-steps { margin: 1rem 0 1rem 1.4rem; max-width: 46rem; }
             .tj-mail-tool .tj-steps li { margin-bottom: 4px; }
             .tj-mail-tool .tj-more { margin: 1rem 0; }
+            .tj-mail-tool .tj-recipients { margin: 0 0 1rem; }
+            .tj-mail-tool .tj-recipients legend { font-weight: 600; margin-bottom: 4px; }
+            .tj-mail-tool .tj-recipients label { display: block; margin: 4px 0; }
+            .tj-mail-tool .tj-recipient-count { color: #50575e; }
+            .tj-mail-tool .tj-addresses { margin: 0 0 1rem; }
+            .tj-mail-tool .tj-addresses-title { margin: 0 0 4px; font-weight: 600; }
+            .tj-mail-tool .tj-addresses textarea[readonly] { background: #f6f7f7; }
+            .tj-mail-tool .tj-addresses .tj-contacts { margin-top: .5rem; }
+            .tj-mail-tool .tj-unknown { border-left: 4px solid #dba617; background: #fcf9e8; padding: 8px 12px; margin: .5rem 0; font-weight: 600; }
+            .tj-mail-tool .tj-contacts tr.tj-outside td { background: #fcf9e8; }
+            .tj-contacts .tj-copy { cursor: copy; }
+            .tj-contacts .tj-copy:hover { background: #f0f6fc; }
+            .tj-contacts .tj-copy:focus-visible { outline: 2px solid #2271b1; outline-offset: -2px; }
+            .tj-copied { display: inline-block; padding: 0 6px; border-radius: 9px; background: #edfaef; color: #00450c; font-size: 12px; font-weight: 600; opacity: 0; transition: opacity .15s ease-out; }
+            .tj-copied.is-on { opacity: 1; }
             .tj-mail-tool .tj-more > summary { cursor: pointer; font-weight: 600; padding: 4px 0; }
             .tj-mail-tool .tj-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin: 1.25rem 0 .75rem; }
             .tj-mail-tool .tj-actions .tj-push { margin-left: auto; }
@@ -157,6 +177,7 @@ final class MailLayout
             .tj-mail-tool .tj-step-title span { display: inline-grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 50%; background: #2271b1; color: #fff; font-size: 13px; }
             .tj-mail-tool .tj-empty { padding: 16px; border: 1px dashed #c3c4c7; border-radius: 6px; background: #fff; }
             .tj-mail-tool iframe { display: block; }
+            .tj-mail-tool .button[hidden] { display: none; }
             .tj-mail-tool [data-status]:empty { display: none; }
         </style>
         <?php
@@ -164,7 +185,13 @@ final class MailLayout
 
     private static function logoUrl(): string
     {
-        return function_exists('get_theme_file_uri') ? get_theme_file_uri('/web_images/logo_color_320.png') : 'https://taborovajizda.cz/wp-content/themes/taborovajizda/web_images/logo_color_320.png';
+        return self::imageUrl('logo_color_320.png');
+    }
+
+    /** PNG, because mail clients do not show SVG. */
+    private static function imageUrl(string $file): string
+    {
+        return function_exists('get_theme_file_uri') ? get_theme_file_uri('/web_images/' . $file) : 'https://taborovajizda.cz/wp-content/themes/taborovajizda/web_images/' . $file;
     }
 
     private static function homeUrl(): string
