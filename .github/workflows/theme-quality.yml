@@ -49,6 +49,8 @@ jobs:
           php theme/tests/PersonalIdValidatorTest.php
           php theme/tests/IndexPermalinksTest.php
           php theme/tests/GoogleGalleriesTest.php
+          php theme/tests/ParentMailTest.php
+          php theme/tests/RegistrationEmailTest.php
 
       - name: Verify release-only files stay untracked
         working-directory: .

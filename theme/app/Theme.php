@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace TaborovaJizda\Theme;
 
 use TaborovaJizda\Theme\Forms\Forms;
+use TaborovaJizda\Theme\Forms\RegistrationEmail;
 use TaborovaJizda\Theme\Season\Season;
 use TaborovaJizda\Theme\Season\SeasonArchive;
 
@@ -51,6 +52,7 @@ final class Theme
         if (is_admin()) {
             (new ChildrenList())->register();
             (new ParentContacts())->register();
+            (new RegistrationEmail())->register();
         }
     }
 

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace TaborovaJizda\Theme;
 
 /**
- * Tools → Seznam dětí: the children registered for one season with their age
+ * Přihlášky → Seznam dětí (the menu's first page): the children registered for one season with their age
  * on the first camp day and gender derived from the personal ID; every column
  * sorts in the browser. Read-only; administrators only.
  */
@@ -23,6 +23,22 @@ final class ChildrenList
     {
         add_action('admin_menu', [$this, 'addPage']);
         add_action('admin_post_' . self::CSV_ACTION, [$this, 'downloadCsv']);
+        // As early as admin_menu: right after it WordPress refuses a Tools page it no longer knows.
+        add_action('admin_menu', [self::class, 'redirectFromTools'], 0);
+    }
+
+    /** The registration tools used to live under Tools; old bookmarks land on the same page in Přihlášky. */
+    public static function redirectFromTools(): void
+    {
+        if (($GLOBALS['pagenow'] ?? '') !== 'tools.php') {
+            return;
+        }
+        $page = isset($_GET['page']) ? sanitize_key(wp_unslash((string) $_GET['page'])) : '';
+        if (in_array($page, [self::PAGE, 'tj-kontakty-rodicu', 'tj-email-po-prihlasce'], true)) {
+            $query = array_map(static fn ($value) => sanitize_text_field(wp_unslash((string) $value)), $_GET);
+            wp_safe_redirect(add_query_arg($query, admin_url('admin.php')));
+            exit;
+        }
     }
 
     /** The same columns as the table, in registration order. */
@@ -59,7 +75,8 @@ final class ChildrenList
 
     public function addPage(): void
     {
-        add_management_page('Seznam dětí', 'Seznam dětí', 'manage_options', self::PAGE, [$this, 'render']);
+        add_menu_page('Přihlášky', 'Přihlášky', 'manage_options', Registrations::MENU, [$this, 'render'], 'dashicons-groups', 26);
+        add_submenu_page(Registrations::MENU, 'Seznam dětí', 'Seznam dětí', 'manage_options', self::PAGE, [$this, 'render']);
     }
 
     public function render(): void
