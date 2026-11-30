@@ -189,7 +189,8 @@ HTML,
         return [
             '{tabor}' => Home::dashes($season?->title() ?? trim((string) ($camp['nazev'] ?? ''))),
             '{rok}' => (string) ($year ?? ''),
-            '{termin}' => $start !== '' && $end !== '' ? "$start – $end" : '',
+            // The invisible joiner keeps Gmail from reading "Splzov (15. 8." as a street address and linking a map.
+            '{termin}' => $start !== '' && $end !== '' ? "\u{200C}$start – $end" : '',
             '{misto}' => (string) ($season?->location() ?? ''),
             '{cena}' => $price === null ? '' : (string) $price,
             '{cena_sourozenec}' => $sibling === null ? '' : (string) $sibling,

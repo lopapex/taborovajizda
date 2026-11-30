@@ -36,6 +36,7 @@ final class Payment
         '{cena_sourozenec}' => 'cena za dalšího sourozence',
         '{ucet}' => 'číslo účtu',
         '{splatnost}' => 'datum splatnosti',
+        '{variabilni_symbol}' => 'variabilní symbol (rodné číslo bez lomítka); u více dětí je u každého kódu',
         '{qr}' => 'QR kód (u více dětí jeden pro každé, se jménem a částkou)',
     ];
 
@@ -59,7 +60,7 @@ final class Payment
 <ul>
 <li>Cena tábora: <strong>{cena} Kč</strong>, za každého dalšího sourozence {cena_sourozenec} Kč.</li>
 <li>Číslo účtu: <strong>{ucet}</strong></li>
-<li>Variabilní symbol: <strong>rodné číslo dítěte</strong> bez lomítka.</li>
+<li>Variabilní symbol: <strong>{variabilni_symbol}</strong></li>
 <li>Zaplaťte nejpozději do <strong>{splatnost}</strong>.</li>
 </ul>
 <p>{qr}</p>
@@ -138,7 +139,7 @@ HTML,
             $codes .= '<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:14px 0"><tr>'
                 . '<td style="padding:0 16px 0 0;vertical-align:middle"><img src="' . esc_url($url) . '" width="150" height="150" alt="QR kód pro platbu: ' . esc_attr($child['name']) . '" style="display:block;width:150px;height:150px;border:0"></td>'
                 . '<td style="vertical-align:middle;font-size:15px;line-height:1.5;color:#14263a"><strong>' . esc_html($child['name']) . '</strong><br>' . esc_html(self::money($amount) . ($isSibling ? ' (sourozenec)' : ''))
-                . ($symbol === '' ? '' : '<br>Variabilní symbol: <strong>' . esc_html($symbol) . '</strong>') . '</td>'
+                . ($symbol === '' || count($children) === 1 ? '' : '<br>Variabilní symbol: <strong>' . esc_html($symbol) . '</strong>') . '</td>'
                 . '</tr></table>';
         }
         $hint = count($children) > 1
@@ -149,7 +150,9 @@ HTML,
             : (count($children) === 1 ? ' Další sourozenec platí ' . self::money($sibling) . '.' : '');
         $codes .= '<p style="margin:0 0 16px;font-size:13px;line-height:1.5;color:#4a5c6e">' . esc_html($hint) . '</p>';
 
-        $html = str_replace(['<p>{qr}</p>', '{qr}'], $codes, $settings['text'], $count);
+        // Texts saved before {variabilni_symbol} existed get the value too.
+        $text = str_replace('<strong>rodné číslo dítěte</strong> bez lomítka.', '<strong>{variabilni_symbol}</strong>', $settings['text']);
+        $html = str_replace(['<p>{qr}</p>', '{qr}'], $codes, $text, $count);
         if ($count === 0) {
             $html .= $codes;
         }
@@ -159,7 +162,20 @@ HTML,
             '{cena_sourozenec}' => esc_html(self::number($sibling)),
             '{ucet}' => esc_html($settings['account']),
             '{splatnost}' => esc_html($due->format('j. n. Y')),
+            '{variabilni_symbol}' => esc_html(self::symbolText($children)),
         ]);
+    }
+
+    /** {variabilni_symbol}: the one child's number; with more children it stands at every code. */
+    private static function symbolText(array $children): string
+    {
+        if (count($children) > 1) {
+            return 'u každého dítěte níže (rodné číslo bez lomítka)';
+        }
+        $child = $children[0] ?? [];
+        $symbol = $child['symbol'] ?? (($child['reference'] ?? '') === PaymentQr::SAMPLE ? PaymentQr::symbol(PaymentQr::SAMPLE_PERSONAL_ID) : '');
+
+        return $symbol !== '' ? $symbol : 'rodné číslo dítěte bez lomítka';
     }
 
     /**
