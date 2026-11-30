@@ -31,7 +31,7 @@ Výchozí text (v kódu, platí ve všech prostředích, dokud v nich někdo neu
 
 ## Platba
 
-Přihlášky → Platba (`app/Payment.php`) je jedno nastavení platby pro oba e-maily, ve volbě `tj_payment` každého prostředí: číslo účtu, termín „zaplatit nejpozději do“ (výchozí 30. 6. roku ročníku), cena a cena za sourozence (prázdné = z `season.json`, jinak `tabory.cena`; sourozenec o `price.siblingDiscount` méně), text sekce a text pro vypnutou platbu.
+Přihlášky → Platba (`app/Payment.php`) je jedno nastavení platby pro oba e-maily, ve volbě `tj_payment` každého prostředí: číslo účtu, termín „zaplatit nejpozději do“ (výchozí 30. 6. roku ročníku), cena a cena za sourozence (prázdné = z `season.json`, jinak `tabory.cena`; sourozenec o `price.siblingDiscount` méně), text sekce a text pro vypnutou platbu. Text pro vypnutou platbu jde upravit i v E-mailu po přihlášce (jako text pro obsazený tábor); je to tentýž text, ukládá se do `tj_payment` a Obnovit výchozí text ho vrátí taky.
 
 - Potvrzení přihlášky vloží sekci místo `{platba}` jen se zaškrtnutým „Posílat platbu v potvrzení přihlášky“. Vypnutá platba pošle místo ní větu, že pokyny přijdou; obsazený tábor nedostane ani jedno (náhradníci neplatí). ID přihlášek, jejichž potvrzení platbu mělo, si web pamatuje v `tj_payment_sent`.
 - Napsat rodičům má zaškrtávátko „Přidat platbu s QR kódem pro každé dítě“ a „Vynechat děti, kterým platba už přišla v potvrzení přihlášky“. Typický postup: přihlášky bez platby → až je účet připravený, nastavit a zapnout platbu → všem dřívějším rodičům ji poslat hromadně, ti s platbou v potvrzení se vynechají.
