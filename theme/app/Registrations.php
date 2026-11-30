@@ -9,11 +9,13 @@ use TaborovaJizda\Theme\Season\Season;
 
 /**
  * Read-only access to the external registration database for the admin tools
- * (Tools → Seznam dětí, Tools → Kontakty rodičů).
+ * (Přihlášky → Seznam dětí, Přihlášky → Kontakty rodičů).
  */
 final class Registrations
 {
     public const ALL = 'vse';
+    /** The admin menu Přihlášky; its first page is Seznam dětí. */
+    public const MENU = 'tj-seznam-deti';
 
     private ExternalDatabase $database;
 
