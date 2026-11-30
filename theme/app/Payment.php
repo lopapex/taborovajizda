@@ -355,7 +355,7 @@ HTML,
                     <p>
                         <label for="tj-pay-due">Zaplatit nejpozději do</label>
                         <input type="date" id="tj-pay-due" name="due" value="<?php echo esc_attr($settings['due'] !== '' ? $settings['due'] : self::due($settings)->format('Y-m-d')); ?>">
-                        <span class="description">Termín v textu e-mailu. QR kód nastaví platbu na další den, ať ji banka neodloží až na tento termín.</span>
+                        <span class="description">Termín jen v textu e-mailu. QR kód datum nemá, takže banka platbu pošle hned.</span>
                     </p>
                     <p>
                         <label for="tj-pay-price">Cena tábora (Kč)</label>
