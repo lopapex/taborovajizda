@@ -23,6 +23,7 @@ final class ChildrenList
     private const CSV_ACTION = 'tj_children_csv';
     private const STATUS_ACTION = 'tj_child_status';
     private const PAID_ACTION = 'tj_child_paid';
+    private const RETENTION_ACTION = 'tj_children_erase';
     /** Short travel labels for the table; the CSV has the form's full ones. */
     private const PLACES = ['ŽBK' => 'Žamberk', 'HK' => 'Hradec Králové', 'MS' => 'Malá Skála', 'TÁBOR' => 'Na táboře', 'JINÉ' => 'Dají vědět'];
     /** Registration database columns in the CSV; columns not listed here follow under their own names. */
@@ -40,6 +41,7 @@ final class ChildrenList
         add_action('admin_post_' . self::CSV_ACTION, [$this, 'downloadCsv']);
         add_action('admin_post_' . self::STATUS_ACTION, [$this, 'changeStatus']);
         add_action('admin_post_' . self::PAID_ACTION, [$this, 'changePaid']);
+        add_action('admin_post_' . self::RETENTION_ACTION, [$this, 'erase']);
         // As early as admin_menu: right after it WordPress refuses a Tools page it no longer knows.
         add_action('admin_menu', [self::class, 'redirectFromTools'], 0);
     }
@@ -100,7 +102,7 @@ final class ChildrenList
                 $cancelled === null ? ++$number : '',
                 $row['prijmeni'], $row['jmeno'], $birth ? $birth->format('j. n. Y') : (string) $row['datum_nar'],
                 Registrations::ageAt($birth, $season['start'] ?? new \DateTimeImmutable('today')) ?? '',
-                Registrations::gender((string) $row['rc']) ?? '', $row['rc'], PaymentQr::symbol((string) $row['rc']), $row['adresa'],
+                Registrations::gender((string) $row['rc']) ?? '', $row['rc'], PaymentQr::symbol((string) $id), $row['adresa'],
                 RegistrationHandler::ARRIVALS[$row['nastup'] ?? ''] ?? (string) ($row['nastup'] ?? ''),
                 RegistrationHandler::DEPARTURES[$row['vystup'] ?? ''] ?? (string) ($row['vystup'] ?? ''),
                 $row['spolubydlici'] ?? '', $row['poznamka'] ?? '', $row['kontakt_jmeno'] ?? '',
@@ -162,6 +164,32 @@ final class ChildrenList
         self::back($paid ? 'paid' : 'unpaid', $id);
     }
 
+    /** Retention: the sensitive details, or the whole season, once the step is due (Retention). */
+    public function erase(): never
+    {
+        if (! current_user_can('manage_options')) {
+            wp_die('Nemáte oprávnění mazat přihlášky.', '', ['response' => 403]);
+        }
+        check_admin_referer(self::RETENTION_ACTION);
+        $campId = absint($_POST['tabor'] ?? 0);
+        $step = ($_POST['do'] ?? '') === Retention::ALL ? Retention::ALL : Retention::SENSITIVE;
+        try {
+            $registrations = new Registrations();
+            $season = $registrations->seasons()[$campId] ?? null;
+            if ($season === null || ! Retention::due($season, $step)) {
+                wp_die('Mazání tohoto ročníku ještě není na řadě.');
+            }
+            $database = new ExternalDatabase();
+            $count = $step === Retention::ALL
+                ? Retention::eraseAll($database->connection(), $campId)
+                : Retention::eraseSensitive($database->connection(), $campId);
+        } catch (\Throwable $error) {
+            error_log('[taborovajizda] Retention failed: ' . $error->getMessage());
+            wp_die('Smazat se nepodařilo: databáze přihlášek není dostupná nebo na to nemá oprávnění.');
+        }
+        self::back($step === Retention::ALL ? 'erased' : 'cleaned', $count);
+    }
+
     private static function back(string $done, int $id): never
     {
         $back = wp_get_referer() ?: admin_url('admin.php?page=' . self::PAGE);
@@ -211,6 +239,15 @@ final class ChildrenList
             if ($child['id'] === $changed && isset($messages[$done])) {
                 printf('<div class="notice notice-success inline"><p>%s</p></div>', esc_html(sprintf($messages[$done], $child['firstName'] . ' ' . $child['lastName'])));
             }
+        }
+        if ($done === 'cleaned' || $done === 'erased') {
+            printf('<div class="notice notice-success inline"><p>%s</p></div>', esc_html(sprintf(
+                $done === 'cleaned' ? 'Citlivé údaje jsou smazané (přihlášek: %d).' : 'Ročník je smazaný (přihlášek: %d).',
+                $changed
+            )));
+        }
+        if ($season !== null) {
+            self::renderRetention((int) $selected, $season);
         }
         $cancelled = array_values(array_filter($children, static fn (array $child): bool => $child['unregistered'] !== null));
         $children = array_values(array_filter($children, static fn (array $child): bool => $child['unregistered'] === null));
@@ -288,15 +325,23 @@ final class ChildrenList
             <?php else : ?>
                 <p class="description">Platby se sledují jen u ročníku, který ještě neskončil.</p>
             <?php endif; ?>
-            <a class="button" href="<?php echo esc_url($csvUrl); ?>">Stáhnout CSV se všemi údaji</a>
+            <a class="button" href="<?php echo esc_url($csvUrl); ?>" data-csv-warning>Stáhnout CSV se všemi údaji</a>
+        </div>
+        <div class="tj-csv-warning">
+            <strong>CSV obsahuje rodná čísla a zdravotní údaje dětí.</strong>
+            Ukládejte ho jen do zaheslovaného nebo šifrovaného úložiště, neposílejte ho e-mailem ani do chatu a po táboře ho smažte.
         </div>
         <p class="description">
             Věk k prvnímu dni tábora<?php echo $start ? esc_html(' (' . $start->format('j. n. Y') . ')') : ''; ?>, pohlaví podle rodného čísla. Řadit jde kliknutím na název sloupce.
-            CSV má všechno z přihlášek včetně rodného čísla, adresy, e-mailu a odhlášených dětí; neposílejte ho dál.
             <?php if ($tracked) : ?>
-                Platba se načítá z banky podle variabilního symbolu (rodné číslo bez lomítka); platbu v hotovosti označte ručně.
+                Platba se načítá z banky podle variabilního symbolu (číslo přihlášky); platbu v hotovosti označte ručně.
             <?php endif; ?>
         </p>
+        <script>
+            document.querySelector('[data-csv-warning]')?.addEventListener('click', (event) => {
+                if (!confirm('CSV obsahuje rodná čísla a zdravotní údaje dětí. Uložte ho jen do zabezpečeného úložiště a po táboře ho smažte. Stáhnout?')) event.preventDefault();
+            });
+        </script>
         <div class="tj-table-wrap">
             <table class="widefat striped" id="tj-children">
                 <thead>
@@ -434,6 +479,51 @@ final class ChildrenList
     }
 
     /** A one-button form posting to admin-post.php, with a confirmation. */
+    /** The retention step that is due for an ended season, with its button; nothing for a running one. */
+    private static function renderRetention(int $campId, array $season): void
+    {
+        $ended = Retention::ended($season);
+        if ($ended === null || $ended >= new \DateTimeImmutable('today')) {
+            return;
+        }
+        try {
+            $database = new ExternalDatabase();
+            $left = Retention::sensitiveLeft($database->connection(), $campId);
+        } catch (\Throwable) {
+            return;
+        }
+        $all = Retention::due($season, Retention::ALL);
+        $sensitive = $left > 0 && Retention::due($season, Retention::SENSITIVE);
+        $date = static fn (string $step): string => Retention::dueDate($season, $step)?->format('j. n. Y') ?? '';
+        $button = static function (string $step, string $label, string $question) use ($campId): void {
+            ?>
+            <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" style="display:inline" onsubmit="return confirm(<?php echo esc_attr(wp_json_encode($question)); ?>)">
+                <input type="hidden" name="action" value="<?php echo esc_attr(self::RETENTION_ACTION); ?>">
+                <input type="hidden" name="tabor" value="<?php echo esc_attr((string) $campId); ?>">
+                <input type="hidden" name="do" value="<?php echo esc_attr($step); ?>">
+                <?php wp_nonce_field(self::RETENTION_ACTION); ?>
+                <button type="submit" class="button button-secondary"><?php echo esc_html($label); ?></button>
+            </form>
+            <?php
+        };
+        ?>
+        <div class="tj-retention<?php echo $all || $sensitive ? ' is-due' : ''; ?>">
+            <strong>Uchování údajů.</strong>
+            <?php if ($all) : ?>
+                Od tábora uplynuly tři roky: přihlášky tohoto ročníku smažte celé (platby v tabulce platby zůstanou pro účetnictví).
+                <?php $button(Retention::ALL, 'Smazat ročník', 'Smazat všechny přihlášky tohoto ročníku z databáze? Nejde to vrátit.'); ?>
+            <?php elseif ($sensitive) : ?>
+                Půl roku po táboře: smažte rodná čísla, adresy, zdravotní poznámky, spolubydlící a telefony (<?php echo esc_html((string) $left); ?> přihlášek je ještě má). Jména, narození a e-maily zůstanou do <?php echo esc_html($date(Retention::ALL)); ?>.
+                <?php $button(Retention::SENSITIVE, 'Smazat citlivé údaje', 'Smazat rodná čísla, adresy, zdravotní poznámky, spolubydlící a telefony všech dětí tohoto ročníku? Nejde to vrátit.'); ?>
+            <?php elseif ($left > 0) : ?>
+                Citlivé údaje (rodná čísla, adresy, zdraví, telefony) půjde smazat od <?php echo esc_html($date(Retention::SENSITIVE)); ?>, celý ročník od <?php echo esc_html($date(Retention::ALL)); ?>.
+            <?php else : ?>
+                Citlivé údaje jsou smazané; celý ročník půjde smazat od <?php echo esc_html($date(Retention::ALL)); ?>.
+            <?php endif; ?>
+        </div>
+        <?php
+    }
+
     private static function actionForm(string $action, int $id, string $do, string $label, string $class, string $question): void
     {
         ?>
@@ -466,6 +556,10 @@ final class ChildrenList
             #tj-children td { vertical-align: top; }
             #tj-children .tj-note { min-width: 12rem; max-width: 22rem; }
             #tj-children .tj-phone { white-space: nowrap; text-decoration: none; }
+            .tj-retention { border-left: 4px solid #8c8f94; background: #fff; padding: 8px 12px; margin: .75rem 0; max-width: 60rem; }
+            .tj-retention.is-due { border-left-color: #d63638; }
+            .tj-retention form { margin-left: .5rem; }
+            .tj-csv-warning { border-left: 4px solid #dba617; background: #fcf9e8; padding: 8px 12px; margin: .5rem 0; max-width: 60rem; }
             .tj-badge { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 12px; font-weight: 600; white-space: nowrap; }
             .tj-badge-paid { background: #edfaef; color: #00450c; }
             .tj-badge-partial { background: #fcf9e8; color: #614200; }

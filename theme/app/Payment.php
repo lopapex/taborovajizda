@@ -36,7 +36,7 @@ final class Payment
         '{cena_sourozenec}' => 'cena za dalšího sourozence',
         '{ucet}' => 'číslo účtu',
         '{splatnost}' => 'datum splatnosti',
-        '{variabilni_symbol}' => 'variabilní symbol (rodné číslo bez lomítka); u více dětí je u každého kódu',
+        '{variabilni_symbol}' => 'variabilní symbol (číslo přihlášky dítěte); u více dětí je u každého kódu',
         '{qr}' => 'QR kód (u více dětí jeden pro každé, se jménem a částkou)',
     ];
 
@@ -124,7 +124,7 @@ HTML,
      * siblingIds) pays the sibling price; without that information the first
      * child pays the full price and the others the sibling price.
      *
-     * @param list<array{reference: string, name: string, sibling?: bool, symbol?: string, amount?: int}> $children
+     * @param list<array{reference: string, name: string, sibling?: bool, amount?: int}> $children The reference (registration number) is also the variable symbol.
      */
     public static function section(array $settings, ?array $camp, array $children): string
     {
@@ -136,7 +136,7 @@ HTML,
             // `amount`: what is left after a partial payment (PaidStatus).
             $amount = $child['amount'] ?? ($isSibling ? $sibling : $price);
             $url = PaymentQr::url($child['reference'], $settings['account'], $amount);
-            $symbol = $child['symbol'] ?? ($child['reference'] === PaymentQr::SAMPLE ? PaymentQr::symbol(PaymentQr::SAMPLE_PERSONAL_ID) : '');
+            $symbol = PaymentQr::symbol($child['reference']);
             $codes .= '<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:14px 0"><tr>'
                 . '<td style="padding:0 16px 0 0;vertical-align:middle"><img src="' . esc_url($url) . '" width="150" height="150" alt="QR kód pro platbu: ' . esc_attr($child['name']) . '" style="display:block;width:150px;height:150px;border:0"></td>'
                 . '<td style="vertical-align:middle;font-size:15px;line-height:1.5;color:#14263a"><strong>' . esc_html($child['name']) . '</strong><br>' . esc_html(self::money($amount) . (isset($child['amount']) ? ' (doplatek)' : ($isSibling ? ' (sourozenec)' : '')))
@@ -171,12 +171,11 @@ HTML,
     private static function symbolText(array $children): string
     {
         if (count($children) > 1) {
-            return 'u každého dítěte níže (rodné číslo bez lomítka)';
+            return 'u každého dítěte níže';
         }
-        $child = $children[0] ?? [];
-        $symbol = $child['symbol'] ?? (($child['reference'] ?? '') === PaymentQr::SAMPLE ? PaymentQr::symbol(PaymentQr::SAMPLE_PERSONAL_ID) : '');
+        $symbol = PaymentQr::symbol((string) ($children[0]['reference'] ?? ''));
 
-        return $symbol !== '' ? $symbol : 'rodné číslo dítěte bez lomítka';
+        return $symbol !== '' ? $symbol : 'číslo přihlášky z QR kódu';
     }
 
     /**
@@ -354,7 +353,7 @@ HTML,
             <?php foreach (self::PLACEHOLDERS as $placeholder => $label) : ?>
                 <code><?php echo esc_html($placeholder); ?></code> <?php echo esc_html($label); ?><br>
             <?php endforeach; ?>
-            Sourozence web pozná sám: dítě, před kterým už je na stejný tábor přihláška se stejným e-mailem nebo telefonem, dostane cenu pro sourozence. U každého kódu je i variabilní symbol (rodné číslo bez lomítka).
+            Sourozence web pozná sám: dítě, před kterým už je na stejný tábor přihláška se stejným e-mailem nebo telefonem, dostane cenu pro sourozence. U každého kódu je i variabilní symbol: číslo přihlášky dítěte (rodné číslo ne, to do e-mailu ani do banky nepatří).
         </p>
         <?php
     }

@@ -60,8 +60,8 @@ if ($full['subject'] !== 'Přihláška na "Zombie Land" (TÁBOR JIŽ OBSAZEN)' |
 
 $defaults = RegistrationEmail::defaults();
 foreach (array_keys(RegistrationEmail::PLACEHOLDERS) as $placeholder) {
-    // The personal ID and the address stay out of the default: the parents know them and e-mail is not encrypted.
-    $private = in_array($placeholder, ['{rodne_cislo}', '{adresa}'], true);
+    // The personal ID, the address and the health notes stay out of the default: the parents know them and e-mail is not encrypted.
+    $private = in_array($placeholder, ['{rodne_cislo}', '{adresa}', '{poznamka}'], true);
     $used = str_contains($defaults['body'] . $defaults['subject'], $placeholder);
     if ($private && $used) {
         $fail("The default text must not show $placeholder");
@@ -127,8 +127,8 @@ if ($merged['{kontakt_telefon}'] !== '777 111 222' || RegistrationEmail::mergeVa
     $fail('Family values come from the first child; one child stays as it is');
 }
 $summary = RegistrationEmail::summary([$values, ['{jmeno_ditete}' => 'Petr <Nový>'] + $sibling]);
-if (substr_count($summary, '<p><strong>') !== 2 || ! str_contains($summary, 'Petr &lt;Nový&gt;') || ! str_contains($summary, 'Zdravotní potřeby a poznámky:<br>-')) {
-    $fail('The summary has an escaped paragraph per child, empty values as a dash');
+if (substr_count($summary, '<p><strong>') !== 2 || ! str_contains($summary, 'Petr &lt;Nový&gt;') || str_contains($summary, 'Zdravotní')) {
+    $fail('The summary has an escaped paragraph per child and no health notes');
 }
 $mail = RegistrationEmail::compose(RegistrationEmail::defaults(), $merged, false, [RegistrationEmail::SUMMARY => $summary]);
 if (! str_contains($mail['html'], $summary) || str_contains($mail['html'], '<p><p>') || str_contains($mail['html'], '{souhrn_deti}')) {

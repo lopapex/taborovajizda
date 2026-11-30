@@ -61,8 +61,8 @@ final class RegistrationEmail
         '{spolubydlici}' => 's kým chce být ve stanu',
         '{nastup}' => 'kde se připojí (Žamberk, Hradec Králové…)',
         '{vystup}' => 'kam pojede z tábora',
-        '{poznamka}' => 'zdravotní potřeby a poznámky',
-        '{souhrn_deti}' => 'shrnutí za každé dítě: jméno, narození, stan, nástup, výstup a zdraví',
+        '{poznamka}' => 'zdravotní potřeby a poznámky (zdravotní údaje, do e-mailu je raději nedávejte)',
+        '{souhrn_deti}' => 'shrnutí za každé dítě: jméno, narození, stan, nástup a výstup (bez zdravotních údajů)',
         '{platba}' => 'sekce Platba s QR kódem z rozbalovací části Platba níže (když je vypnutá, věta, že pokyny přijdou)',
         '{obsazeno}' => 'text pro obsazený tábor (jinak nic)',
     ];
@@ -367,7 +367,7 @@ HTML,
                             <?php endforeach; ?>
                         </tbody>
                     </table>
-                    <p class="description">Prázdný údaj se ukáže jako „-“. Přihlásí-li rodič víc dětí najednou, dostane jeden e-mail: <code>{souhrn_deti}</code> a <code>{platba}</code> ukážou každé dítě zvlášť a ostatní údaje dítěte vypíšou všechny děti. Rodné číslo a adresa ve výchozím textu nejsou: rodiče je znají a e-mail není šifrovaný. Logo nahoře a patičku s kontakty přidá web sám.</p>
+                    <p class="description">Prázdný údaj se ukáže jako „-“. Přihlásí-li rodič víc dětí najednou, dostane jeden e-mail: <code>{souhrn_deti}</code> a <code>{platba}</code> ukážou každé dítě zvlášť a ostatní údaje dítěte vypíšou všechny děti. Rodné číslo, adresa ani zdravotní údaje ve výchozím textu nejsou: rodiče je znají, e-mail není šifrovaný a při překlepu v adrese by je dostal cizí člověk. Logo nahoře a patičku s kontakty přidá web sám.</p>
                 </details>
                 <details class="tj-more">
                     <summary>Text pro obsazený tábor</summary>
@@ -498,7 +498,8 @@ HTML,
     }
 
     /**
-     * {souhrn_deti}: one paragraph per child, HTML-escaped.
+     * {souhrn_deti}: one paragraph per child, HTML-escaped. Without the health notes:
+     * they are special-category data (GDPR art. 9) and e-mail is not encrypted.
      *
      * @param list<array<string, string>> $sets values() of each child.
      */
@@ -510,8 +511,7 @@ HTML,
             $html .= '<p><strong>' . $show($set['{jmeno_ditete}']) . '</strong>, datum narození ' . $show($set['{datum_narozeni}'])
                 . '<br>Ve stanu s: ' . $show($set['{spolubydlici}'])
                 . '<br>Připojí se: ' . $show($set['{nastup}'])
-                . '<br>Z tábora pojede: ' . $show($set['{vystup}'])
-                . '<br>Zdravotní potřeby a poznámky:<br>' . $show($set['{poznamka}']) . '</p>';
+                . '<br>Z tábora pojede: ' . $show($set['{vystup}']) . '</p>';
         }
 
         return $html;

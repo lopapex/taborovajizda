@@ -6,7 +6,9 @@ namespace TaborovaJizda\Theme;
 
 /**
  * The Czech "QR Platba" (SPD 1.0) code in the payment section (Payment): account,
- * amount, the child's personal ID as the variable symbol and the child's name.
+ * amount, the registration number as the variable symbol and the child's name.
+ * Never the personal ID: it would end up in e-mails and bank statements, and
+ * the law allows it only where a law says so or with consent (zákon 133/2000 Sb., § 13c).
  * The code has no date: without one the bank pays at once, and the deadline
  * (end of June) stays in the e-mail text.
  * The e-mail links to an image this site draws on request. The link holds the
@@ -20,8 +22,8 @@ final class PaymentQr
 {
     /** The made-up registration of the previews and the test e-mails. */
     public const SAMPLE = 'ukazka';
-    /** The made-up personal ID of the SAMPLE child. */
-    public const SAMPLE_PERSONAL_ID = '165512/1234';
+    /** The variable symbol of the SAMPLE registration. */
+    public const SAMPLE_SYMBOL = '1234';
     private const ACTION = 'tj_payment_qr';
 
     public function register(): void
@@ -49,15 +51,14 @@ final class PaymentQr
     }
 
     /** The SPD string; banks read it from the QR code. */
-    public static function spd(string $account, ?int $amount, string $personalId, string $message): string
+    public static function spd(string $account, ?int $amount, string $symbol, string $message): string
     {
         $parts = ['SPD', '1.0', 'ACC:' . (self::iban($account) ?? throw new \InvalidArgumentException('Unknown account format.'))];
         if ($amount !== null && $amount > 0) {
             $parts[] = 'AM:' . number_format($amount, 2, '.', '');
             $parts[] = 'CC:CZK';
         }
-        $symbol = self::symbol($personalId);
-        if ($symbol !== '') {
+        if (preg_match('/^\d{1,10}$/', $symbol)) {
             $parts[] = 'X-VS:' . $symbol;
         }
         $message = strtoupper(self::ascii($message));
@@ -69,42 +70,14 @@ final class PaymentQr
         return implode('*', $parts);
     }
 
-    /** The variable symbol: the personal ID without the slash; '' when it does not fit the 10 digits. */
-    public static function symbol(string $personalId): string
+    /** The variable symbol of a registration (or SAMPLE): its number; '' when the reference is not one. */
+    public static function symbol(string $reference): string
     {
-        $digits = preg_replace('/\D/', '', $personalId) ?? '';
-
-        return strlen($digits) <= 10 ? $digits : '';
-    }
-
-    /**
-     * Variable symbols of registrations, read when the e-mail is sent so the
-     * personal IDs are never stored with the bulk e-mail.
-     *
-     * @param list<int> $ids
-     * @return array<int, string> Registration ID => variable symbol.
-     */
-    public static function symbols(array $ids): array
-    {
-        $ids = array_values(array_unique(array_filter(array_map('intval', $ids))));
-        if ($ids === []) {
-            return [];
-        }
-        try {
-            $database = new ExternalDatabase();
-            $result = $database->connection()->query('SELECT id, rc FROM prihlasky WHERE id IN (' . implode(',', $ids) . ')');
-        } catch (\Throwable $error) {
-            // The e-mail still goes out, only without the symbols; the QR codes carry them.
-            error_log('[taborovajizda] Variable symbols unavailable: ' . $error->getMessage());
-
-            return [];
-        }
-        $symbols = [];
-        foreach ($result ? $result->fetch_all(MYSQLI_ASSOC) : [] as $row) {
-            $symbols[(int) $row['id']] = self::symbol((string) $row['rc']);
+        if ($reference === self::SAMPLE) {
+            return self::SAMPLE_SYMBOL;
         }
 
-        return $symbols;
+        return preg_match('/^[1-9]\d{0,9}$/', $reference) ? $reference : '';
     }
 
     /** The image link for one registration (or SAMPLE). */
@@ -124,10 +97,10 @@ final class PaymentQr
         $payload = null;
         if ($query['r'] !== '' && hash_equals(self::signature($query), (string) ($_GET['s'] ?? ''))) {
             try {
-                $child = $query['r'] === self::SAMPLE ? ['rc' => self::SAMPLE_PERSONAL_ID, 'name' => 'Anna Ukazkova'] : self::child((int) $query['r']);
-                if ($child !== null) {
+                $name = $query['r'] === self::SAMPLE ? 'Anna Ukazkova' : self::childName((int) $query['r']);
+                if ($name !== null) {
                     $amount = ctype_digit($query['a']) ? (int) $query['a'] : null;
-                    $payload = self::spd($query['u'], $amount, $child['rc'], 'Tabor ' . $child['name']);
+                    $payload = self::spd($query['u'], $amount, self::symbol($query['r']), 'Tabor ' . $name);
                 }
             } catch (\Throwable $error) {
                 error_log('[taborovajizda] Payment QR unavailable: ' . $error->getMessage());
@@ -139,7 +112,6 @@ final class PaymentQr
         }
 
         header('Content-Type: image/png');
-        // The date in the code moves every day, so the image must not be kept long.
         header('Cache-Control: private, max-age=21600');
         header('X-Robots-Tag: noindex');
         echo QrCode::png($payload);
@@ -152,17 +124,16 @@ final class PaymentQr
         return substr(hash_hmac('sha256', 'tj-payment-qr|' . implode('|', $query), wp_salt('auth')), 0, 32);
     }
 
-    /** @return array{rc: string, name: string}|null */
-    private static function child(int $id): ?array
+    private static function childName(int $id): ?string
     {
         // Kept in a variable: a temporary ExternalDatabase closes the connection as soon as it is freed.
         $database = new ExternalDatabase();
-        $statement = $database->connection()->prepare('SELECT jmeno, prijmeni, rc FROM prihlasky WHERE id = ? LIMIT 1');
+        $statement = $database->connection()->prepare('SELECT jmeno, prijmeni FROM prihlasky WHERE id = ? LIMIT 1');
         $statement->bind_param('i', $id);
         $statement->execute();
         $row = $statement->get_result()->fetch_assoc();
 
-        return is_array($row) ? ['rc' => (string) $row['rc'], 'name' => trim($row['jmeno'] . ' ' . $row['prijmeni'])] : null;
+        return is_array($row) ? trim($row['jmeno'] . ' ' . $row['prijmeni']) : null;
     }
 
     private static function ascii(string $text): string

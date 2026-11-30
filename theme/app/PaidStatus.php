@@ -13,7 +13,7 @@ use DateTimeImmutable;
  * - the table `platby` of the registration database, which the bank import fills
  *   (one row per incoming payment: castka in Kč, vs, optional id_prihlasky). A payment
  *   counts for a registration by id_prihlasky, or without it by the variable symbol,
- *   which is the child's personal ID without the slash (PaymentQr::symbol);
+ *   which is the registration number (PaymentQr::symbol), never the personal ID;
  * - payments marked by hand in WordPress (cash, a payment the import cannot match),
  *   the option tj_paid: registration ID => when and who.
  *
@@ -127,8 +127,8 @@ final class PaidStatus
 
     /**
      * Kč received per registration from the table `platby`; empty while the table is missing.
-     * A payment by variable symbol counts only from a year before the camp to three months after it,
-     * so the same child's payment for another year does not count twice.
+     * A payment by variable symbol (the registration number) counts only from a year before the camp
+     * to three months after it, so an unrelated payment with a small symbol from another time does not count.
      *
      * @return array<int, int>
      */
@@ -142,7 +142,7 @@ final class PaidStatus
                 FROM prihlasky p
                 JOIN platby pl ON pl.id_prihlasky = p.id
                     OR (pl.id_prihlasky IS NULL AND ? > 0 AND pl.datum BETWEEN ? AND ?
-                        AND pl.vs = CAST(NULLIF(REPLACE(REPLACE(p.rc, '/', ''), ' ', ''), '') AS UNSIGNED))
+                        AND pl.vs = p.id)
                 WHERE p.id_tabora = ?
                 GROUP BY p.id"
             );

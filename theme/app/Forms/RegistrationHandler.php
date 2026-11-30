@@ -6,7 +6,6 @@ namespace TaborovaJizda\Theme\Forms;
 
 use TaborovaJizda\Theme\ExternalDatabase;
 use TaborovaJizda\Theme\Payment;
-use TaborovaJizda\Theme\PaymentQr;
 use TaborovaJizda\Theme\Season\Season;
 
 final class RegistrationHandler
@@ -33,6 +32,10 @@ final class RegistrationHandler
         $email = sanitize_email($this->post('kontakt_email'));
         if (! is_email($email)) {
             $this->response->redirect('error', 1);
+        }
+        // Health notes are special-category data (GDPR art. 9): no registration without the explicit consent.
+        if (($this->post('souhlas_zdravi')) !== '1') {
+            $this->response->redirect('error', 18);
         }
         $children = $this->children();
         if (count($children) > self::MAX_CHILDREN) {
@@ -86,9 +89,7 @@ final class RegistrationHandler
         foreach ($registrations as $index => $registration) {
             $paymentChildren[] = [
                 'reference' => (string) $ids[$index],
-                'name' => trim($registration['firstName'] . ' ' . $registration['lastName']),
-                'symbol' => PaymentQr::symbol($registration['personalId']),
-                'sibling' => isset($siblings[$ids[$index]]),
+                'name' => trim($registration['firstName'] . ' ' . $registration['lastName']),                'sibling' => isset($siblings[$ids[$index]]),
             ];
         }
         $valueSets = array_map(static fn (array $registration): array => RegistrationEmail::values($season, $camp, $registration), $registrations);

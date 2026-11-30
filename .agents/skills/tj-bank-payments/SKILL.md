@@ -1,6 +1,6 @@
 ---
 name: tj-bank-payments
-description: Connect the Táborová jízda camp bank account so payments mark children as paid automatically (table `platby`, variable symbol = the child's personal ID). Use when the new account is ready, when payments should come from a bank API, or when the Zaplaceno status in Seznam dětí or Napsat rodičům looks wrong.
+description: Connect the Táborová jízda camp bank account so payments mark children as paid automatically (table `platby`, variable symbol = the registration number `prihlasky.id`). Use when the new account is ready, when payments should come from a bank API, or when the Zaplaceno status in Seznam dětí or Napsat rodičům looks wrong.
 ---
 
 # Connect the bank account to Zaplaceno
@@ -29,7 +29,7 @@ Read `AI-README.md` first. Production, the registration database, the bank and i
   | `id_prihlasky` BIGINT NULL | the registration, when the import matched it |
   | `from_account`, `from_name`, `from_note` | the payer, for checking by hand |
 
-- **Matching** (`PaidStatus::received`): a row counts for a registration by `id_prihlasky`; a row without it counts by `vs` = the personal ID without the slash (`PaymentQr::symbol`, which is also what the QR code and the e-mails ask for), only from a year before the camp to three months after it, so the same child's payment for another year is not counted. Several payments add up.
+- **Matching** (`PaidStatus::received`): a row counts for a registration by `id_prihlasky`; a row without it counts by `vs` = the registration number `prihlasky.id` (`PaymentQr::symbol`, which is also what the QR code and the e-mails ask for), only from a year before the camp to three months after it, so an unrelated payment with a small symbol is not counted. Never match or ask for the personal ID: it would end up in e-mails and bank statements (zákon 133/2000 Sb., § 13c, and GDPR data minimisation). Several payments add up.
 - **By hand**: Seznam dětí → Označit zaplaceno (cash, a payment the bank cannot match) stores registration ID => time and user in the WordPress option `tj_paid` of that environment; Zrušit ruční označení removes it. Bank payments are never changed from the page.
 - **Where it shows**: Seznam dětí (column, filter Všichni / Zaplaceno / Nezaplaceno, overview Zaplaceno X z Y and Zbývá vybrat, CSV columns Cena, Přijato, Zaplaceno, Označeno ručně) and Napsat rodičům, step 3 Rozešlete → Komu (all families, families with an unpaid child, families with a paid child; the e-mail then covers only those children and a partial payment gets a QR code for the rest).
 
@@ -40,7 +40,7 @@ Read `AI-README.md` first. Production, the registration database, the bank and i
 3. The import writes **only** into `platby`:
    - `INSERT IGNORE` by the bank's transaction ID, incoming payments only, amount in whole Kč;
    - `vs` from the payment's variable symbol (digits only; drop rows without one or put them aside for checking by hand);
-   - `id_prihlasky` only when exactly one registration of a camp that has not ended has `REPLACE(rc, '/', '')` equal to the symbol; otherwise leave it NULL (PaidStatus still matches by `vs`);
+   - `id_prihlasky` only when a registration of a camp that has not ended has `id` equal to the symbol; otherwise leave it NULL (PaidStatus still matches by `vs`);
    - it never changes `prihlasky`, `tabory` or the option `tj_paid`.
    The database user of the web (`TJ_DB_*`) may need INSERT rights on `platby`; ask the user, do not change grants yourself.
 4. Test locally first with the fictional test database (`platby` with the same columns, made-up rows; never real statements in local files), then on stage, and on production only after the user's explicit go-ahead. Check in Seznam dětí that a full payment shows Zaplaceno, a smaller one Částečně with the right amount, and that a payment for another year does not count.
@@ -48,6 +48,6 @@ Read `AI-README.md` first. Production, the registration database, the bank and i
 
 ## Checks when something looks wrong
 
-- A child shows Nezaplaceno though the parents paid: compare `platby.vs` with the personal ID without the slash, the payment date with the camp dates (window above), and the amount with the price (sibling or not). Mark it by hand if the payment came another way.
+- A child shows Nezaplaceno though the parents paid: compare `platby.vs` with the registration number (`prihlasky.id`, column ID přihlášky in the CSV), the payment date with the camp dates (window above), and the amount with the price (sibling or not). Mark it by hand if the payment came another way.
 - Zaplaceno is missing completely: the camp has ended, or the season has no row in `tabory`, or the table `platby` is missing in that environment (the page then treats everyone as unpaid; the PHP log says "Payments unavailable").
 - Manual marks are per environment: one made on stage is not on production.

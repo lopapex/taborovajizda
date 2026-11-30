@@ -892,7 +892,7 @@ function createYouTubePreview(container: HTMLElement): void {
   button.append(image, playIcon);
   button.addEventListener('click', () => {
     const iframe = document.createElement('iframe');
-    iframe.src = `https://www.youtube.com/embed/${encodeURIComponent(id)}?autoplay=1`;
+    iframe.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?autoplay=1`;
     iframe.title = title;
     iframe.allow = 'autoplay; encrypted-media; picture-in-picture';
     iframe.allowFullscreen = true;
