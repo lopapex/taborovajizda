@@ -9,6 +9,8 @@ require_once dirname(__DIR__) . '/app/QrCode.php';
 require_once dirname(__DIR__) . '/app/PaymentQr.php';
 require_once dirname(__DIR__) . '/app/Payment.php';
 require_once dirname(__DIR__) . '/app/ParentMail.php';
+require_once dirname(__DIR__) . '/app/Registrations.php';
+require_once dirname(__DIR__) . '/app/Forms/RegistrationHandler.php';
 
 use TaborovaJizda\Theme\ParentMail;
 use TaborovaJizda\Theme\Payment;
@@ -88,9 +90,18 @@ if (! str_contains($section, '30. 6. 2027') || ! str_contains($section, '<strong
 if (Payment::forRegistration($camp, [['reference' => '41', 'name' => 'Anna']], false) !== Payment::defaults()['off']) {
     $fail('Switched off, the confirmation gets the sentence that the payment will follow');
 }
-if (Payment::forRegistration($camp, [['reference' => '41', 'name' => 'Anna']], false, '<p>Návrh</p>') !== '<p>Návrh</p>' || Payment::forRegistration($camp, [], true, '<p>Návrh</p>') !== '') {
-    $fail('The e-mail editor previews its draft of the switched-off text; a full camp still gets nothing');
+$draft = ['off' => '<p>Návrh</p>'] + $settings;
+if (Payment::forRegistration($camp, [['reference' => '41', 'name' => 'Anna']], false, $draft) !== '<p>Návrh</p>' || Payment::forRegistration($camp, [], true, $draft) !== '') {
+    $fail('The e-mail editor previews its draft settings; a full camp still gets nothing');
 }
+if (! str_contains(Payment::forRegistration($camp, [['reference' => '41', 'name' => 'Anna']], false, ['enabled' => true] + $settings), 'r=41')) {
+    $fail('A draft switched on previews the QR code before it is saved');
+}
+$options['tj_payment_bulk'] = ['account' => '19-2000145399/0800'];
+if (Payment::settings(Payment::BULK)['account'] !== '19-2000145399/0800' || Payment::settings()['account'] !== '27-3094190207/0100' || Payment::settings(Payment::BULK)['text'] !== Payment::defaults()['text']) {
+    $fail('Napsat rodičům keeps its own payment settings on the same defaults');
+}
+unset($options['tj_payment_bulk']);
 $options['tj_payment'] = ['enabled' => true] + $settings;
 if (! str_contains(Payment::forRegistration($camp, [['reference' => '41', 'name' => 'Anna']], false), 'r=41') || Payment::forRegistration($camp, [['reference' => '41', 'name' => 'Anna']], true) !== '') {
     $fail('Switched on, the confirmation gets the code; a full camp gets nothing');

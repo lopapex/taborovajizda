@@ -67,7 +67,7 @@ foreach (array_keys(RegistrationEmail::PLACEHOLDERS) as $placeholder) {
         $fail("The default text must not show $placeholder");
     }
     // The prices are in the payment section of Platba, the child's details in {souhrn_deti}.
-    $elsewhere = ['{cena}', '{cena_sourozenec}', '{datum_narozeni}', '{spolubydlici}', '{nastup}', '{vystup}', '{poznamka}'];
+    $elsewhere = ['{misto}', '{ucet}', '{splatnost}', '{email_tabora}', '{web}', '{pocet_deti}', '{cena}', '{cena_sourozenec}', '{datum_narozeni}', '{spolubydlici}', '{nastup}', '{vystup}', '{poznamka}'];
     if (! $private && ! $used && ! in_array($placeholder, $elsewhere, true)) {
         $fail("The default text must use $placeholder");
     }

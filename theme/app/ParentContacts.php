@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace TaborovaJizda\Theme;
 
 /**
- * Přihlášky → Kontakty rodičů: the parents' e-mail addresses of one season (or all
- * of them) from the external registration database, to copy into Bcc or to
- * download as CSV for a mailing service. Read-only; administrators only.
+ * Přihlášky → Napsat rodičům: the e-mail to every family of one season (ParentMail)
+ * and below it the parents' addresses of one season (or all of them) from the
+ * external registration database, to copy into Bcc or to download as CSV for a
+ * mailing service. Administrators only. The page slug keeps its old name
+ * (tj-kontakty-rodicu) so links and bookmarks still work.
  */
 final class ParentContacts
 {
@@ -23,7 +25,7 @@ final class ParentContacts
 
     public function addPage(): void
     {
-        add_submenu_page(Registrations::MENU, 'Kontakty rodičů', 'Kontakty rodičů', 'manage_options', self::PAGE, [$this, 'render']);
+        add_submenu_page(Registrations::MENU, 'Napsat rodičům', 'Napsat rodičům', 'manage_options', self::PAGE, [$this, 'render']);
     }
 
     public function render(): void
@@ -32,7 +34,7 @@ final class ParentContacts
             wp_die('Nemáte oprávnění zobrazit kontakty rodičů.');
         }
 
-        echo '<div class="wrap"><h1>Kontakty rodičů</h1>';
+        echo '<div class="wrap"><h1>Napsat rodičům</h1>';
         try {
             $registrations = new Registrations();
             $seasons = $registrations->seasons();
@@ -58,7 +60,7 @@ final class ParentContacts
         $count = count($contacts);
         $csvUrl = wp_nonce_url(add_query_arg(['action' => self::CSV_ACTION, 'tabor' => $selected ?? Registrations::ALL], admin_url('admin-post.php')), self::CSV_ACTION);
         ?>
-        <h2><?php echo esc_html(sprintf('%d %s', $count, Registrations::plural($count, 'adresa', 'adresy', 'adres'))); ?></h2>
+        <h2><?php echo esc_html(sprintf('Adresy rodičů: %d %s', $count, Registrations::plural($count, 'adresa', 'adresy', 'adres'))); ?></h2>
         <p>Sourozenci se stejným e-mailem jsou sloučení do jedné adresy. Když posíláte z vlastní pošty, <strong>vložte adresy do pole Skrytá kopie (Bcc)</strong>, nikdy do Komu ani Kopie, jinak rodiče uvidí adresy ostatních.</p>
         <textarea id="tj-parent-emails" class="large-text code" rows="5" readonly><?php echo esc_textarea($emails); ?></textarea>
         <p>

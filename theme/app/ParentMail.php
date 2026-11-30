@@ -7,7 +7,7 @@ namespace TaborovaJizda\Theme;
 use TaborovaJizda\Theme\Season\Season;
 
 /**
- * Přihlášky → Kontakty rodičů → Napsat rodičům: one e-mail (MailLayout) to every
+ * Přihlášky → Napsat rodičům: one e-mail (MailLayout) to every
  * parents' address of one season, from the same sender as the registration
  * confirmation, so nobody sees the other addresses. The browser sends it in
  * small batches; progress is saved after every message, so a closed tab or a
@@ -24,6 +24,19 @@ final class ParentMail
     private const LOG_SIZE = 20;
     public const PLACEHOLDER = '{deti}';
 
+    /** Placeholders of one family; the camp's come from RegistrationEmail::CAMP_PLACEHOLDERS. */
+    public const FAMILY_PLACEHOLDERS = [
+        '{deti}' => 'jména dětí rodiny, např. Anna Nová a Petr Nový',
+        '{pocet_deti}' => 'kolik dětí rodina přihlásila',
+        '{kontakt_jmeno}' => 'jméno kontaktní osoby',
+        '{kontakt_telefon}' => 'telefon',
+        '{kontakt_email}' => 'e-mail, na který zpráva jde',
+        '{adresa}' => 'adresa bydliště',
+        '{nastup}' => 'kde se dítě připojí (u víc dětí s různým místem po dětech)',
+        '{vystup}' => 'kam pojede z tábora',
+        '{spolubydlici}' => 's kým chce být ve stanu',
+    ];
+
     public function register(): void
     {
         foreach (['preview', 'test', 'start', 'batch', 'cancel'] as $step) {
@@ -35,8 +48,12 @@ final class ParentMail
     public function preview(): never
     {
         $this->authorize();
-        $draft = $this->draft();
-        wp_send_json_success(['html' => self::message($draft, self::withSymbols($draft, $draft['contacts'][0]))]);
+        // The preview works before the subject is written; sending needs it.
+        $draft = $this->draft(true);
+        wp_send_json_success([
+            'html' => self::message($draft, self::withSymbols($draft, $draft['contacts'][0])),
+            'subject' => $draft['subject'],
+        ]);
     }
 
     /** Sends the draft to one address the administrator chose, with the first family's children. */
@@ -71,6 +88,10 @@ final class ParentMail
         }
         $job = $draft + ['next' => 0, 'failed' => [], 'user' => (string) wp_get_current_user()->display_name, 'started' => time()];
         update_option(self::JOB, $job, false);
+        if (is_array($draft['payment'])) {
+            // The next e-mail with the payment starts from these values.
+            Payment::save(Payment::BULK, $draft['payment']['settings']);
+        }
         $this->unlock();
         wp_send_json_success(self::status($job));
     }
@@ -140,15 +161,15 @@ final class ParentMail
         $unpaid = count(Payment::withoutSent($contacts));
         $year = $selected === null ? null : ($seasons[$selected]['year'] ?? null);
         $simulated = wp_get_environment_type() !== 'production';
-        $problem = 'Databáze přihlášek není dostupná.';
+        $camp = null;
         if ($selected !== null) {
             try {
-                $problem = Payment::problem(Payment::settings(), Payment::campById($selected));
+                $camp = Payment::campById($selected);
             } catch (\Throwable) {
-                // The problem above stays.
+                // Without the camp row the prices come from the season or the fields.
             }
         }
-        $paymentUrl = admin_url('admin.php?page=' . Payment::PAGE);
+        $paymentSettings = Payment::settings(Payment::BULK);
         $starts = static fn (int $n): string => sprintf('Rozeslat %d %s', $n, $n === 1 ? 'rodiči' : 'rodičům');
         ?>
         <div id="tj-parent-mail" class="tj-mail-tool" style="margin:1.5rem 0"
@@ -158,7 +179,6 @@ final class ParentMail
             data-count="<?php echo esc_attr((string) $count); ?>"
             data-count-unpaid="<?php echo esc_attr((string) $unpaid); ?>"
             data-placeholder="<?php echo esc_attr(Payment::PLACEHOLDER); ?>">
-            <h2>Napsat rodičům</h2>
             <?php if ($simulated) : ?>
                 <div class="notice notice-warning inline"><p>V tomto prostředí (<?php echo esc_html(wp_get_environment_type()); ?>) se e-maily jen simulují: nic neodejde, i když stránka hlásí odeslání.</p></div>
             <?php endif; ?>
@@ -189,16 +209,32 @@ final class ParentMail
                             Odkazy a e-mailové adresy budou klikací. Logo a patičku s kontakty přidá web sám.
                         </span>
                     </p>
+                    <details class="tj-more">
+                        <summary>Zástupné texty: v každém e-mailu se nahradí údaji rodiny a tábora</summary>
+                        <table class="widefat striped" style="margin-top:.5rem">
+                            <tbody>
+                                <?php foreach (self::FAMILY_PLACEHOLDERS + Forms\RegistrationEmail::CAMP_PLACEHOLDERS + [Payment::PLACEHOLDER => 'sekce Platba s QR kódem pro každé dítě (jen se zaškrtnutou platbou níže)'] as $placeholder => $label) : ?>
+                                    <tr><td style="width:12rem"><code><?php echo esc_html($placeholder); ?></code></td><td><?php echo esc_html($label); ?></td></tr>
+                                <?php endforeach; ?>
+                            </tbody>
+                        </table>
+                        <p class="description">Prázdný údaj se ukáže jako „-“. Rodné číslo a zdravotní poznámky do hromadného e-mailu nejdou. Náhled ukáže hodnoty první rodiny.</p>
+                    </details>
                     <p class="tj-check">
-                        <label><input type="checkbox" id="tj-mail-payment"<?php disabled($problem !== null); ?>> <strong>Přidat platbu s QR kódem pro každé dítě</strong></label><br>
-                        <span class="description">
-                            <?php if ($problem !== null) : ?>
-                                Nejdřív <a href="<?php echo esc_url($paymentUrl); ?>">nastavte platbu</a>: <?php echo esc_html($problem); ?>
-                            <?php else : ?>
-                                Sekce z <a href="<?php echo esc_url($paymentUrl); ?>">Přihlášky → Platba</a> přijde místo <code><?php echo esc_html(Payment::PLACEHOLDER); ?></code>. Sourozence (stejný e-mail nebo telefon jako dřívější přihláška) web pozná sám a dá jim cenu pro sourozence.
-                            <?php endif; ?>
-                        </span>
+                        <label><input type="checkbox" id="tj-mail-payment"> <strong>Přidat platbu s QR kódem pro každé dítě</strong></label><br>
+                        <span class="description">Sekce přijde místo <code><?php echo esc_html(Payment::PLACEHOLDER); ?></code>. Nastavení platby je jen pro tento e-mail, nezávislé na <a href="<?php echo esc_url(admin_url('admin.php?page=' . Forms\RegistrationEmail::PAGE . '#platba')); ?>">e-mailu po přihlášce</a>.</span>
                     </p>
+                    <details class="tj-more" data-payment hidden open>
+                        <summary>Platba v tomto e-mailu</summary>
+                        <?php Payment::fields($paymentSettings, $camp, 'tj-bulk-payment'); ?>
+                        <p class="description"><?php
+                            $savedAt = Payment::savedAt(Payment::BULK);
+                            echo $savedAt !== null
+                                ? esc_html('Předvyplněno podle posledního rozesílání s platbou (' . wp_date('j. n. Y', $savedAt) . ').')
+                                : 'Předvyplněno výchozími hodnotami.';
+                        ?> <button type="button" class="button-link" data-payment-defaults>Vrátit výchozí text platby</button></p>
+                        <script type="application/json" data-payment-default-text><?php echo wp_json_encode(Payment::defaults()['text'], JSON_HEX_TAG | JSON_HEX_AMP); ?></script>
+                    </details>
                     <p class="tj-check" data-skip-row hidden>
                         <label><input type="checkbox" id="tj-mail-skip" checked<?php disabled($unpaid === $count); ?>> Vynechat děti, kterým platba už přišla v potvrzení přihlášky</label><br>
                         <span class="description"><?php echo esc_html($unpaid === $count ? 'Zatím ji v potvrzení nedostal nikdo.' : sprintf('Platbu ještě nemá %d z %d rodin.', $unpaid, $count)); ?></span>
@@ -206,12 +242,14 @@ final class ParentMail
 
                     <h3 class="tj-step-title"><span>2</span>Zkontrolujte</h3>
                     <p class="tj-actions"><button type="button" class="button" data-preview>Náhled</button> <span class="description">E-mail pro první rodinu v seznamu.</span></p>
+                    <p data-preview-note role="status" hidden></p>
                     <iframe title="Náhled e-mailu" data-frame hidden sandbox="allow-same-origin" style="width:100%;height:40rem;margin:0 0 1rem;border:1px solid #c3c4c7;border-radius:4px;background:#fff"></iframe>
                     <div class="tj-test">
                         <label for="tj-mail-test-to">Zkušební e-mail na</label>
                         <input type="email" id="tj-mail-test-to" value="<?php echo esc_attr($to); ?>">
                         <button type="button" class="button" data-test>Poslat zkušební e-mail</button>
                     </div>
+                    <p data-test-note role="status" hidden></p>
 
                     <h3 class="tj-step-title"><span>3</span>Rozešlete</h3>
                     <p class="description">Každá rodina dostane vlastní e-mail od <?php echo esc_html(Season::current()->contactEmail()); ?> a odpověď přijde tam. Pod zprávou bude: „<?php echo esc_html(self::footer($year)); ?>“</p>
@@ -247,8 +285,26 @@ final class ParentMail
                     const start = $('[data-start]');
                     if (start) start.textContent = `Rozeslat ${total()} ${total() === 1 ? 'rodiči' : 'rodičům'}`;
                 };
+                const paymentText = () => {
+                    const editor = window.tinymce?.get('tj_bulk_payment_text');
+                    if (editor && !editor.isHidden()) editor.save();
+                    return $('#tj_bulk_payment_text')?.value ?? '';
+                };
+                const paymentFields = () => {
+                    const fields = { payment_text: paymentText() };
+                    $('[data-payment]').querySelectorAll('input[name^="payment_"]').forEach((input) => { fields[input.name] = input.value; });
+                    return fields;
+                };
+                $('[data-payment-defaults]')?.addEventListener('click', () => {
+                    if (!confirm('Vrátit výchozí text platby? Upravený text se smaže.')) return;
+                    const text = JSON.parse($('[data-payment-default-text]').textContent);
+                    const editor = window.tinymce?.get('tj_bulk_payment_text');
+                    if (editor && !editor.isHidden()) editor.setContent(text);
+                    $('#tj_bulk_payment_text').value = text;
+                });
                 payment?.addEventListener('change', () => {
                     $('[data-skip-row]').hidden = !payment.checked;
+                    $('[data-payment]').hidden = !payment.checked;
                     // The section goes where {platba} is; put it before the sign-off when it is missing.
                     if (payment.checked && !body.value.includes(placeholder)) {
                         const signOff = body.value.lastIndexOf('Těšíme se');
@@ -259,9 +315,12 @@ final class ParentMail
                 });
                 skip?.addEventListener('change', label);
 
-                const say = (text, error = false) => {
-                    status.textContent = text;
-                    status.style.color = error ? '#b32d2e' : '';
+                // Messages appear next to the button that caused them.
+                const say = (text, error = false, where = status) => {
+                    where.hidden = false;
+                    where.textContent = text;
+                    where.style.color = error ? '#b32d2e' : '';
+                    where.style.fontWeight = '600';
                 };
                 const call = async (step, fields = {}) => {
                     const data = new FormData();
@@ -276,6 +335,7 @@ final class ParentMail
                 const draft = () => ({
                     tabor, subject: subject.value.trim(), body: body.value.trim(), count: total(),
                     payment: payment?.checked ? '1' : '', skip_paid: payment?.checked && skip?.checked ? '1' : '',
+                    ...(payment?.checked ? paymentFields() : {}),
                 });
                 const show = (state) => {
                     progress.max = state.total;
@@ -339,23 +399,33 @@ final class ParentMail
                 });
 
                 $('[data-preview]')?.addEventListener('click', async () => {
+                    const note = $('[data-preview-note]');
                     busy(true);
+                    say('Připravuji náhled…', false, note);
                     try {
+                        const preview = await call('preview', draft());
                         const frame = $('[data-frame]');
-                        frame.srcdoc = (await call('preview', draft())).html;
+                        frame.srcdoc = preview.html;
                         frame.hidden = false;
-                        say('Náhled ukazuje e-mail pro první rodinu v seznamu.');
+                        say(`Předmět: ${preview.subject || '(zatím bez předmětu)'}`, false, note);
                     } catch (error) {
-                        say(error.message, true);
+                        say(error.message, true, note);
                     }
                     busy(false);
                 });
                 $('[data-test]')?.addEventListener('click', async () => {
+                    const note = $('[data-test-note]');
+                    if (!subject.value.trim() || !body.value.trim()) {
+                        say('Před zkušebním e-mailem vyplňte předmět i text zprávy.', true, note);
+                        subject.focus();
+                        return;
+                    }
                     busy(true);
+                    say('Odesílám zkušební e-mail…', false, note);
                     try {
-                        say((await call('test', { ...draft(), test_to: $('#tj-mail-test-to').value.trim() })).message);
+                        say((await call('test', { ...draft(), test_to: $('#tj-mail-test-to').value.trim() })).message, false, note);
                     } catch (error) {
-                        say(error.message, true);
+                        say(error.message, true, note);
                     }
                     busy(false);
                 });
@@ -363,6 +433,7 @@ final class ParentMail
                     const values = draft();
                     if (!values.subject || !values.body) {
                         say('Vyplňte předmět i text zprávy.', true);
+                        subject.focus();
                         return;
                     }
                     const withPayment = values.payment ? '\nS platbou a QR kódem.' : '';
@@ -418,11 +489,11 @@ final class ParentMail
     }
 
     /** The draft from the request with the season's addresses, read again from the database. */
-    private function draft(): array
+    private function draft(bool $preview = false): array
     {
         $subject = trim(preg_replace('/[\x00-\x1F\x7F]+/u', ' ', wp_check_invalid_utf8(wp_unslash((string) ($_POST['subject'] ?? '')))) ?? '');
         $body = trim(self::plainText(wp_check_invalid_utf8(wp_unslash((string) ($_POST['body'] ?? '')))));
-        if ($subject === '' || $body === '') {
+        if (! $preview && ($subject === '' || $body === '')) {
             $this->fail('Vyplňte předmět i text zprávy.');
         }
         if (mb_strlen($subject) > 200) {
@@ -445,17 +516,17 @@ final class ParentMail
             $this->fail('Na tento ročník zatím nikdo není přihlášený.');
         }
 
+        try {
+            $camp = Payment::campById($campId);
+        } catch (\Throwable) {
+            $camp = null;
+        }
         $payment = null;
         if (! empty($_POST['payment'])) {
-            $settings = Payment::settings();
-            try {
-                $camp = Payment::campById($campId);
-            } catch (\Throwable) {
-                $camp = null;
-            }
+            $settings = Payment::fromRequest(Payment::settings(Payment::BULK));
             $problem = Payment::problem($settings, $camp);
             if ($problem !== null) {
-                $this->fail('Platba není nastavená: ' . $problem . ' Doplňte ji v Přihlášky → Platba.');
+                $this->fail('Platba: ' . $problem);
             }
             try {
                 $database = new ExternalDatabase();
@@ -480,6 +551,7 @@ final class ParentMail
             'body' => $body,
             'contacts' => $contacts,
             'payment' => $payment,
+            'values' => Forms\RegistrationEmail::campValues(Forms\RegistrationEmail::seasonOf($camp), $camp, $payment['settings'] ?? Payment::settings(Payment::BULK)),
         ];
     }
 
@@ -489,6 +561,44 @@ final class ParentMail
         $text = str_replace(["\r\n", "\r"], "\n", $text);
 
         return preg_replace('/[\x00-\x08\x0B-\x1F\x7F]/u', '', $text) ?? '';
+    }
+
+    /**
+     * The placeholders' values for one family: the camp's from the draft and the
+     * family's from its registrations. Plain text; message() escapes it.
+     *
+     * @return array<string, string>
+     */
+    public static function values(array $job, array $contact): array
+    {
+        $children = $contact['registrations'] ?? [];
+        $names = array_values(array_filter(array_map(static fn (array $child): string => (string) ($child['name'] ?? ''), $children)));
+        $list = count($names) > 1 ? implode(', ', array_slice($names, 0, -1)) . ' a ' . end($names) : (string) ($names[0] ?? '');
+        $perChild = static function (string $key, array $labels = []) use ($children): string {
+            $values = array_map(static fn (array $child): string => trim($labels[$child[$key] ?? ''] ?? (string) ($child[$key] ?? '')), $children);
+            if ($values === [] || count(array_unique($values)) === 1) {
+                return ($values[0] ?? '') === '' ? '-' : $values[0];
+            }
+
+            return implode("\n", array_map(
+                static fn (array $child, string $value): string => ($child['name'] ?? '') . ': ' . ($value === '' ? '-' : $value),
+                $children,
+                $values
+            ));
+        };
+        $dash = static fn (string $value): string => trim($value) === '' ? '-' : trim($value);
+
+        return ($job['values'] ?? []) + [
+            self::PLACEHOLDER => $list !== '' ? $list : (string) ($contact['children'] ?? ''),
+            '{pocet_deti}' => (string) max(count($children), $list === '' && ($contact['children'] ?? '') !== '' ? 1 : 0),
+            '{kontakt_jmeno}' => $dash((string) ($contact['name'] ?? '')),
+            '{kontakt_telefon}' => $dash(Registrations::phone((string) ($contact['phone'] ?? ''))),
+            '{kontakt_email}' => $dash((string) ($contact['email'] ?? '')),
+            '{adresa}' => $dash((string) ($contact['address'] ?? '')),
+            '{nastup}' => $perChild('arrival', Forms\RegistrationHandler::ARRIVALS),
+            '{vystup}' => $perChild('departure', Forms\RegistrationHandler::DEPARTURES),
+            '{spolubydlici}' => $perChild('roommate'),
+        ];
     }
 
     /** With the payment on, every registration of the contact gets its variable symbol from the database. */
@@ -509,7 +619,7 @@ final class ParentMail
     /** @param array{body: string, year: ?int, payment?: ?array} $job */
     public static function message(array $job, array $contact): string
     {
-        $html = MailLayout::textToHtml(str_replace(self::PLACEHOLDER, (string) $contact['children'], $job['body']));
+        $html = MailLayout::textToHtml(strtr($job['body'], self::values($job, $contact)));
         $section = '';
         if (is_array($job['payment'] ?? null)) {
             $children = array_map(
