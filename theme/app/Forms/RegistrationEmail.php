@@ -38,6 +38,8 @@ final class RegistrationEmail
         '{rok}' => 'rok',
         '{termin}' => 'termín, např. 15. 8. – 28. 8.',
         '{misto}' => 'místo tábora',
+        '{mapa}' => 'odkaz na tábořiště v Google Mapách (jako na webu)',
+        '{mapa_cz}' => 'odkaz na tábořiště na Mapy.cz (jako na webu)',
         '{cena}' => 'cena tábora v Kč',
         '{cena_sourozenec}' => 'cena za dalšího sourozence (sleva podle ročníku)',
         '{ucet}' => 'číslo účtu z nastavení platby tohoto e-mailu',
@@ -83,7 +85,7 @@ final class RegistrationEmail
             'subject' => 'Přihláška přijata: {jmeno_ditete} – {tabor} {rok}',
             'body' => <<<'HTML'
 <h2>Přihlášku jsme přijali</h2>
-<p>Dobrý den,<br>děkujeme, přihláška pro <strong>{jmeno_ditete}</strong> na tábor <strong>{tabor}</strong> ({termin} {rok}, Plátěná osada u Malé Skály) k nám v pořádku dorazila.</p>
+<p>Dobrý den,<br>děkujeme, přihláška pro <strong>{jmeno_ditete}</strong> na tábor <strong>{tabor}</strong> ({termin} {rok}, <a href="{mapa}">{misto}</a>) k nám v pořádku dorazila.</p>
 <p>{obsazeno}</p>
 <p>{platba}</p>
 <h3>Co dítě odevzdá v den odjezdu</h3>
@@ -186,12 +188,16 @@ HTML,
         $year = $season?->year() ?? (isset($camp['rok']) && (int) $camp['rok'] > 0 ? (int) $camp['rok']
             : ((date_create_immutable_from_format('!Y-m-d', (string) ($camp['termin_od'] ?? '')) ?: null)?->format('Y')));
 
+        $map = $season !== null ? Home::mapLinks($season) : [];
+
         return [
             '{tabor}' => Home::dashes($season?->title() ?? trim((string) ($camp['nazev'] ?? ''))),
             '{rok}' => (string) ($year ?? ''),
             // The invisible joiner keeps Gmail from reading "Splzov (15. 8." as a street address and linking a map.
             '{termin}' => $start !== '' && $end !== '' ? "\u{200C}$start – $end" : '',
             '{misto}' => (string) ($season?->location() ?? ''),
+            '{mapa}' => (string) ($map['google'] ?? ''),
+            '{mapa_cz}' => (string) ($map['mapy'] ?? ''),
             '{cena}' => $price === null ? '' : (string) $price,
             '{cena_sourozenec}' => $sibling === null ? '' : (string) $sibling,
             '{ucet}' => (string) $settings['account'],

@@ -231,7 +231,7 @@ final class ParentMail
                         <summary>Zástupné texty: v každém e-mailu se nahradí údaji rodiny a tábora</summary>
                         <table class="widefat striped" style="margin-top:.5rem">
                             <tbody>
-                                <?php foreach (self::FAMILY_PLACEHOLDERS + Forms\RegistrationEmail::CAMP_PLACEHOLDERS + [Payment::PLACEHOLDER => 'sekce Platba s QR kódem pro každé dítě (jen se zaškrtnutou platbou níže)'] as $placeholder => $label) : ?>
+                                <?php foreach (self::FAMILY_PLACEHOLDERS + Forms\RegistrationEmail::CAMP_PLACEHOLDERS + [Payment::PLACEHOLDER => 'sekce Platba s QR kódem pro každé dítě (napsáním se platba níže zaškrtne sama, smazáním odškrtne)'] as $placeholder => $label) : ?>
                                     <tr><td style="width:12rem"><code><?php echo esc_html($placeholder); ?></code></td><td><?php echo esc_html($label); ?></td></tr>
                                 <?php endforeach; ?>
                             </tbody>
@@ -461,9 +461,21 @@ final class ParentMail
                     $('#tj_bulk_payment_text').value = text;
                 });
                 let inserted = null;
-                payment?.addEventListener('change', () => {
+                const showPayment = () => {
                     $('[data-skip-row]').hidden = !payment.checked;
                     $('[data-payment]').hidden = !payment.checked;
+                };
+                // {platba} typed into the text checks the payment, deleting it unchecks it; the text stays as written.
+                const followText = () => {
+                    if (!payment || payment.checked === body.value.includes(placeholder)) return;
+                    payment.checked = !payment.checked;
+                    inserted = null;
+                    showPayment();
+                    if (addresses) label();
+                };
+                body?.addEventListener('input', followText);
+                payment?.addEventListener('change', () => {
+                    showPayment();
                     // The section goes where {platba} is; put it before the sign-off when it is missing.
                     if (payment.checked && !body.value.includes(placeholder)) {
                         const before = body.value;
@@ -488,6 +500,7 @@ final class ParentMail
                     refresh();
                 }));
                 if (addresses) label();
+                if (body) followText();
 
                 // Messages appear next to the button that caused them.
                 const say = (text, error = false, where = status) => {

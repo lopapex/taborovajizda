@@ -67,7 +67,7 @@ foreach (array_keys(RegistrationEmail::PLACEHOLDERS) as $placeholder) {
         $fail("The default text must not show $placeholder");
     }
     // The prices are in the payment section of Platba, the child's details in {souhrn_deti}.
-    $elsewhere = ['{misto}', '{ucet}', '{splatnost}', '{email_tabora}', '{web}', '{pocet_deti}', '{cena}', '{cena_sourozenec}', '{datum_narozeni}', '{spolubydlici}', '{nastup}', '{vystup}', '{poznamka}'];
+    $elsewhere = ['{mapa_cz}', '{ucet}', '{splatnost}', '{email_tabora}', '{web}', '{pocet_deti}', '{cena}', '{cena_sourozenec}', '{datum_narozeni}', '{spolubydlici}', '{nastup}', '{vystup}', '{poznamka}'];
     if (! $private && ! $used && ! in_array($placeholder, $elsewhere, true)) {
         $fail("The default text must use $placeholder");
     }
@@ -93,6 +93,18 @@ foreach ($expected as $placeholder => $value) {
     if ($values[$placeholder] !== $value) {
         $fail("Unexpected $placeholder: " . var_export($values[$placeholder], true));
     }
+}
+if ($values['{mapa}'] !== '' || $values['{mapa_cz}'] !== '') {
+    $fail('Without a place there is no map link');
+}
+$placed = RegistrationEmail::campValues(Season::fromArray([
+    'year' => 2027, 'slug' => '2027-test', 'title' => 'Test', 'contactEmail' => 'info@example.com',
+    'startDate' => null, 'endDate' => null, 'location' => 'Plátěná osada, Splzov', 'ageRange' => null, 'mapCoordinates' => ['lat' => 50.6, 'lon' => 15.2],
+    'price' => ['amount' => null, 'currency' => 'CZK'],
+    'registration' => ['status' => 'open', 'remainingPlaces' => null, 'externalSeasonKey' => '7'],
+]), $camp);
+if ($placed['{mapa}'] !== 'https://www.google.com/maps/search/?api=1&query=50.6%2C15.2' || ! str_starts_with($placed['{mapa_cz}'], 'https://mapy.cz/zakladni?x=15.2&y=50.6')) {
+    $fail('The map links must be the same as on the home page: ' . $placed['{mapa}'] . ' ' . $placed['{mapa_cz}']);
 }
 if (array_diff(array_keys(RegistrationEmail::PLACEHOLDERS), array_keys($values), ['{obsazeno}', '{platba}', '{souhrn_deti}']) !== []) {
     $fail('Every documented placeholder must get a value');
