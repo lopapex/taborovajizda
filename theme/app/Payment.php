@@ -70,6 +70,13 @@ HTML,
     }
 
     /** @return array{enabled: bool, account: string, price: ?int, sibling: ?int, due: string, text: string, off: string} */
+    /** Saves the text sent instead of the payment while it is off; the e-mail editor edits it too. */
+    public static function saveOff(string $html): void
+    {
+        $saved = get_option(self::OPTION);
+        update_option(self::OPTION, ['off' => $html] + (is_array($saved) ? $saved : []), false);
+    }
+
     public static function settings(): array
     {
         $saved = get_option(self::OPTION);
@@ -204,14 +211,15 @@ HTML,
      *
      * @param list<array{reference: string, name: string, sibling?: bool}> $children The registered children, siblings flagged.
      */
-    public static function forRegistration(?array $camp, array $children, bool $full): string
+    /** @param ?string $off A draft of the switched-off text (the e-mail editor's preview), else the saved one. */
+    public static function forRegistration(?array $camp, array $children, bool $full, ?string $off = null): string
     {
         if ($full) {
             return '';
         }
         $settings = self::settings();
         if (! $settings['enabled'] || self::problem($settings, $camp) !== null) {
-            return $settings['off'];
+            return $off ?? $settings['off'];
         }
 
         return self::section($settings, $camp, $children);

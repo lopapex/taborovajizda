@@ -184,6 +184,7 @@ HTML,
         $back = admin_url('admin.php?page=' . self::PAGE);
         if ($step === 'reset') {
             delete_option(self::OPTION);
+            Payment::saveOff(Payment::defaults()['off']);
             delete_transient(self::draftKey());
             wp_safe_redirect(add_query_arg('tj_done', 'reset', $back));
             exit;
@@ -193,6 +194,7 @@ HTML,
             'subject' => trim(preg_replace('/[\x00-\x1F\x7F]+/u', ' ', wp_unslash((string) ($_POST['subject'] ?? ''))) ?? ''),
             'body' => wp_kses_post(wp_unslash((string) ($_POST['body'] ?? ''))),
             'full' => wp_kses_post(wp_unslash((string) ($_POST['full'] ?? ''))),
+            'payment_off' => wp_kses_post(wp_unslash((string) ($_POST['payment_off'] ?? ''))),
         ];
         if ($draft['subject'] === '' || trim(wp_strip_all_tags($draft['body'])) === '') {
             set_transient(self::draftKey(), $draft, DAY_IN_SECONDS);
@@ -201,6 +203,11 @@ HTML,
         }
 
         if ($step === 'save') {
+            $off = $draft['payment_off'];
+            unset($draft['payment_off']);
+            if (trim(wp_strip_all_tags($off)) !== '') {
+                Payment::saveOff($off);
+            }
             update_option(self::OPTION, $draft + ['updated' => time(), 'user' => (string) wp_get_current_user()->display_name], false);
             delete_transient(self::draftKey());
             wp_safe_redirect(add_query_arg('tj_done', 'saved', $back));
@@ -232,6 +239,7 @@ HTML,
         $saved = get_option(self::OPTION);
         $draft = isset($_GET['tj_draft']) ? get_transient(self::draftKey()) : false;
         $template = is_array($draft) ? $draft : self::template();
+        $paymentOff = is_array($draft) && trim(wp_strip_all_tags((string) ($draft['payment_off'] ?? ''))) !== '' ? $draft['payment_off'] : Payment::settings()['off'];
         $done = sanitize_key(wp_unslash((string) ($_GET['tj_done'] ?? '')));
         $to = MailLayout::testAddress();
         $notices = [
@@ -242,6 +250,7 @@ HTML,
             'preview' => ['warning', 'Náhled níže ukazuje neuložený návrh.'],
             'empty' => ['error', 'Předmět ani text e-mailu nesmí být prázdný. Nic se neuložilo.'],
         ];
+        $template['payment_off'] = $paymentOff;
         $preview = self::sample($template, 1, false);
         $previewSiblings = self::sample($template, 2, false);
         $previewFull = self::sample($template, 1, true);
@@ -302,10 +311,15 @@ HTML,
                     <p class="description">Vloží se místo <code>{obsazeno}</code>, jen když je tábor plný. Platba se pak neposílá.</p>
                     <?php wp_editor($template['full'], 'tj_email_full', Payment::editorSettings('full', 5)); ?>
                 </details>
+                <details class="tj-more"<?php echo $paymentOn ? '' : ' open'; ?>>
+                    <summary>Text, když je platba vypnutá</summary>
+                    <p class="description">Vloží se místo <code><?php echo esc_html(Payment::PLACEHOLDER); ?></code>, dokud platbu v <a href="<?php echo esc_url($paymentUrl); ?>">Přihlášky → Platba</a> nezapnete. Je to stejný text jako tam, uloží se do obou.<?php echo $paymentOn ? ' Teď je platba zapnutá, takže se neposílá.' : ''; ?></p>
+                    <?php wp_editor($paymentOff, 'tj_email_payment_off', Payment::editorSettings('payment_off', 4)); ?>
+                </details>
                 <p class="tj-actions">
                     <button class="button button-primary" name="step" value="save">Uložit</button>
                     <button class="button" name="step" value="preview">Náhled bez uložení</button>
-                    <button class="button-link button-link-delete tj-push" name="step" value="reset" formnovalidate onclick="return confirm('Vrátit výchozí text e-mailu? Upravený text se smaže.')">Obnovit výchozí text</button>
+                    <button class="button-link button-link-delete tj-push" name="step" value="reset" formnovalidate onclick="return confirm('Vrátit výchozí text e-mailu i text, když je platba vypnutá? Upravené texty se smažou.')">Obnovit výchozí text</button>
                 </p>
             </form>
 
@@ -392,7 +406,7 @@ HTML,
         }
 
         return self::compose($template, self::mergeValues($sets), $full, [
-            Payment::PLACEHOLDER => Payment::forRegistration(Payment::camp(), $payment, $full),
+            Payment::PLACEHOLDER => Payment::forRegistration(Payment::camp(), $payment, $full, $template['payment_off'] ?? null),
             self::SUMMARY => self::summary($sets),
         ]);
     }
