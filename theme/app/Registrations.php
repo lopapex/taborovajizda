@@ -9,7 +9,7 @@ use TaborovaJizda\Theme\Season\Season;
 
 /**
  * Read-only access to the external registration database for the admin tools
- * (Přihlášky → Seznam dětí, Přihlášky → Kontakty rodičů).
+ * (Přihlášky → Seznam dětí, Přihlášky → Napsat rodičům).
  */
 final class Registrations
 {
@@ -73,15 +73,16 @@ final class Registrations
      * One row per parents' address; siblings are merged. `registrations` lists
      * the children's registration IDs and names in registration order.
      *
-     * @return list<array{email: string, name: string, children: string, registrations: list<array{id: int, name: string}>}>
+     * @return list<array{email: string, name: string, children: string, phone: string, address: string, registrations: list<array{id: int, name: string, arrival: string, departure: string, roommate: string}>}>
      */
     public function contacts(?int $campId): array
     {
         $where = 'WHERE 1 = 1' . ($campId === null ? '' : ' AND id_tabora = ?') . self::withoutUnregistered();
         $statement = $this->database->connection()->prepare(
             "SELECT LOWER(TRIM(kontakt_email)) AS email, MAX(kontakt_jmeno) AS name,
+                MAX(kontakt_tel) AS phone, MAX(adresa) AS address,
                 GROUP_CONCAT(DISTINCT CONCAT(jmeno, ' ', prijmeni) ORDER BY jmeno SEPARATOR ', ') AS children,
-                GROUP_CONCAT(CONCAT(id, ' ', jmeno, ' ', prijmeni) ORDER BY id SEPARATOR '
+                GROUP_CONCAT(CONCAT_WS(CHAR(9), id, CONCAT(jmeno, ' ', prijmeni), IFNULL(nastup, ''), IFNULL(vystup, ''), IFNULL(spolubydlici, '')) ORDER BY id SEPARATOR '
 ') AS registrations
             FROM prihlasky $where
             GROUP BY LOWER(TRIM(kontakt_email))
@@ -98,10 +99,13 @@ final class Registrations
                 $registrations = [];
                 foreach (array_filter(explode("
 ", (string) ($row['registrations'] ?? ''))) as $line) {
-                    [$id, $name] = explode(' ', $line, 2) + [1 => ''];
-                    $registrations[] = ['id' => (int) $id, 'name' => trim($name)];
+                    [$id, $name, $arrival, $departure, $roommate] = explode("\t", $line) + ['', '', '', '', ''];
+                    $registrations[] = ['id' => (int) $id, 'name' => trim($name), 'arrival' => $arrival, 'departure' => $departure, 'roommate' => trim($roommate)];
                 }
-                $contacts[] = ['email' => (string) $row['email'], 'name' => (string) ($row['name'] ?? ''), 'children' => (string) ($row['children'] ?? ''), 'registrations' => $registrations];
+                $contacts[] = [
+                    'email' => (string) $row['email'], 'name' => (string) ($row['name'] ?? ''), 'children' => (string) ($row['children'] ?? ''),
+                    'phone' => (string) ($row['phone'] ?? ''), 'address' => (string) ($row['address'] ?? ''), 'registrations' => $registrations,
+                ];
             }
         }
 

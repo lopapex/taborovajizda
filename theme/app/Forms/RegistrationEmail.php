@@ -32,14 +32,24 @@ final class RegistrationEmail
     /** Placeholders with a value per child; with siblings they list every child. */
     private const PER_CHILD = ['{jmeno_ditete}', '{datum_narozeni}', '{rodne_cislo}', '{spolubydlici}', '{nastup}', '{vystup}', '{poznamka}'];
 
-    /** Placeholder => what it shows, in the order of the form. */
-    public const PLACEHOLDERS = [
+    /** Placeholders of the camp, the same in both e-mails (this one and Napsat rodičům). */
+    public const CAMP_PLACEHOLDERS = [
         '{tabor}' => 'název tábora',
         '{rok}' => 'rok',
         '{termin}' => 'termín, např. 15. 8. – 28. 8.',
+        '{misto}' => 'místo tábora',
         '{cena}' => 'cena tábora v Kč',
         '{cena_sourozenec}' => 'cena za dalšího sourozence (sleva podle ročníku)',
-        '{jmeno_ditete}' => 'jméno a příjmení dítěte',
+        '{ucet}' => 'číslo účtu z nastavení platby tohoto e-mailu',
+        '{splatnost}' => 'termín platby z nastavení platby tohoto e-mailu, např. 30. 6. 2027',
+        '{email_tabora}' => 'e-mail tábora',
+        '{web}' => 'adresa webu',
+    ];
+
+    /** Placeholder => what it shows, in the order of the form. */
+    public const PLACEHOLDERS = self::CAMP_PLACEHOLDERS + [
+        '{jmeno_ditete}' => 'jméno a příjmení dítěte (u víc dětí všechna jména)',
+        '{pocet_deti}' => 'kolik dětí rodič přihlásil',
         '{datum_narozeni}' => 'datum narození',
         '{rodne_cislo}' => 'rodné číslo',
         '{adresa}' => 'adresa bydliště',
@@ -51,7 +61,7 @@ final class RegistrationEmail
         '{vystup}' => 'kam pojede z tábora',
         '{poznamka}' => 'zdravotní potřeby a poznámky',
         '{souhrn_deti}' => 'shrnutí za každé dítě: jméno, narození, stan, nástup, výstup a zdraví',
-        '{platba}' => 'sekce Platba s QR kódem z Přihlášky → Platba (když je vypnutá, věta, že pokyny přijdou)',
+        '{platba}' => 'sekce Platba s QR kódem z rozbalovací části Platba níže (když je vypnutá, věta, že pokyny přijdou)',
         '{obsazeno}' => 'text pro obsazený tábor (jinak nic)',
     ];
 
@@ -143,23 +153,61 @@ HTML,
         return ['subject' => trim(preg_replace('/\s+/u', ' ', $subject) ?? ''), 'html' => MailLayout::wrap($body, self::NOTE)];
     }
 
+    /**
+     * The active season when the camp row is its camp, else null (an older camp
+     * in Napsat rodičům, whose values then come from the row).
+     */
+    public static function seasonOf(?array $camp): ?Season
+    {
+        $season = Season::current();
+        $key = $season->externalSeasonKey();
+        if ($camp === null || $key === null || (int) $key === (int) ($camp['id'] ?? 0)) {
+            return $season;
+        }
+
+        return null;
+    }
+
+    /**
+     * CAMP_PLACEHOLDERS: from the season when it is the camp's, else from the
+     * camp row, with the price and account from the e-mail's payment settings
+     * (the registration e-mail's when none are given).
+     *
+     * @return array<string, string>
+     */
+    public static function campValues(?Season $season, ?array $camp, ?array $settings = null): array
+    {
+        $settings ??= Payment::settings();
+        [$price, $sibling] = Payment::amounts($settings, $camp, $season);
+        $date = static fn (?\DateTimeInterface $seasonDate, string $column): string => $seasonDate?->format('j. n.')
+            ?? (($campDate = date_create_immutable_from_format('!Y-m-d', (string) ($camp[$column] ?? ''))) ? $campDate->format('j. n.') : '');
+        $start = $date($season?->startDate(), 'termin_od');
+        $end = $date($season?->endDate(), 'termin_do');
+        $year = $season?->year() ?? (isset($camp['rok']) && (int) $camp['rok'] > 0 ? (int) $camp['rok']
+            : ((date_create_immutable_from_format('!Y-m-d', (string) ($camp['termin_od'] ?? '')) ?: null)?->format('Y')));
+
+        return [
+            '{tabor}' => Home::dashes($season?->title() ?? trim((string) ($camp['nazev'] ?? ''))),
+            '{rok}' => (string) ($year ?? ''),
+            '{termin}' => $start !== '' && $end !== '' ? "$start – $end" : '',
+            '{misto}' => (string) ($season?->location() ?? ''),
+            '{cena}' => $price === null ? '' : (string) $price,
+            '{cena_sourozenec}' => $sibling === null ? '' : (string) $sibling,
+            '{ucet}' => (string) $settings['account'],
+            '{splatnost}' => Payment::due($settings)->format('j. n. Y'),
+            '{email_tabora}' => Season::current()->contactEmail(),
+            '{web}' => function_exists('home_url') ? home_url('/') : '',
+        ];
+    }
+
     /** @return array<string, string> */
     public static function values(Season $season, ?array $camp, array $registration): array
     {
-        [$price, $sibling] = Payment::amounts(Payment::settings(), $camp, $season);
-        $date = static fn (?\DateTimeInterface $seasonDate, string $column): string => $seasonDate?->format('j. n.')
-            ?? (($campDate = date_create_immutable_from_format('!Y-m-d', (string) ($camp[$column] ?? ''))) ? $campDate->format('j. n.') : '');
-        $start = $date($season->startDate(), 'termin_od');
-        $end = $date($season->endDate(), 'termin_do');
         $birth = date_create_immutable_from_format('!Y-m-d', (string) ($registration['birthDate'] ?? ''));
 
-        return [
-            '{tabor}' => Home::dashes($season->title()),
-            '{rok}' => (string) $season->year(),
-            '{termin}' => $start !== '' && $end !== '' ? "$start – $end" : '',
-            '{cena}' => $price === null ? '' : (string) $price,
-            '{cena_sourozenec}' => $sibling === null ? '' : (string) $sibling,
+        return self::campValues($season, $camp) + [
             '{jmeno_ditete}' => trim(($registration['firstName'] ?? '') . ' ' . ($registration['lastName'] ?? '')),
+            '{pocet_deti}' => '1',
             '{datum_narozeni}' => $birth ? $birth->format('j. n. Y') : (string) ($registration['birthDate'] ?? ''),
             '{rodne_cislo}' => (string) ($registration['personalId'] ?? ''),
             '{adresa}' => (string) ($registration['address'] ?? ''),
@@ -184,7 +232,8 @@ HTML,
         $back = admin_url('admin.php?page=' . self::PAGE);
         if ($step === 'reset') {
             delete_option(self::OPTION);
-            Payment::saveOff(Payment::defaults()['off']);
+            // The payment texts go back too; the account, prices and the switch stay.
+            Payment::save(Payment::CONFIRMATION, array_intersect_key(Payment::defaults(), ['text' => 1, 'off' => 1]) + Payment::settings());
             delete_transient(self::draftKey());
             wp_safe_redirect(add_query_arg('tj_done', 'reset', $back));
             exit;
@@ -194,7 +243,7 @@ HTML,
             'subject' => trim(preg_replace('/[\x00-\x1F\x7F]+/u', ' ', wp_unslash((string) ($_POST['subject'] ?? ''))) ?? ''),
             'body' => wp_kses_post(wp_unslash((string) ($_POST['body'] ?? ''))),
             'full' => wp_kses_post(wp_unslash((string) ($_POST['full'] ?? ''))),
-            'payment_off' => wp_kses_post(wp_unslash((string) ($_POST['payment_off'] ?? ''))),
+            'payment' => Payment::fromRequest(Payment::settings()),
         ];
         if ($draft['subject'] === '' || trim(wp_strip_all_tags($draft['body'])) === '') {
             set_transient(self::draftKey(), $draft, DAY_IN_SECONDS);
@@ -203,11 +252,14 @@ HTML,
         }
 
         if ($step === 'save') {
-            $off = $draft['payment_off'];
-            unset($draft['payment_off']);
-            if (trim(wp_strip_all_tags($off)) !== '') {
-                Payment::saveOff($off);
+            $payment = $draft['payment'];
+            if ($payment['enabled'] && Payment::problem($payment, Payment::camp()) !== null) {
+                set_transient(self::draftKey(), $draft, DAY_IN_SECONDS);
+                wp_safe_redirect(add_query_arg(['tj_done' => 'payment-invalid', 'tj_draft' => 1], $back) . '#platba');
+                exit;
             }
+            unset($draft['payment']);
+            Payment::save(Payment::CONFIRMATION, $payment);
             update_option(self::OPTION, $draft + ['updated' => time(), 'user' => (string) wp_get_current_user()->display_name], false);
             delete_transient(self::draftKey());
             wp_safe_redirect(add_query_arg('tj_done', 'saved', $back));
@@ -239,7 +291,9 @@ HTML,
         $saved = get_option(self::OPTION);
         $draft = isset($_GET['tj_draft']) ? get_transient(self::draftKey()) : false;
         $template = is_array($draft) ? $draft : self::template();
-        $paymentOff = is_array($draft) && trim(wp_strip_all_tags((string) ($draft['payment_off'] ?? ''))) !== '' ? $draft['payment_off'] : Payment::settings()['off'];
+        $template['payment'] = is_array($draft['payment'] ?? null) ? $draft['payment'] + Payment::defaults() : Payment::settings();
+        $camp = Payment::camp();
+        $paymentProblem = Payment::problem($template['payment'], $camp);
         $done = sanitize_key(wp_unslash((string) ($_GET['tj_done'] ?? '')));
         $to = MailLayout::testAddress();
         $notices = [
@@ -249,14 +303,14 @@ HTML,
             'test-failed' => ['error', 'Zkušební e-mail se nepodařilo odeslat; zkontrolujte adresu. Text zatím není uložený.'],
             'preview' => ['warning', 'Náhled níže ukazuje neuložený návrh.'],
             'empty' => ['error', 'Předmět ani text e-mailu nesmí být prázdný. Nic se neuložilo.'],
+            'payment-invalid' => ['error', 'Neuloženo: ' . ($paymentProblem ?? '') . ' Platbu bez toho nejde zapnout.'],
         ];
-        $template['payment_off'] = $paymentOff;
         $preview = self::sample($template, 1, false);
         $previewSiblings = self::sample($template, 2, false);
         $previewFull = self::sample($template, 1, true);
         $payment = Payment::settings();
-        $paymentOn = Payment::confirmationHasPayment(Payment::camp());
-        $paymentUrl = admin_url('admin.php?page=' . Payment::PAGE);
+        $paymentOn = Payment::confirmationHasPayment($camp);
+        $paymentUrl = '#platba';
         $frame = 'width:100%;border:1px solid #c3c4c7;border-radius:4px;background:#fff';
         ?>
         <div class="wrap tj-mail-tool">
@@ -311,15 +365,38 @@ HTML,
                     <p class="description">Vloží se místo <code>{obsazeno}</code>, jen když je tábor plný. Platba se pak neposílá.</p>
                     <?php wp_editor($template['full'], 'tj_email_full', Payment::editorSettings('full', 5)); ?>
                 </details>
-                <details class="tj-more"<?php echo $paymentOn ? '' : ' open'; ?>>
-                    <summary>Text, když je platba vypnutá</summary>
-                    <p class="description">Vloží se místo <code><?php echo esc_html(Payment::PLACEHOLDER); ?></code>, dokud platbu v <a href="<?php echo esc_url($paymentUrl); ?>">Přihlášky → Platba</a> nezapnete. Je to stejný text jako tam, uloží se do obou.<?php echo $paymentOn ? ' Teď je platba zapnutá, takže se neposílá.' : ''; ?></p>
-                    <?php wp_editor($paymentOff, 'tj_email_payment_off', Payment::editorSettings('payment_off', 4)); ?>
+                <?php $paymentBlocked = $template['payment']['enabled'] && $paymentProblem !== null; ?>
+                <details class="tj-more" id="platba"<?php echo $paymentBlocked ? ' open' : ''; ?>>
+                    <summary>Platba <?php echo $paymentOn ? '(zapnutá)' : '(vypnutá)'; ?></summary>
+                    <?php if ($paymentBlocked) : ?>
+                        <div class="tj-state is-warn"><strong>Platba se zatím neposílá:</strong> <?php echo esc_html($paymentProblem); ?> Do té doby rodiče dostanou text „Když je platba vypnutá“.</div>
+                    <?php endif; ?>
+                    <ol class="tj-steps">
+                        <li>Vyplňte účet a cenu a dejte <em>Náhled bez uložení</em>.</li>
+                        <li>QR kód z náhledu načtěte bankovní aplikací a zkontrolujte účet a částku. <strong>Nic neplaťte.</strong></li>
+                        <li>Zaškrtněte <em>Posílat platbu</em> a uložte. Od té chvíle ji dostane každá nová přihláška.</li>
+                    </ol>
+                    <p class="tj-switch">
+                        <label><input type="checkbox" name="payment_enabled" value="1" <?php checked($template['payment']['enabled']); ?>> <strong>Posílat platbu s QR kódem v tomto e-mailu</strong></label>
+                        <span class="description">Obsazený tábor ji nedostane nikdy: náhradníci zatím neplatí.</span>
+                    </p>
+                    <?php Payment::fields($template['payment'], $camp, 'tj-confirmation-payment'); ?>
+                    <p><strong>Když je platba vypnutá</strong> <span class="description">(vloží se místo <code><?php echo esc_html(Payment::PLACEHOLDER); ?></code>)</span></p>
+                    <?php wp_editor($template['payment']['off'], 'tj_confirmation_payment_off', Payment::editorSettings('payment_off', 4)); ?>
+                    <p class="description">Rodičům přihlášeným dřív pošlete platbu v <a href="<?php echo esc_url(admin_url('admin.php?page=tj-kontakty-rodicu')); ?>">Napsat rodičům</a>; má vlastní nastavení platby se stejnými výchozími hodnotami.</p>
                 </details>
+                <script>
+                    // Links to #platba (the state above, old links to Přihlášky → Platba) open the accordion.
+                    (() => {
+                        const open = () => { if (location.hash === '#platba') document.getElementById('platba').open = true; };
+                        open();
+                        window.addEventListener('hashchange', open);
+                    })();
+                </script>
                 <p class="tj-actions">
                     <button class="button button-primary" name="step" value="save">Uložit</button>
                     <button class="button" name="step" value="preview">Náhled bez uložení</button>
-                    <button class="button-link button-link-delete tj-push" name="step" value="reset" formnovalidate onclick="return confirm('Vrátit výchozí text e-mailu i text, když je platba vypnutá? Upravené texty se smažou.')">Obnovit výchozí text</button>
+                    <button class="button-link button-link-delete tj-push" name="step" value="reset" formnovalidate onclick="return confirm('Vrátit výchozí text e-mailu i texty platby? Upravené texty se smažou, účet a ceny zůstanou.')">Obnovit výchozí text</button>
                 </p>
             </form>
 
@@ -362,6 +439,7 @@ HTML,
         }
         $names = array_column($sets, '{jmeno_ditete}');
         $merged['{jmeno_ditete}'] = implode(', ', array_slice($names, 0, -1)) . ' a ' . end($names);
+        $merged['{pocet_deti}'] = (string) count($sets);
         foreach (self::PER_CHILD as $placeholder) {
             $values = array_column($sets, $placeholder);
             if ($placeholder === '{jmeno_ditete}' || count(array_unique($values)) === 1) {
@@ -405,8 +483,15 @@ HTML,
             $payment[] = ['reference' => PaymentQr::SAMPLE, 'name' => $set['{jmeno_ditete}'], 'sibling' => $index > 0];
         }
 
-        return self::compose($template, self::mergeValues($sets), $full, [
-            Payment::PLACEHOLDER => Payment::forRegistration(Payment::camp(), $payment, $full, $template['payment_off'] ?? null),
+        $camp = Payment::camp();
+        $values = self::mergeValues($sets);
+        if (is_array($template['payment'] ?? null)) {
+            // The draft's account and prices also fill {ucet}, {cena}… in the text.
+            $values = self::campValues(Season::current(), $camp, $template['payment']) + $values;
+        }
+
+        return self::compose($template, $values, $full, [
+            Payment::PLACEHOLDER => Payment::forRegistration($camp, $payment, $full, $template['payment'] ?? null),
             self::SUMMARY => self::summary($sets),
         ]);
     }

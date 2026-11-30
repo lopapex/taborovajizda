@@ -6,6 +6,8 @@ require_once dirname(__DIR__) . '/app/Home.php';
 require_once dirname(__DIR__) . '/app/MailLayout.php';
 require_once dirname(__DIR__) . '/app/Payment.php';
 require_once dirname(__DIR__) . '/app/ParentMail.php';
+require_once dirname(__DIR__) . '/app/Registrations.php';
+require_once dirname(__DIR__) . '/app/Forms/RegistrationHandler.php';
 
 use TaborovaJizda\Theme\MailLayout;
 use TaborovaJizda\Theme\ParentMail;
