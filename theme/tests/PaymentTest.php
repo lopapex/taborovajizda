@@ -161,4 +161,13 @@ if (! str_contains(ParentMail::message($job, ['children' => 'Eva', 'registration
     $fail('The bulk e-mail shows the variable symbol read at sending');
 }
 
+$one = Payment::section($settings, $camp, [['reference' => '48', 'name' => 'Eva', 'symbol' => '1655121234']]);
+if (! str_contains($one, 'Variabilní symbol: <strong>1655121234</strong></li>') || str_contains($one, '<br>Variabilní symbol:')) {
+    $fail('One child: the text shows the number itself, not again under the code');
+}
+$old = ['text' => str_replace('<strong>{variabilni_symbol}</strong>', '<strong>rodné číslo dítěte</strong> bez lomítka.', $settings['text'])] + $settings;
+if (! str_contains(Payment::section($old, $camp, [['reference' => '48', 'name' => 'Eva', 'symbol' => '1655121234']]), '<strong>1655121234</strong>')) {
+    $fail('A text saved before the placeholder gets the number too');
+}
+
 echo "Payment tests passed\n";

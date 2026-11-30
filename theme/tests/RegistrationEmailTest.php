@@ -85,7 +85,7 @@ $values = RegistrationEmail::values($season, $camp, [
     'arrival' => 'HK', 'departure' => 'TÁBOR', 'contactPhone' => '+420777111222',
 ]);
 $expected = [
-    '{tabor}' => 'Test', '{rok}' => '2027', '{termin}' => '14. 8. – 27. 8.', '{cena}' => '5900', '{cena_sourozenec}' => '5400',
+    '{tabor}' => 'Test', '{rok}' => '2027', '{termin}' => "\u{200C}14. 8. – 27. 8.", '{cena}' => '5900', '{cena_sourozenec}' => '5400',
     '{jmeno_ditete}' => 'Anna Nová', '{datum_narozeni}' => '2. 5. 2016', '{poznamka}' => '',
     '{nastup}' => 'Hradec Králové', '{vystup}' => 'Nikam: Budu vyzvednut na táboře', '{kontakt_telefon}' => '777 111 222',
 ];
