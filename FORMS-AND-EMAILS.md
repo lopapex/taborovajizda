@@ -8,34 +8,49 @@ Soubor `theme/config/season.json` určuje aktivní ročník a obsahuje také:
 
 - `registration.externalSeasonKey` — ID odpovídajícího řádku v externí tabulce `tabory`;
 - `location`, `ageRange`, `mapCoordinates` — místo, věk a bod na mapě zobrazené v hero a kontaktu (formuláře je nepoužívají);
-- `contactEmail` — provozní adresa použitá jako odesílatel a interní příjemce formulářových zpráv.
+- `contactEmail` — provozní adresa použitá jako odesílatel a interní příjemce formulářových zpráv;
+- `price.amount` a `price.siblingDiscount` — cena tábora a o kolik méně platí každý další sourozenec (bez hodnoty 500 Kč); obě jdou přepsat v Přihlášky → Platba.
 
 Na produkci má být `externalSeasonKey` nastaven explicitně. Hodnota `null` použije poslední řádek tabulky `tabory`, což je pouze nouzová zpětná kompatibilita.
 
 ## Elektronická přihláška
 
-1. Handler ověří povinná pole, e-mail, nonce a rodné číslo.
+Jedna přihláška může mít víc dětí: tlačítko „+ Přidat sourozence“ v prvním kroku přidá další kartu dítěte (jméno, příjmení, narození, rodné číslo, stan, nástup, výstup), kolikrát je potřeba (nejvýš 10 dětí); zdravotní potřeby má každé dítě vlastní v kroku Zdraví a kontrola je vypíše všechny. Adresa a kontakt jsou společné. Bez JavaScriptu formulář přihlásí jedno dítě. Sourozenci se posílají jako `sourozenci[n][…]`.
+
+1. Handler ověří nonce, adresu, e-mail a u každého dítěte povinná pole a rodné číslo; stejné rodné číslo dvakrát v jedné přihlášce odmítne (chyba 16).
 2. Podle `externalSeasonKey` načte ročník z tabulky `tabory`.
-3. Do tabulky `prihlasky` vloží nový záznam s `id_tabora` vybraného ročníku.
-4. Databázový unikátní index `id_tabora + rc` zabrání opakované přihlášce stejného dítěte na stejný ročník.
-5. Na kontaktní e-mail z formuláře odešle kopii přihlášky a platební pokyny.
+3. Když už je některé z dětí na ročník přihlášené (porovnávají se jen číslice rodného čísla, s lomítkem i bez), neuloží nic (chyba 5).
+4. Do tabulky `prihlasky` vloží jeden záznam za každé dítě, v jedné transakci; když řádek selže, smaže i ty před ním, aby rodina nezůstala přihlášená napůl. Unikátní index `id_tabora + rc` zůstává pojistkou.
+5. Na kontaktní e-mail z formuláře odešle jedno potvrzení za celou přihlášku (a platbu s QR kódem pro každé dítě, když je zapnutá).
 6. Kopii zprávy odešle na `contactEmail`.
 7. Po úspěchu zobrazí potvrzení; při chybě zápisu nebo duplicitě vrátí odpovídající chybový stav.
 
-Text e-mailu z kroku 5 se upravuje v administraci: Přihlášky → E-mail po přihlášce (`app/Forms/RegistrationEmail.php`). Editor umí formátování (tučné, seznamy, odkazy, nadpisy) a e-mail odchází jako HTML. Zástupné texty jako `{jmeno_ditete}`, `{termin}` nebo `{cena}` se nahradí údaji z přihlášky a ročníku (HTML-escapované, prázdné jako „-“); `{obsazeno}` vloží zvláštní text jen pro plný tábor a předmět pak dostane „(TÁBOR JIŽ OBSAZEN)“. Stránka má náhled s ukázkovou přihláškou, zkušební e-mail na adresu přihlášeného administrátora a návrat k původnímu textu. Upravený text je ve volbě `tj_registration_email` daného prostředí; bez ní platí výchozí text v kódu, shodný s původním e-mailem. Úprava na stage se na produkci nepřenáší.
+Text e-mailu z kroku 5 se upravuje v administraci: Přihlášky → E-mail po přihlášce (`app/Forms/RegistrationEmail.php`). Editor umí formátování (tučné, seznamy, odkazy, nadpisy) a e-mail odchází jako HTML. Zástupné texty jako `{jmeno_ditete}`, `{termin}` nebo `{cena}` se nahradí údaji z přihlášky a ročníku (HTML-escapované, prázdné jako „-“); `{obsazeno}` vloží zvláštní text jen pro plný tábor a předmět pak dostane „(TÁBOR JIŽ OBSAZEN)“. Stránka má náhled s ukázkovou přihláškou, zkušební e-mail na libovolnou adresu (pole hned vedle tlačítka; poslední použitá adresa se pamatuje u uživatele v `tj_test_email`) a návrat k původnímu textu. Upravený text je ve volbě `tj_registration_email` daného prostředí; bez ní platí výchozí text v kódu, shodný s původním e-mailem. Úprava na stage se na produkci nepřenáší.
 
-Výchozí text obsahuje rodné číslo a adresu. Kvůli ochraně osobních údajů je vhodné `{rodne_cislo}` a `{adresa}` z textu odstranit: rodiče je znají, e-mail se ukládá u příjemce i v logu odeslané pošty a není šifrovaný.
+Výchozí text (v kódu, platí ve všech prostředích, dokud v nich někdo neuloží vlastní) odpovídá aktuální přihlášce: potvrzení přijetí, `{platba}` (viz Platba níže), dokumenty k odevzdání s odkazy na Dokumenty a Obsah táborového kufru, shrnutí přihlášky (`{souhrn_deti}`: odstavec za každé dítě) a výzva k opravě chyb odpovědí. U víc dětí v jedné přihlášce je `{jmeno_ditete}` „Anna, Petr a Ema“ a ostatní údaje dítěte (`{nastup}`, `{poznamka}`…) se vypíšou jednou, když jsou stejné, jinak řádek za každé dítě; náhled ukazuje i variantu pro dva sourozence. Nástup a výstup ukazuje názvy míst místo kódů z formuláře (`RegistrationHandler::ARRIVALS`, `DEPARTURES`). Rodné číslo ani adresu výchozí text neobsahuje: rodiče je znají a e-mail není šifrovaný; zástupné texty `{rodne_cislo}` a `{adresa}` zůstávají k dispozici. Když prostředí má uložený vlastní text, nový výchozí se v něm projeví až po „Obnovit výchozí text“.
+
+## Platba
+
+Přihlášky → Platba (`app/Payment.php`) je jedno nastavení platby pro oba e-maily, ve volbě `tj_payment` každého prostředí: číslo účtu, termín „zaplatit nejpozději do“ (výchozí 30. 6. roku ročníku), cena a cena za sourozence (prázdné = z `season.json`, jinak `tabory.cena`; sourozenec o `price.siblingDiscount` méně), text sekce a text pro vypnutou platbu.
+
+- Potvrzení přihlášky vloží sekci místo `{platba}` jen se zaškrtnutým „Posílat platbu v potvrzení přihlášky“. Vypnutá platba pošle místo ní větu, že pokyny přijdou; obsazený tábor nedostane ani jedno (náhradníci neplatí). ID přihlášek, jejichž potvrzení platbu mělo, si web pamatuje v `tj_payment_sent`.
+- Napsat rodičům má zaškrtávátko „Přidat platbu s QR kódem pro každé dítě“ a „Vynechat děti, kterým platba už přišla v potvrzení přihlášky“. Typický postup: přihlášky bez platby → až je účet připravený, nastavit a zapnout platbu → všem dřívějším rodičům ji poslat hromadně, ti s platbou v potvrzení se vynechají.
+- Sourozence web pozná sám: dítě, před kterým už je na stejný ročník přihláška se stejným kontaktním e-mailem nebo telefonem (posledních 9 číslic), platí cenu pro sourozence a e-mail u něj napíše „(sourozenec)“ s vysvětlením.
+- QR kód (QR Platba, SPD 1.0, `app/PaymentQr.php` a vlastní kodér `app/QrCode.php` bez externí služby) obsahuje IBAN účtu, částku, variabilní symbol = rodné číslo bez lomítka a zprávu „Tabor jméno příjmení“. Datum v kódu není, takže banka pošle platbu hned; termín (konec června) je jen v textu e-mailu. Obrázek kreslí web na `admin-post.php?action=tj_payment_qr`; odkaz nese jen číslo přihlášky, účet a částku s HMAC podpisem (`wp_salt('auth')`), rodné číslo v e-mailu ani v odkazu není. Upravený odkaz vrátí 404.
+- Před zapnutím načtěte QR kód z náhledu svou bankou a zkontrolujte účet a částku (nic neplaťte).
+
+Oba e-maily rodičům (po přihlášce i hromadný) mají společný vzhled z `app/MailLayout.php`: logo, čtyřbarevný proužek z loga, text na bílé kartě a tmavá patička s webem, `contactEmail`, telefonem, sociálními sítěmi a větou, proč e-mail přišel. Tabulky a inline styly kvůli poštovním klientům, barvy z palety webu.
 
 ## Hromadné e-maily rodičům
 
-Tři nástroje nad přihláškami (Seznam dětí, Kontakty rodičů, E-mail po přihlášce) jsou v administraci v samostatném menu Přihlášky, jen pro administrátory. Staré adresy `tools.php?page=…` přesměrují na nové.
+Čtyři nástroje nad přihláškami (Seznam dětí, Kontakty rodičů, E-mail po přihlášce, Platba) jsou v administraci v samostatném menu Přihlášky, jen pro administrátory. Staré adresy `tools.php?page=…` přesměrují na nové.
 
 Adresy rodičů dává administrátorům stránka Přihlášky → Kontakty rodičů (`app/ParentContacts.php`): výběr ročníku z tabulky `tabory` (výchozí je aktivní ročník), nebo všechny ročníky; sourozenci se stejným e-mailem jsou sloučení do jedné adresy. Tlačítko Kopírovat adresy je pro pole Skrytá kopie (Bcc) při posílání z vlastní pošty; Stáhnout CSV (`email;jmeno;deti`, UTF-8 s BOM) je pro import do rozesílací služby u pozvánek, které musí mít odkaz na odhlášení. Databázi přihlášek stránka jen čte a funguje tam, kde jsou definované konstanty `TJ_DB_*`; jinde ukáže, že databáze není dostupná.
 
 Napsat rodičům (`app/ParentMail.php`) na téže stránce rozešle organizační zprávu rodičům jednoho ročníku přímo z webu:
 
-- každá adresa dostane vlastní textový e-mail přes `wp_mail()` od `contactEmail` (stejný odesílatel jako potvrzení přihlášky, `Reply-To` tamtéž), takže nikdo nevidí ostatní adresy; `{deti}` v textu se nahradí jmény dětí té rodiny a pod zprávu se přidá věta, proč e-mail přišel;
-- Poslat zkušební e-mail pošle návrh jen přihlášenému administrátorovi;
+- každá adresa dostane vlastní e-mail ve společném vzhledu přes `wp_mail()` od `contactEmail` (stejný odesílatel jako potvrzení přihlášky, `Reply-To` tamtéž), takže nikdo nevidí ostatní adresy; `{deti}` v textu se nahradí jmény dětí té rodiny, text z pole se převede na odstavce s klikacími odkazy a Náhled ukáže e-mail pro první rodinu;
+- obrazovka má tři kroky: napsat zprávu (volitelně s platbou), zkontrolovat (Náhled, zkušební e-mail na libovolnou adresu z pole vedle tlačítka) a rozeslat;
 - adresy se před startem znovu načtou z databáze; když se jejich počet od potvrzení změnil, rozesílání nezačne;
 - prohlížeč posílá po dávkách 10 e-mailů s pauzou 1 s; stav se ukládá po každém e-mailu do volby `tj_parent_mail_job`, takže po zavření stránky nebo chybě jde pokračovat a nikdo nedostane zprávu dvakrát. Najednou běží jediné rozesílání (zámek `tj_parent_mail_lock`);
 - po dokončení nebo zastavení odejde na `contactEmail` shrnutí s počty, neúspěšnými adresami a textem zprávy; stránka ukazuje posledních 20 rozesílání bez adres (`tj_parent_mail_log`);
@@ -46,6 +61,8 @@ Mimo produkci se e-maily jen simulují (viz níže), stránka přesto hlásí od
 ## Seznam dětí
 
 Přihlášky → Seznam dětí (`app/ChildrenList.php`) ukazuje přihlášené děti jednoho ročníku v pořadí přihlášení: číslo, jméno, věk k prvnímu dni tábora (`tabory.termin_od`), holka/kluk podle rodného čísla (u dívek je k měsíci přičteno 50, od roku 2004 případně 70), nástup, výstup, spolubydlící, kontakt a poznámku. Všechny sloupce se řadí kliknutím v prohlížeči. Stáhnout CSV dá stejné sloupce v pořadí přihlášení (UTF-8 s BOM, středníky, české telefony jako „777 111 222“). Rodné číslo ani adresa se nezobrazují ani nestahují. Společný přístup k databázi obou stránek je v `app/Registrations.php` (název ročníku bere z `tabory.nazev`).
+
+Odhlásit u dítěte ho odhlásí bez zásahu do databáze přihlášek: web si ID přihlášky zapíše do volby `tj_unregistered` (kdy a kdo) daného prostředí. Odhlášené dítě není v seznamu, počtech, CSV ani v Kontaktech rodičů, nedostane Napsat rodičům a nepočítá se jako sourozenec. Sekce Odhlášené děti pod tabulkou ho umí Znovu přihlásit. Řádek v tabulce `prihlasky` zůstává, takže stejné dítě nejde přihlásit formulářem znovu (chyba 5) a vrací ho administrátor. Odhlášení platí jen v prostředí, kde se udělalo (na produkci se dělá na produkci), a v phpMyAdminu ho nevidíte.
 
 ## Newsletter
 
@@ -71,6 +88,7 @@ V prostředích `local` a `staging` je přihláška vidět i při uzavřeném ro
 
 1. V externí tabulce `tabory` vytvořit řádek s rokem, názvem, cenou a termínem.
 2. Zapsat jeho přidělené ID jako řetězec do `registration.externalSeasonKey`.
-3. Zkontrolovat `contactEmail`.
-4. Otestovat přihlášku mimo produkci v simulačním režimu.
-5. Po nasazení provést jednu kontrolovanou produkční přihlášku a ověřit databázový řádek i doručení zpráv.
+3. Zkontrolovat `contactEmail`, `price.amount` a `price.siblingDiscount`.
+4. V Přihlášky → Platba na produkci zkontrolovat účet a termín a platbu zapnout, až je účet připravený; v E-mail po přihlášce zkontrolovat, že text má `{platba}` (jinak „Obnovit výchozí text“).
+5. Otestovat přihlášku mimo produkci v simulačním režimu.
+6. Po nasazení provést jednu kontrolovanou produkční přihlášku a ověřit databázový řádek i doručení zpráv.

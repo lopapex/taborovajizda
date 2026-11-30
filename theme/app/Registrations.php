@@ -14,6 +14,11 @@ use TaborovaJizda\Theme\Season\Season;
 final class Registrations
 {
     public const ALL = 'vse';
+    /**
+     * Registrations an administrator unregistered: registration ID => when and who.
+     * The row stays in the registration database, so it can be registered again.
+     */
+    private const UNREGISTERED = 'tj_unregistered';
     /** The admin menu Přihlášky; its first page is Seznam dětí. */
     public const MENU = 'tj-seznam-deti';
 
@@ -64,13 +69,20 @@ final class Registrations
         return array_key_first($seasons);
     }
 
-    /** @return list<array{email: string, name: string, children: string}> One row per parents' address; siblings are merged. */
+    /**
+     * One row per parents' address; siblings are merged. `registrations` lists
+     * the children's registration IDs and names in registration order.
+     *
+     * @return list<array{email: string, name: string, children: string, registrations: list<array{id: int, name: string}>}>
+     */
     public function contacts(?int $campId): array
     {
-        $where = $campId === null ? '' : 'WHERE id_tabora = ?';
+        $where = 'WHERE 1 = 1' . ($campId === null ? '' : ' AND id_tabora = ?') . self::withoutUnregistered();
         $statement = $this->database->connection()->prepare(
             "SELECT LOWER(TRIM(kontakt_email)) AS email, MAX(kontakt_jmeno) AS name,
-                GROUP_CONCAT(DISTINCT CONCAT(jmeno, ' ', prijmeni) ORDER BY jmeno SEPARATOR ', ') AS children
+                GROUP_CONCAT(DISTINCT CONCAT(jmeno, ' ', prijmeni) ORDER BY jmeno SEPARATOR ', ') AS children,
+                GROUP_CONCAT(CONCAT(id, ' ', jmeno, ' ', prijmeni) ORDER BY id SEPARATOR '
+') AS registrations
             FROM prihlasky $where
             GROUP BY LOWER(TRIM(kontakt_email))
             ORDER BY email"
@@ -83,33 +95,71 @@ final class Registrations
         $contacts = [];
         foreach ($statement->get_result()->fetch_all(MYSQLI_ASSOC) as $row) {
             if (is_email((string) $row['email'])) {
-                $contacts[] = ['email' => (string) $row['email'], 'name' => (string) ($row['name'] ?? ''), 'children' => (string) ($row['children'] ?? '')];
+                $registrations = [];
+                foreach (array_filter(explode("
+", (string) ($row['registrations'] ?? ''))) as $line) {
+                    [$id, $name] = explode(' ', $line, 2) + [1 => ''];
+                    $registrations[] = ['id' => (int) $id, 'name' => trim($name)];
+                }
+                $contacts[] = ['email' => (string) $row['email'], 'name' => (string) ($row['name'] ?? ''), 'children' => (string) ($row['children'] ?? ''), 'registrations' => $registrations];
             }
         }
 
         return $contacts;
     }
 
+    /** @return array<int, array{time: int, user: string}> */
+    public static function unregistered(): array
+    {
+        $list = function_exists('get_option') ? get_option(self::UNREGISTERED, []) : [];
+
+        return is_array($list) ? $list : [];
+    }
+
+    /** Unregisters a registration, or with $unregister false registers it again. */
+    public static function setUnregistered(int $id, bool $unregister): void
+    {
+        $list = self::unregistered();
+        if ($unregister) {
+            $list[$id] = ['time' => time(), 'user' => (string) wp_get_current_user()->display_name];
+        } else {
+            unset($list[$id]);
+        }
+        update_option(self::UNREGISTERED, $list, false);
+    }
+
+    /** SQL condition that leaves out the unregistered registrations (IDs are integers, so no escaping is needed). */
+    public static function withoutUnregistered(string $column = 'id'): string
+    {
+        $ids = array_map('intval', array_keys(self::unregistered()));
+
+        return $ids === [] ? '' : " AND $column NOT IN (" . implode(',', $ids) . ')';
+    }
+
     /**
-     * Children registered for one camp, in registration order. The personal ID
-     * and address stay in the database; only the derived gender leaves it.
+     * Children registered for one camp, in registration order, unregistered ones
+     * included (with `unregistered` set). The personal ID and address stay in
+     * the database; only the derived gender leaves it.
      *
      * @return list<array<string, mixed>>
      */
     public function children(int $campId, ?DateTimeImmutable $campStart): array
     {
         $statement = $this->database->connection()->prepare(
-            'SELECT jmeno, prijmeni, datum_nar, rc, spolubydlici, nastup, vystup, kontakt_jmeno, kontakt_tel, kontakt_email, poznamka
+            'SELECT id, jmeno, prijmeni, datum_nar, rc, spolubydlici, nastup, vystup, kontakt_jmeno, kontakt_tel, kontakt_email, poznamka
             FROM prihlasky WHERE id_tabora = ? ORDER BY id'
         );
         $statement->bind_param('i', $campId);
         $statement->execute();
 
         $at = $campStart ?? new DateTimeImmutable('today');
+        $unregistered = self::unregistered();
         $children = [];
         foreach ($statement->get_result()->fetch_all(MYSQLI_ASSOC) as $row) {
             $birth = date_create_immutable_from_format('!Y-m-d', (string) $row['datum_nar']) ?: null;
             $children[] = [
+                'id' => (int) $row['id'],
+                'unregistered' => $unregistered[(int) $row['id']] ?? null,
                 'firstName' => (string) $row['jmeno'],
                 'lastName' => (string) $row['prijmeni'],
                 'birth' => $birth,

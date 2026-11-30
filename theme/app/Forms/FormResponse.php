@@ -11,12 +11,20 @@ final class FormResponse
         if (wp_get_environment_type() === 'production') {
             return;
         }
-        $payload = [];
-        foreach ($_POST as $key => $value) {
-            $payload[$key] = in_array($key, ['rodne_c', 'datum_nar'], true)
-                ? '[redacted]'
-                : sanitize_text_field(wp_unslash((string) $value));
-        }
+        // Siblings come as nested arrays; personal IDs and birth dates never reach the log.
+        $redact = static function (array $fields) use (&$redact): array {
+            $clean = [];
+            foreach ($fields as $key => $value) {
+                $clean[$key] = match (true) {
+                    in_array($key, ['rodne_c', 'datum_nar'], true) => '[redacted]',
+                    is_array($value) => $redact($value),
+                    default => sanitize_text_field(wp_unslash((string) $value)),
+                };
+            }
+
+            return $clean;
+        };
+        $payload = $redact($_POST);
         error_log('[taborovajizda] Local form simulation: ' . wp_json_encode(['type' => $type, 'payload' => $payload]));
         $this->redirect('success', $type === 'contact' ? 2 : 1);
     }
