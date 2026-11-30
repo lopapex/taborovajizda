@@ -6,6 +6,7 @@ namespace TaborovaJizda\Theme\Forms;
 
 use TaborovaJizda\Theme\ExternalDatabase;
 use TaborovaJizda\Theme\Payment;
+use TaborovaJizda\Theme\PaymentQr;
 use TaborovaJizda\Theme\Season\Season;
 
 final class RegistrationHandler
@@ -86,6 +87,7 @@ final class RegistrationHandler
             $paymentChildren[] = [
                 'reference' => (string) $ids[$index],
                 'name' => trim($registration['firstName'] . ' ' . $registration['lastName']),
+                'symbol' => PaymentQr::symbol($registration['personalId']),
                 'sibling' => isset($siblings[$ids[$index]]),
             ];
         }

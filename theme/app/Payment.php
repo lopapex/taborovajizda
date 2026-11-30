@@ -130,9 +130,11 @@ HTML,
             $isSibling = $child['sibling'] ?? $index > 0;
             $amount = $isSibling ? $sibling : $price;
             $url = PaymentQr::url($child['reference'], $settings['account'], $amount);
+            $symbol = $child['symbol'] ?? ($child['reference'] === PaymentQr::SAMPLE ? PaymentQr::symbol(PaymentQr::SAMPLE_PERSONAL_ID) : '');
             $codes .= '<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:14px 0"><tr>'
                 . '<td style="padding:0 16px 0 0;vertical-align:middle"><img src="' . esc_url($url) . '" width="150" height="150" alt="QR kód pro platbu: ' . esc_attr($child['name']) . '" style="display:block;width:150px;height:150px;border:0"></td>'
-                . '<td style="vertical-align:middle;font-size:15px;line-height:1.5;color:#14263a"><strong>' . esc_html($child['name']) . '</strong><br>' . esc_html(self::money($amount) . ($isSibling ? ' (sourozenec)' : '')) . '</td>'
+                . '<td style="vertical-align:middle;font-size:15px;line-height:1.5;color:#14263a"><strong>' . esc_html($child['name']) . '</strong><br>' . esc_html(self::money($amount) . ($isSibling ? ' (sourozenec)' : ''))
+                . ($symbol === '' ? '' : '<br>Variabilní symbol: <strong>' . esc_html($symbol) . '</strong>') . '</td>'
                 . '</tr></table>';
         }
         $hint = count($children) > 1
@@ -355,7 +357,7 @@ HTML,
                     <p>
                         <label for="tj-pay-due">Zaplatit nejpozději do</label>
                         <input type="date" id="tj-pay-due" name="due" value="<?php echo esc_attr($settings['due'] !== '' ? $settings['due'] : self::due($settings)->format('Y-m-d')); ?>">
-                        <span class="description">Termín v textu e-mailu. QR kód nastaví platbu na další den, ať ji banka neodloží až na tento termín.</span>
+                        <span class="description">Termín jen v textu e-mailu. QR kód datum nemá, takže banka platbu pošle hned.</span>
                     </p>
                     <p>
                         <label for="tj-pay-price">Cena tábora (Kč)</label>
@@ -405,7 +407,7 @@ HTML,
                     <iframe title="Náhled platby pro sourozence" srcdoc="<?php echo esc_attr($mail($two)); ?>" style="<?php echo esc_attr($frame); ?>;height:52rem" sandbox="allow-same-origin"></iframe>
                 </details>
             <?php endif; ?>
-            <p class="description">Ukázkové dítě má vymyšlené rodné číslo. V e-mailu rodiče rodné číslo nevidí, je jen v QR kódu.</p>
+            <p class="description">Ukázkové dítě má vymyšlené rodné číslo. U každého kódu je variabilní symbol, tedy rodné číslo dítěte bez lomítka, aby šlo zaplatit i bez QR kódu.</p>
         </div>
         <?php
         MailLayout::adminStyles();
