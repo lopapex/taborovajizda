@@ -138,4 +138,13 @@ if (! str_contains($section, 'r=44&amp;u=27-3094190207%2F0100&amp;a=5400') || ! 
     $fail('The sibling flags win over the order of the children');
 }
 
+$section = Payment::section($settings, $camp, [['reference' => '46', 'name' => 'Eva', 'symbol' => '1655121234'], ['reference' => '47', 'name' => 'Jan']]);
+if (! str_contains($section, 'Variabilní symbol: <strong>1655121234</strong>') || substr_count($section, '<br>Variabilní symbol:') !== 1) {
+    $fail('A child with a known personal ID shows its variable symbol; without one, nothing');
+}
+$job = ['body' => 'Dobrý den', 'year' => 2027, 'payment' => ['settings' => $settings, 'camp' => $camp]];
+if (! str_contains(ParentMail::message($job, ['children' => 'Eva', 'registrations' => [['id' => 46, 'name' => 'Eva', 'symbol' => '1655121234']]]), '1655121234')) {
+    $fail('The bulk e-mail shows the variable symbol read at sending');
+}
+
 echo "Payment tests passed\n";

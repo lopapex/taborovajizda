@@ -36,7 +36,7 @@ final class ParentMail
     {
         $this->authorize();
         $draft = $this->draft();
-        wp_send_json_success(['html' => self::message($draft, $draft['contacts'][0])]);
+        wp_send_json_success(['html' => self::message($draft, self::withSymbols($draft, $draft['contacts'][0]))]);
     }
 
     /** Sends the draft to one address the administrator chose, with the first family's children. */
@@ -48,7 +48,7 @@ final class ParentMail
         if ($to === '') {
             $this->fail('Zadejte platný e-mail pro zkušební zprávu.');
         }
-        if (! wp_mail($to, '[Zkouška] ' . $draft['subject'], self::message($draft, $draft['contacts'][0]), self::headers(true))) {
+        if (! wp_mail($to, '[Zkouška] ' . $draft['subject'], self::message($draft, self::withSymbols($draft, $draft['contacts'][0])), self::headers(true))) {
             $this->fail('Zkušební e-mail se nepodařilo odeslat.');
         }
         wp_send_json_success(['message' => "Zkušební e-mail odešel na $to."]);
@@ -94,7 +94,7 @@ final class ParentMail
         $end = min($job['next'] + self::BATCH, count($job['contacts']));
         while ($job['next'] < $end) {
             $contact = $job['contacts'][$job['next']];
-            if (! wp_mail($contact['email'], $job['subject'], self::message($job, $contact), $headers)) {
+            if (! wp_mail($contact['email'], $job['subject'], self::message($job, self::withSymbols($job, $contact)), $headers)) {
                 $job['failed'][] = $contact['email'];
             }
             ++$job['next'];
@@ -491,6 +491,21 @@ final class ParentMail
         return preg_replace('/[\x00-\x08\x0B-\x1F\x7F]/u', '', $text) ?? '';
     }
 
+    /** With the payment on, every registration of the contact gets its variable symbol from the database. */
+    private static function withSymbols(array $job, array $contact): array
+    {
+        if (! is_array($job['payment'] ?? null) || empty($contact['registrations'])) {
+            return $contact;
+        }
+        $symbols = PaymentQr::symbols(array_column($contact['registrations'], 'id'));
+        foreach ($contact['registrations'] as &$registration) {
+            $registration['symbol'] = $symbols[(int) $registration['id']] ?? '';
+        }
+        unset($registration);
+
+        return $contact;
+    }
+
     /** @param array{body: string, year: ?int, payment?: ?array} $job */
     public static function message(array $job, array $contact): string
     {
@@ -498,7 +513,7 @@ final class ParentMail
         $section = '';
         if (is_array($job['payment'] ?? null)) {
             $children = array_map(
-                static fn (array $child): array => ['reference' => (string) $child['id'], 'name' => $child['name'], 'sibling' => in_array($child['id'], $job['payment']['siblings'] ?? [], true)],
+                static fn (array $child): array => ['reference' => (string) $child['id'], 'name' => $child['name'], 'sibling' => in_array($child['id'], $job['payment']['siblings'] ?? [], true)] + (isset($child['symbol']) ? ['symbol' => $child['symbol']] : []),
                 $contact['registrations'] ?? []
             );
             $section = $children === [] ? '' : Payment::section($job['payment']['settings'], $job['payment']['camp'], $children);

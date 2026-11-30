@@ -20,6 +20,8 @@ final class PaymentQr
 {
     /** The made-up registration of the previews and the test e-mails. */
     public const SAMPLE = 'ukazka';
+    /** The made-up personal ID of the SAMPLE child. */
+    public const SAMPLE_PERSONAL_ID = '165512/1234';
     private const ACTION = 'tj_payment_qr';
 
     public function register(): void
@@ -54,8 +56,8 @@ final class PaymentQr
             $parts[] = 'AM:' . number_format($amount, 2, '.', '');
             $parts[] = 'CC:CZK';
         }
-        $symbol = preg_replace('/\D/', '', $personalId) ?? '';
-        if ($symbol !== '' && strlen($symbol) <= 10) {
+        $symbol = self::symbol($personalId);
+        if ($symbol !== '') {
             $parts[] = 'X-VS:' . $symbol;
         }
         $message = strtoupper(self::ascii($message));
@@ -65,6 +67,44 @@ final class PaymentQr
         }
 
         return implode('*', $parts);
+    }
+
+    /** The variable symbol: the personal ID without the slash; '' when it does not fit the 10 digits. */
+    public static function symbol(string $personalId): string
+    {
+        $digits = preg_replace('/\D/', '', $personalId) ?? '';
+
+        return strlen($digits) <= 10 ? $digits : '';
+    }
+
+    /**
+     * Variable symbols of registrations, read when the e-mail is sent so the
+     * personal IDs are never stored with the bulk e-mail.
+     *
+     * @param list<int> $ids
+     * @return array<int, string> Registration ID => variable symbol.
+     */
+    public static function symbols(array $ids): array
+    {
+        $ids = array_values(array_unique(array_filter(array_map('intval', $ids))));
+        if ($ids === []) {
+            return [];
+        }
+        try {
+            $database = new ExternalDatabase();
+            $result = $database->connection()->query('SELECT id, rc FROM prihlasky WHERE id IN (' . implode(',', $ids) . ')');
+        } catch (\Throwable $error) {
+            // The e-mail still goes out, only without the symbols; the QR codes carry them.
+            error_log('[taborovajizda] Variable symbols unavailable: ' . $error->getMessage());
+
+            return [];
+        }
+        $symbols = [];
+        foreach ($result ? $result->fetch_all(MYSQLI_ASSOC) : [] as $row) {
+            $symbols[(int) $row['id']] = self::symbol((string) $row['rc']);
+        }
+
+        return $symbols;
     }
 
     /** The image link for one registration (or SAMPLE). */
@@ -84,7 +124,7 @@ final class PaymentQr
         $payload = null;
         if ($query['r'] !== '' && hash_equals(self::signature($query), (string) ($_GET['s'] ?? ''))) {
             try {
-                $child = $query['r'] === self::SAMPLE ? ['rc' => '165512/1234', 'name' => 'Anna Ukazkova'] : self::child((int) $query['r']);
+                $child = $query['r'] === self::SAMPLE ? ['rc' => self::SAMPLE_PERSONAL_ID, 'name' => 'Anna Ukazkova'] : self::child((int) $query['r']);
                 if ($child !== null) {
                     $amount = ctype_digit($query['a']) ? (int) $query['a'] : null;
                     $payload = self::spd($query['u'], $amount, $child['rc'], 'Tabor ' . $child['name']);
