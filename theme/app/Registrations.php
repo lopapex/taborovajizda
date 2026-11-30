@@ -29,13 +29,14 @@ final class Registrations
         $this->database = new ExternalDatabase();
     }
 
-    /** @return array<int, array{year: ?int, label: string, start: ?DateTimeImmutable}> Camp ID => season, newest first. */
+    /** @return array<int, array{year: ?int, label: string, start: ?DateTimeImmutable, end: ?DateTimeImmutable}> Camp ID => season, newest first. */
     public function seasons(): array
     {
         $seasons = [];
         $result = $this->database->connection()->query('SELECT * FROM tabory ORDER BY id DESC');
         while ($result && ($row = $result->fetch_assoc())) {
             $start = date_create_immutable_from_format('!Y-m-d', (string) ($row['termin_od'] ?? '')) ?: null;
+            $end = date_create_immutable_from_format('!Y-m-d', (string) ($row['termin_do'] ?? '')) ?: null;
             $year = isset($row['rok']) && (int) $row['rok'] > 0 ? (int) $row['rok'] : ($start ? (int) $start->format('Y') : null);
             $title = trim((string) ($row['nazev'] ?? ''));
             if ($title === '' && $year === Season::current()->year()) {
@@ -45,7 +46,7 @@ final class Registrations
             if ($title !== '') {
                 $label .= ' – ' . Home::dashes($title);
             }
-            $seasons[(int) $row['id']] = ['year' => $year, 'label' => $label, 'start' => $start];
+            $seasons[(int) $row['id']] = ['year' => $year, 'label' => $label, 'start' => $start, 'end' => $end];
         }
 
         return $seasons;
@@ -180,6 +181,20 @@ final class Registrations
         }
 
         return $children;
+    }
+
+    /**
+     * Every column of every registration of one camp, in registration order, for the full CSV.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function rows(int $campId): array
+    {
+        $statement = $this->database->connection()->prepare('SELECT * FROM prihlasky WHERE id_tabora = ? ORDER BY id');
+        $statement->bind_param('i', $campId);
+        $statement->execute();
+
+        return $statement->get_result()->fetch_all(MYSQLI_ASSOC);
     }
 
     /** Czech personal ID: girls have 50 (or 70 since 2004) added to the birth month. */

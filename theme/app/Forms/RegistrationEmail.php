@@ -331,7 +331,9 @@ HTML,
                 <div class="notice notice-warning inline"><p>Text se ukládá jen do tohoto prostředí (<?php echo esc_html(wp_get_environment_type()); ?>) a e-maily se tu jen simulují. Na produkci ho upravte v její administraci.</p></div>
             <?php endif; ?>
 
-            <?php if (! str_contains($template['body'], Payment::PLACEHOLDER)) : ?>
+            <?php if (! str_contains($template['body'], Payment::PLACEHOLDER) && ! $template['payment']['enabled']) : ?>
+                <div class="tj-state"><strong>Platba je vypnutá a <code><?php echo esc_html(Payment::PLACEHOLDER); ?></code> v textu není:</strong> e-mail bude bez platby i bez věty, že pokyny přijdou. Zaškrtnutí „Posílat platbu“ ho do textu vrátí. <a href="<?php echo esc_url($paymentUrl); ?>">Nastavit platbu</a></div>
+            <?php elseif (! str_contains($template['body'], Payment::PLACEHOLDER)) : ?>
                 <div class="tj-state is-warn"><strong>V textu chybí <code><?php echo esc_html(Payment::PLACEHOLDER); ?></code>, takže se do e-mailu nedostane platba.</strong> Vložte ho tam, kde má být sekce Platba, nebo obnovte výchozí text.</div>
             <?php elseif ($paymentOn) : ?>
                 <div class="tj-state is-on"><strong>Platba je zapnutá:</strong> místo <code><?php echo esc_html(Payment::PLACEHOLDER); ?></code> je sekce s QR kódem (<?php echo esc_html($payment['account']); ?>). <a href="<?php echo esc_url($paymentUrl); ?>">Upravit platbu</a></div>
@@ -382,7 +384,7 @@ HTML,
                         <span class="description">Obsazený tábor ji nedostane nikdy: náhradníci zatím neplatí.</span>
                     </p>
                     <?php Payment::fields($template['payment'], $camp, 'tj-confirmation-payment'); ?>
-                    <p><strong>Když je platba vypnutá</strong> <span class="description">(vloží se místo <code><?php echo esc_html(Payment::PLACEHOLDER); ?></code>)</span></p>
+                    <p><strong>Když je platba vypnutá</strong> <span class="description">(vloží se místo <code><?php echo esc_html(Payment::PLACEHOLDER); ?></code>, když ho v textu necháte; odškrtnutí platby ho z textu odebere)</span></p>
                     <?php wp_editor($template['payment']['off'], 'tj_confirmation_payment_off', Payment::editorSettings('payment_off', 4)); ?>
                     <p class="description">Rodičům přihlášeným dřív pošlete platbu v <a href="<?php echo esc_url(admin_url('admin.php?page=tj-kontakty-rodicu')); ?>">Napsat rodičům</a>; má vlastní nastavení platby se stejnými výchozími hodnotami.</p>
                 </details>
@@ -392,6 +394,40 @@ HTML,
                         const open = () => { if (location.hash === '#platba') document.getElementById('platba').open = true; };
                         open();
                         window.addEventListener('hashchange', open);
+                    })();
+                    // Posílat platbu puts {platba} into the text (after {obsazeno}, as in the default) and takes it out when unchecked.
+                    (() => {
+                        const toggle = document.querySelector('#tj-email-form input[name="payment_enabled"]');
+                        const placeholder = <?php echo wp_json_encode(Payment::PLACEHOLDER); ?>;
+                        toggle?.addEventListener('change', () => {
+                            const editor = window.tinymce?.get('tj_email_body');
+                            const visual = editor && !editor.isHidden();
+                            const field = document.getElementById('tj_email_body');
+                            let html = visual ? editor.getContent() : field.value;
+                            if (toggle.checked && !html.includes(placeholder)) {
+                                const paragraph = `<p>${placeholder}</p>`;
+                                const full = html.search(/<p>\s*\{obsazeno\}\s*<\/p>/);
+                                const firstEnd = html.indexOf('</p>');
+                                if (full >= 0) {
+                                    const end = html.indexOf('</p>', full) + 4;
+                                    html = `${html.slice(0, end)}\n${paragraph}${html.slice(end)}`;
+                                } else if (firstEnd >= 0) {
+                                    html = `${html.slice(0, firstEnd + 4)}\n${paragraph}${html.slice(firstEnd + 4)}`;
+                                } else {
+                                    html = `${html}\n${paragraph}`;
+                                }
+                            } else if (!toggle.checked && html.includes(placeholder)) {
+                                html = html.replace(/<p>\s*\{platba\}\s*<\/p>\n?/g, '').replaceAll(placeholder, '');
+                            } else {
+                                return;
+                            }
+                            if (visual) {
+                                editor.setContent(html);
+                                editor.save();
+                            } else {
+                                field.value = html;
+                            }
+                        });
                     })();
                 </script>
                 <p class="tj-actions">

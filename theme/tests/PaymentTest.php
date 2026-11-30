@@ -170,4 +170,9 @@ if (! str_contains(Payment::section($old, $camp, [['reference' => '48', 'name' =
     $fail('A text saved before the placeholder gets the number too');
 }
 
+$rest = Payment::section($settings, $camp, [['reference' => '49', 'name' => 'Eva', 'sibling' => false, 'amount' => 3200]]);
+if (! str_contains($rest, 'a=3200') || ! str_contains($rest, '(doplatek)')) {
+    $fail('After a partial payment the code asks for the rest');
+}
+
 echo "Payment tests passed\n";

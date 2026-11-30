@@ -124,7 +124,7 @@ HTML,
      * siblingIds) pays the sibling price; without that information the first
      * child pays the full price and the others the sibling price.
      *
-     * @param list<array{reference: string, name: string, sibling?: bool}> $children
+     * @param list<array{reference: string, name: string, sibling?: bool, symbol?: string, amount?: int}> $children
      */
     public static function section(array $settings, ?array $camp, array $children): string
     {
@@ -133,12 +133,13 @@ HTML,
         $codes = '';
         foreach ($children as $index => $child) {
             $isSibling = $child['sibling'] ?? $index > 0;
-            $amount = $isSibling ? $sibling : $price;
+            // `amount`: what is left after a partial payment (PaidStatus).
+            $amount = $child['amount'] ?? ($isSibling ? $sibling : $price);
             $url = PaymentQr::url($child['reference'], $settings['account'], $amount);
             $symbol = $child['symbol'] ?? ($child['reference'] === PaymentQr::SAMPLE ? PaymentQr::symbol(PaymentQr::SAMPLE_PERSONAL_ID) : '');
             $codes .= '<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:14px 0"><tr>'
                 . '<td style="padding:0 16px 0 0;vertical-align:middle"><img src="' . esc_url($url) . '" width="150" height="150" alt="QR kód pro platbu: ' . esc_attr($child['name']) . '" style="display:block;width:150px;height:150px;border:0"></td>'
-                . '<td style="vertical-align:middle;font-size:15px;line-height:1.5;color:#14263a"><strong>' . esc_html($child['name']) . '</strong><br>' . esc_html(self::money($amount) . ($isSibling ? ' (sourozenec)' : ''))
+                . '<td style="vertical-align:middle;font-size:15px;line-height:1.5;color:#14263a"><strong>' . esc_html($child['name']) . '</strong><br>' . esc_html(self::money($amount) . (isset($child['amount']) ? ' (doplatek)' : ($isSibling ? ' (sourozenec)' : '')))
                 . ($symbol === '' || count($children) === 1 ? '' : '<br>Variabilní symbol: <strong>' . esc_html($symbol) . '</strong>') . '</td>'
                 . '</tr></table>';
         }

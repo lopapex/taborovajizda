@@ -4,29 +4,42 @@ declare(strict_types=1);
 
 namespace TaborovaJizda\Theme;
 
+use TaborovaJizda\Theme\Forms\RegistrationHandler;
+
 /**
- * Přihlášky → Seznam dětí (the menu's first page): the children registered for one season with their age
- * on the first camp day and gender derived from the personal ID; every column
- * sorts in the browser. Administrators can unregister a child and register it
- * again (Registrations::setUnregistered); the registration database itself is
- * only read. Administrators only.
+ * Přihlášky → Seznam dětí (the menu's first page): the children of one season
+ * as the head leader needs them (age on the first camp day, gender from the
+ * personal ID, travel, tent, health notes, a parent's phone and, while the
+ * camp has not ended, whether they paid; see PaidStatus). Every column sorts
+ * in the browser. The CSV has every column of the registration database.
+ * Administrators can unregister a child and register it again
+ * (Registrations::setUnregistered) and mark a payment by hand
+ * (PaidStatus::setManual); the registration database itself is only read.
+ * Administrators only.
  */
 final class ChildrenList
 {
     private const PAGE = 'tj-seznam-deti';
     private const CSV_ACTION = 'tj_children_csv';
     private const STATUS_ACTION = 'tj_child_status';
-    private const COLUMNS = [
-        'number' => '#', 'lastName' => 'Příjmení', 'firstName' => 'Jméno', 'age' => 'Věk', 'gender' => 'Holka / kluk',
-        'arrival' => 'Nástup', 'departure' => 'Výstup', 'roommate' => 'Ve stanu s', 'contactName' => 'Kontakt',
-        'contactPhone' => 'Telefon', 'email' => 'E-mail', 'note' => 'Poznámka',
+    private const PAID_ACTION = 'tj_child_paid';
+    /** Short travel labels for the table; the CSV has the form's full ones. */
+    private const PLACES = ['ŽBK' => 'Žamberk', 'HK' => 'Hradec Králové', 'MS' => 'Malá Skála', 'TÁBOR' => 'Na táboře', 'JINÉ' => 'Dají vědět'];
+    /** Registration database columns in the CSV; columns not listed here follow under their own names. */
+    private const CSV_COLUMNS = [
+        'prijmeni' => 'Příjmení', 'jmeno' => 'Jméno', 'datum_nar' => 'Datum narození', 'rc' => 'Rodné číslo', 'adresa' => 'Adresa',
+        'nastup' => 'Nástup', 'vystup' => 'Výstup', 'spolubydlici' => 'Ve stanu s', 'poznamka' => 'Zdravotní potřeby a poznámky',
+        'kontakt_jmeno' => 'Kontaktní osoba', 'kontakt_tel' => 'Telefon', 'kontakt_email' => 'E-mail',
+        'is_sourozenec' => 'Sourozenec (databáze)', 'id' => 'ID přihlášky', 'id_tabora' => 'ID tábora',
     ];
+    private const STATES = ['paid' => 'Zaplaceno', 'partial' => 'Částečně', 'unpaid' => 'Nezaplaceno'];
 
     public function register(): void
     {
         add_action('admin_menu', [$this, 'addPage']);
         add_action('admin_post_' . self::CSV_ACTION, [$this, 'downloadCsv']);
         add_action('admin_post_' . self::STATUS_ACTION, [$this, 'changeStatus']);
+        add_action('admin_post_' . self::PAID_ACTION, [$this, 'changePaid']);
         // As early as admin_menu: right after it WordPress refuses a Tools page it no longer knows.
         add_action('admin_menu', [self::class, 'redirectFromTools'], 0);
     }
@@ -45,7 +58,7 @@ final class ChildrenList
         }
     }
 
-    /** The same columns as the table, in registration order. */
+    /** Everything the registration database has about the season's children, unregistered ones included, plus the derived values. */
     public function downloadCsv(): never
     {
         if (! current_user_can('manage_options')) {
@@ -57,25 +70,66 @@ final class ChildrenList
             $registrations = new Registrations();
             $seasons = $registrations->seasons();
             $selected = $registrations->selectedSeason($seasons, false);
-            $children = $selected === null ? [] : $registrations->children($selected, $seasons[$selected]['start']);
+            $rows = $selected === null ? [] : $registrations->rows($selected);
+            $season = $selected === null ? null : $seasons[$selected];
+            $statuses = $season === null ? [] : PaidStatus::forCamp($selected, $season, array_map(static fn (array $row): int => (int) $row['id'], $rows));
         } catch (\Throwable $error) {
             error_log('[taborovajizda] Children list unavailable: ' . $error->getMessage());
             wp_die('Databáze přihlášek není v tomto prostředí dostupná.');
         }
-        $children = array_values(array_filter($children, static fn (array $child): bool => $child['unregistered'] === null));
+        $tracked = $season !== null && PaidStatus::tracked($season);
+        $unregistered = Registrations::unregistered();
+        $sent = array_flip(Payment::sent());
+        $extra = $rows === [] ? [] : array_values(array_diff(array_keys($rows[0]), array_keys(self::CSV_COLUMNS)));
 
-        $header = self::COLUMNS;
-        $header['number'] = 'Číslo';
-        $rows = [];
-        foreach ($children as $index => $child) {
-            $rows[] = [
-                $index + 1, $child['lastName'], $child['firstName'], $child['age'] ?? '', $child['gender'] ?? '',
-                $child['arrival'], $child['departure'], $child['roommate'], $child['contactName'],
-                $child['contactPhone'], $child['email'], $child['note'],
+        $header = ['Číslo', 'Příjmení', 'Jméno', 'Datum narození', 'Věk na táboře', 'Holka / kluk', 'Rodné číslo', 'Variabilní symbol', 'Adresa',
+            'Nástup', 'Výstup', 'Ve stanu s', 'Zdravotní potřeby a poznámky', 'Kontaktní osoba', 'Telefon', 'E-mail', 'Sourozenec (stejný kontakt)', 'Sourozenec (databáze)'];
+        if ($tracked) {
+            array_push($header, 'Cena (Kč)', 'Přijato (Kč)', 'Zaplaceno', 'Označeno ručně');
+        }
+        array_push($header, 'Platba v potvrzení přihlášky', 'Stav', 'Odhlášen(a)', 'ID přihlášky', 'ID tábora', ...$extra);
+
+        $out = [];
+        $number = 0;
+        foreach ($rows as $row) {
+            $id = (int) $row['id'];
+            $birth = date_create_immutable_from_format('!Y-m-d', (string) $row['datum_nar']) ?: null;
+            $status = $statuses[$id] ?? null;
+            $cancelled = $unregistered[$id] ?? null;
+            $line = [
+                $cancelled === null ? ++$number : '',
+                $row['prijmeni'], $row['jmeno'], $birth ? $birth->format('j. n. Y') : (string) $row['datum_nar'],
+                Registrations::ageAt($birth, $season['start'] ?? new \DateTimeImmutable('today')) ?? '',
+                Registrations::gender((string) $row['rc']) ?? '', $row['rc'], PaymentQr::symbol((string) $row['rc']), $row['adresa'],
+                RegistrationHandler::ARRIVALS[$row['nastup'] ?? ''] ?? (string) ($row['nastup'] ?? ''),
+                RegistrationHandler::DEPARTURES[$row['vystup'] ?? ''] ?? (string) ($row['vystup'] ?? ''),
+                $row['spolubydlici'] ?? '', $row['poznamka'] ?? '', $row['kontakt_jmeno'] ?? '',
+                Registrations::phone((string) ($row['kontakt_tel'] ?? '')), $row['kontakt_email'] ?? '',
+                ! empty($status['sibling']) ? 'ano' : 'ne',
+                array_key_exists('is_sourozenec', $row) && $row['is_sourozenec'] !== null ? ((int) $row['is_sourozenec'] === 1 ? 'ano' : 'ne') : '',
             ];
+            if ($tracked) {
+                array_push(
+                    $line,
+                    $status['expected'] ?? '',
+                    $status === null ? '' : $status['received'],
+                    $status === null ? '' : ['paid' => 'zaplaceno', 'partial' => 'částečně', 'unpaid' => 'nezaplaceno'][$status['state']],
+                    isset($status['manual']) ? wp_date('j. n. Y', (int) $status['manual']['time']) . ', ' . $status['manual']['user'] : ''
+                );
+            }
+            array_push(
+                $line,
+                isset($sent[$id]) ? 'ano' : 'ne',
+                $cancelled === null ? 'přihlášen(a)' : 'odhlášen(a)',
+                $cancelled === null ? '' : wp_date('j. n. Y H:i', (int) $cancelled['time']) . ', ' . $cancelled['user'],
+                $id,
+                $row['id_tabora'] ?? '',
+                ...array_map(static fn (string $column): string => (string) ($row[$column] ?? ''), $extra)
+            );
+            $out[] = $line;
         }
         $year = $selected === null ? 'rocnik' : (string) ($seasons[$selected]['year'] ?? $selected);
-        Registrations::sendCsv("seznam-deti-$year.csv", array_values($header), $rows);
+        Registrations::sendCsv("seznam-deti-$year.csv", $header, $out);
     }
 
     /** Odhlásit / Znovu přihlásit: only the list of unregistered IDs in WordPress changes. */
@@ -90,8 +144,28 @@ final class ChildrenList
         if ($id > 0) {
             Registrations::setUnregistered($id, $unregister);
         }
+        self::back($unregister ? 'unregistered' : 'restored', $id);
+    }
+
+    /** Zaplaceno ručně / Zrušit: only the WordPress list of payments marked by hand changes. */
+    public function changePaid(): never
+    {
+        if (! current_user_can('manage_options')) {
+            wp_die('Nemáte oprávnění měnit platby.', '', ['response' => 403]);
+        }
+        check_admin_referer(self::PAID_ACTION);
+        $id = absint($_POST['id'] ?? 0);
+        $paid = ($_POST['do'] ?? '') === 'zaplaceno';
+        if ($id > 0) {
+            PaidStatus::setManual($id, $paid);
+        }
+        self::back($paid ? 'paid' : 'unpaid', $id);
+    }
+
+    private static function back(string $done, int $id): never
+    {
         $back = wp_get_referer() ?: admin_url('admin.php?page=' . self::PAGE);
-        wp_safe_redirect(add_query_arg(['tj_done' => $unregister ? 'unregistered' : 'restored', 'tj_child' => $id], remove_query_arg(['tj_done', 'tj_child'], $back)));
+        wp_safe_redirect(add_query_arg(['tj_done' => $done, 'tj_child' => $id], remove_query_arg(['tj_done', 'tj_child'], $back)));
         exit;
     }
 
@@ -112,8 +186,11 @@ final class ChildrenList
             $registrations = new Registrations();
             $seasons = $registrations->seasons();
             $selected = $registrations->selectedSeason($seasons, false);
-            $start = $selected === null ? null : $seasons[$selected]['start'];
+            $season = $selected === null ? null : $seasons[$selected];
+            $start = $season['start'] ?? null;
             $children = $selected === null ? [] : $registrations->children($selected, $start);
+            $tracked = $season !== null && PaidStatus::tracked($season);
+            $statuses = $tracked ? PaidStatus::forCamp($selected, $season, array_column($children, 'id')) : [];
         } catch (\Throwable $error) {
             error_log('[taborovajizda] Children list unavailable: ' . $error->getMessage());
             Registrations::unavailableNotice();
@@ -124,35 +201,20 @@ final class ChildrenList
         Registrations::renderSeasonPicker(self::PAGE, $seasons, $selected, false);
         $done = sanitize_key(wp_unslash((string) ($_GET['tj_done'] ?? '')));
         $changed = absint($_GET['tj_child'] ?? 0);
+        $messages = [
+            'unregistered' => '%s je odhlášen(a): není v seznamu, v počtech ani v kontaktech a nedostane hromadné e-maily. V databázi přihlášek zůstává, vrátit jde níže.',
+            'restored' => '%s je znovu přihlášen(a).',
+            'paid' => '%s má platbu označenou ručně jako zaplacenou.',
+            'unpaid' => 'Ruční označení platby u %s je zrušené.',
+        ];
         foreach ($children as $child) {
-            if ($child['id'] === $changed && in_array($done, ['unregistered', 'restored'], true)) {
-                $name = $child['firstName'] . ' ' . $child['lastName'];
-                printf(
-                    '<div class="notice notice-success inline"><p>%s</p></div>',
-                    esc_html($done === 'unregistered'
-                        ? "$name je odhlášen(a): není v seznamu, v počtech ani v kontaktech a nedostane hromadné e-maily. V databázi přihlášek zůstává, vrátit jde níže."
-                        : "$name je znovu přihlášen(a).")
-                );
+            if ($child['id'] === $changed && isset($messages[$done])) {
+                printf('<div class="notice notice-success inline"><p>%s</p></div>', esc_html(sprintf($messages[$done], $child['firstName'] . ' ' . $child['lastName'])));
             }
         }
         $cancelled = array_values(array_filter($children, static fn (array $child): bool => $child['unregistered'] !== null));
         $children = array_values(array_filter($children, static fn (array $child): bool => $child['unregistered'] === null));
-        $nonce = wp_create_nonce(self::STATUS_ACTION);
-        $statusButton = static function (array $child, bool $unregister) use ($nonce): void {
-            $name = $child['firstName'] . ' ' . $child['lastName'];
-            $question = $unregister
-                ? "Odhlásit $name? Zmizí ze seznamu, počtů a kontaktů a nedostane hromadné e-maily. Údaje zůstanou a jde to vrátit."
-                : "Znovu přihlásit $name?";
-            ?>
-            <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" style="margin:0">
-                <input type="hidden" name="action" value="<?php echo esc_attr(self::STATUS_ACTION); ?>">
-                <input type="hidden" name="_wpnonce" value="<?php echo esc_attr($nonce); ?>">
-                <input type="hidden" name="id" value="<?php echo esc_attr((string) $child['id']); ?>">
-                <input type="hidden" name="do" value="<?php echo $unregister ? 'odhlasit' : 'prihlasit'; ?>">
-                <button class="<?php echo $unregister ? 'button-link button-link-delete' : 'button'; ?>" onclick="return confirm(<?php echo esc_attr(wp_json_encode($question)); ?>)"><?php echo $unregister ? 'Odhlásit' : 'Znovu přihlásit'; ?></button>
-            </form>
-            <?php
-        };
+        $form = self::actionForm(...);
         if ($children === [] && $cancelled === []) {
             echo '<p>Na tento ročník zatím nikdo není přihlášený.</p></div>';
             return;
@@ -162,56 +224,134 @@ final class ChildrenList
         $girls = count(array_filter($children, static fn (array $child): bool => $child['gender'] === 'holka'));
         $boys = count(array_filter($children, static fn (array $child): bool => $child['gender'] === 'kluk'));
         $ages = array_filter(array_column($children, 'age'), 'is_int');
-        $summary = [
-            sprintf('%d %s', $count, Registrations::plural($count, 'dítě', 'děti', 'dětí')),
+        $details = [
             sprintf('%d %s', $girls, Registrations::plural($girls, 'holka', 'holky', 'holek')),
             sprintf('%d %s', $boys, Registrations::plural($boys, 'kluk', 'kluci', 'kluků')),
         ];
         if ($ages !== []) {
-            $summary[] = min($ages) === max($ages) ? sprintf('věk %d', min($ages)) : sprintf('věk %d–%d', min($ages), max($ages));
+            $details[] = min($ages) === max($ages) ? sprintf('věk %d', min($ages)) : sprintf('věk %d–%d', min($ages), max($ages));
         }
-        $columns = self::COLUMNS;
+
+        $filter = $tracked ? PaidStatus::requested() : PaidStatus::ALL;
+        $state = static fn (array $child): string => $statuses[$child['id']]['state'] ?? 'unpaid';
+        $counts = [];
+        foreach (array_keys(PaidStatus::FILTERS) as $key) {
+            $counts[$key] = count(array_filter($children, static fn (array $child): bool => PaidStatus::matches($state($child), $key)));
+        }
+        $shown = array_values(array_filter($children, static fn (array $child): bool => PaidStatus::matches($state($child), $filter)));
+
+        // Money: a payment marked by hand counts as the full price; the rest is what the bank import found.
+        $expected = 0;
+        $collected = 0;
+        $priced = true;
+        foreach ($children as $child) {
+            $status = $statuses[$child['id']] ?? null;
+            if ($status === null || $status['expected'] === null) {
+                $priced = false;
+                continue;
+            }
+            $expected += $status['expected'];
+            $collected += $status['manual'] !== null ? max($status['expected'], $status['received']) : $status['received'];
+        }
+        $paid = $counts[PaidStatus::PAID] ?? 0;
+        $partial = count(array_filter($children, static fn (array $child): bool => $state($child) === 'partial'));
+        $percent = $count === 0 ? 0 : (int) round($paid / $count * 100);
         $csvUrl = wp_nonce_url(add_query_arg(['action' => self::CSV_ACTION, 'tabor' => $selected], admin_url('admin-post.php')), self::CSV_ACTION);
+        self::styles();
         ?>
-        <h2><?php echo esc_html(implode(' · ', $summary)); ?></h2>
+        <div class="tj-overview">
+            <div class="tj-stat">
+                <span class="tj-stat-label">Přihlášené děti</span>
+                <strong class="tj-stat-value"><?php echo esc_html((string) $count); ?></strong>
+                <span class="tj-stat-note"><?php echo esc_html(implode(' · ', $details)); ?></span>
+            </div>
+            <?php if ($tracked) : ?>
+                <div class="tj-stat">
+                    <span class="tj-stat-label">Zaplaceno</span>
+                    <strong class="tj-stat-value"><?php echo esc_html("$paid z $count"); ?></strong>
+                    <span class="tj-bar" role="img" aria-label="<?php echo esc_attr("Zaplaceno $percent %"); ?>"><span style="width:<?php echo esc_attr((string) $percent); ?>%"></span></span>
+                    <span class="tj-stat-note"><?php echo esc_html(sprintf('nezaplaceno %d', $count - $paid) . ($partial > 0 ? ", z toho částečně $partial" : '')); ?></span>
+                </div>
+                <?php if ($priced) : ?>
+                    <div class="tj-stat">
+                        <span class="tj-stat-label">Zbývá vybrat</span>
+                        <strong class="tj-stat-value"><?php echo esc_html(Payment::money(max($expected - $collected, 0))); ?></strong>
+                        <span class="tj-stat-note"><?php echo esc_html('vybráno ' . Payment::money($collected) . ' z ' . Payment::money($expected)); ?></span>
+                    </div>
+                <?php endif; ?>
+            <?php endif; ?>
+        </div>
+
+        <div class="tj-toolbar">
+            <?php if ($tracked) : ?>
+                <?php PaidStatus::renderFilter(self::PAGE, $selected, $filter, $counts); ?>
+            <?php else : ?>
+                <p class="description">Platby se sledují jen u ročníku, který ještě neskončil.</p>
+            <?php endif; ?>
+            <a class="button" href="<?php echo esc_url($csvUrl); ?>">Stáhnout CSV se všemi údaji</a>
+        </div>
         <p class="description">
-            Věk je počítaný k prvnímu dni tábora<?php echo $start ? esc_html(' (' . $start->format('j. n. Y') . ')') : ''; ?>, pohlaví podle rodného čísla.
-            Řadit jde kliknutím na název sloupce; výchozí pořadí je podle data přihlášení.
+            Věk k prvnímu dni tábora<?php echo $start ? esc_html(' (' . $start->format('j. n. Y') . ')') : ''; ?>, pohlaví podle rodného čísla. Řadit jde kliknutím na název sloupce.
+            CSV má všechno z přihlášek včetně rodného čísla, adresy, e-mailu a odhlášených dětí; neposílejte ho dál.
+            <?php if ($tracked) : ?>
+                Platba se načítá z banky podle variabilního symbolu (rodné číslo bez lomítka); platbu v hotovosti označte ručně.
+            <?php endif; ?>
         </p>
-        <p><a class="button" href="<?php echo esc_url($csvUrl); ?>">Stáhnout CSV</a> <span class="description">Stejné sloupce jako tabulka, v pořadí přihlášení; otevře se v Excelu.</span></p>
-        <div style="overflow-x:auto">
+        <div class="tj-table-wrap">
             <table class="widefat striped" id="tj-children">
                 <thead>
                     <tr>
-                        <?php foreach ($columns as $key => $label) : ?>
-                            <th scope="col"<?php echo $key === 'number' ? ' style="width:3rem"' : ''; ?>>
-                                <?php if ($key === 'number') : ?>
-                                    <?php echo esc_html($label); ?>
-                                <?php else : ?>
-                                    <button type="button" class="button-link tj-sort" data-type="<?php echo in_array($key, ['age'], true) ? 'number' : 'text'; ?>" style="font-weight:600;color:inherit;text-decoration:none"><?php echo esc_html($label); ?> <span aria-hidden="true"></span></button>
-                                <?php endif; ?>
-                            </th>
+                        <th scope="col" style="width:2.5rem">#</th>
+                        <?php
+                        $columns = ['name' => ['Dítě', 'text'], 'age' => ['Věk', 'number'], 'gender' => ['Holka / kluk', 'text'], 'arrival' => ['Nástup', 'text'], 'departure' => ['Výstup', 'text'],
+                            'roommate' => ['Ve stanu s', 'text'], 'note' => ['Zdraví a poznámky', 'text'], 'contact' => ['Rodič', 'text']];
+                        if ($tracked) {
+                            $columns['paid'] = ['Zaplaceno', 'number'];
+                        }
+                        foreach ($columns as $key => [$label, $type]) :
+                            ?>
+                            <th scope="col"><button type="button" class="button-link tj-sort" data-type="<?php echo esc_attr($type); ?>"><?php echo esc_html($label); ?> <span aria-hidden="true"></span></button></th>
                         <?php endforeach; ?>
                         <th scope="col"><span class="screen-reader-text">Akce</span></th>
                     </tr>
                 </thead>
                 <tbody>
-                    <?php foreach ($children as $index => $child) : ?>
+                    <?php if ($shown === []) : ?>
+                        <tr><td colspan="<?php echo esc_attr((string) (count($columns) + 2)); ?>">Žádné dítě v tomto výběru.</td></tr>
+                    <?php endif; ?>
+                    <?php foreach ($shown as $index => $child) : ?>
+                        <?php $name = $child['firstName'] . ' ' . $child['lastName']; ?>
                         <tr>
                             <td data-sort="<?php echo esc_attr((string) $index); ?>"><?php echo esc_html((string) ($index + 1)); ?></td>
-                            <td><strong><?php echo esc_html($child['lastName']); ?></strong></td>
-                            <td><?php echo esc_html($child['firstName']); ?></td>
+                            <td data-sort="<?php echo esc_attr($child['lastName'] . ' ' . $child['firstName']); ?>"><strong><?php echo esc_html($child['lastName']); ?></strong> <?php echo esc_html($child['firstName']); ?></td>
                             <?php // Sort by the birth date, so children of the same age keep their real order. ?>
                             <td data-sort="<?php echo esc_attr($child['birth'] ? (string) (-(int) $child['birth']->format('Ymd')) : ''); ?>" title="<?php echo esc_attr($child['birth'] ? 'Narozen(a) ' . $child['birth']->format('j. n. Y') : ''); ?>"><?php echo esc_html($child['age'] === null ? '–' : (string) $child['age']); ?></td>
                             <td data-sort="<?php echo esc_attr($child['gender'] ?? ''); ?>"><?php echo $child['gender'] === null ? '<span title="Nelze určit z rodného čísla">?</span>' : esc_html($child['gender']); ?></td>
-                            <td><?php echo esc_html($child['arrival']); ?></td>
-                            <td><?php echo esc_html($child['departure']); ?></td>
+                            <td><?php echo esc_html(self::PLACES[$child['arrival']] ?? $child['arrival']); ?></td>
+                            <td><?php echo esc_html(self::PLACES[$child['departure']] ?? $child['departure']); ?></td>
                             <td><?php echo esc_html($child['roommate']); ?></td>
-                            <td><?php echo esc_html($child['contactName']); ?></td>
-                            <td style="white-space:nowrap"><?php echo esc_html($child['contactPhone']); ?></td>
-                            <td><?php echo esc_html($child['email']); ?></td>
-                            <td><?php echo esc_html($child['note']); ?></td>
-                            <td><?php $statusButton($child, true); ?></td>
+                            <td class="tj-note"><?php echo esc_html($child['note']); ?></td>
+                            <td data-sort="<?php echo esc_attr($child['contactName']); ?>">
+                                <?php echo esc_html($child['contactName']); ?>
+                                <?php if ($child['contactPhone'] !== '') : ?>
+                                    <br><a class="tj-phone" href="<?php echo esc_url('tel:' . preg_replace('/[^\d+]/', '', $child['contactPhone'])); ?>"><?php echo esc_html($child['contactPhone']); ?></a>
+                                <?php endif; ?>
+                            </td>
+                            <?php if ($tracked) : ?>
+                                <?php $status = $statuses[$child['id']] ?? ['state' => 'unpaid', 'expected' => null, 'received' => 0, 'sibling' => false, 'manual' => null]; ?>
+                                <td data-sort="<?php echo esc_attr((string) ['unpaid' => 0, 'partial' => 1, 'paid' => 2][$status['state']]); ?>">
+                                    <span class="tj-badge tj-badge-<?php echo esc_attr($status['state']); ?>"><?php echo esc_html(self::STATES[$status['state']]); ?></span>
+                                    <span class="tj-paid-note"><?php echo esc_html(self::paidNote($status)); ?></span>
+                                    <?php
+                                    if ($status['manual'] !== null) {
+                                        $form(self::PAID_ACTION, $child['id'], 'nezaplaceno', 'Zrušit ruční označení', 'button-link', "Zrušit ruční označení platby u $name?");
+                                    } elseif ($status['state'] !== 'paid') {
+                                        $form(self::PAID_ACTION, $child['id'], 'zaplaceno', 'Označit zaplaceno', 'button-link', "Označit platbu za $name jako zaplacenou (třeba v hotovosti)?");
+                                    }
+                                    ?>
+                                </td>
+                            <?php endif; ?>
+                            <td><?php $form(self::STATUS_ACTION, $child['id'], 'odhlasit', 'Odhlásit', 'button-link button-link-delete', "Odhlásit $name? Zmizí ze seznamu, počtů a kontaktů a nedostane hromadné e-maily. Údaje zůstanou a jde to vrátit."); ?></td>
                         </tr>
                     <?php endforeach; ?>
                 </tbody>
@@ -219,7 +359,7 @@ final class ChildrenList
         </div>
         <?php if ($cancelled !== []) : ?>
             <h2>Odhlášené děti (<?php echo esc_html((string) count($cancelled)); ?>)</h2>
-            <p class="description">Nejsou v seznamu, počtech, kontaktech ani CSV a nedostávají hromadné e-maily. Jejich přihláška zůstává v databázi přihlášek, takže je jde vrátit.</p>
+            <p class="description">Nejsou v seznamu, počtech ani kontaktech a nedostávají hromadné e-maily. V CSV jsou se stavem „odhlášen(a)“. Jejich přihláška zůstává v databázi přihlášek, takže je jde vrátit.</p>
             <table class="widefat striped" style="max-width:60rem">
                 <thead><tr><th>Dítě</th><th>Kontakt</th><th>Odhlášen(a)</th><th><span class="screen-reader-text">Akce</span></th></tr></thead>
                 <tbody>
@@ -228,7 +368,7 @@ final class ChildrenList
                             <td><strong><?php echo esc_html($child['lastName']); ?></strong> <?php echo esc_html($child['firstName']); ?></td>
                             <td><?php echo esc_html(trim($child['contactName'] . ' ' . $child['email'])); ?></td>
                             <td><?php echo esc_html(wp_date('j. n. Y H:i', (int) $child['unregistered']['time']) . ', ' . $child['unregistered']['user']); ?></td>
-                            <td><?php $statusButton($child, false); ?></td>
+                            <td><?php $form(self::STATUS_ACTION, $child['id'], 'prihlasit', 'Znovu přihlásit', 'button', 'Znovu přihlásit ' . $child['firstName'] . ' ' . $child['lastName'] . '?'); ?></td>
                         </tr>
                     <?php endforeach; ?>
                 </tbody>
@@ -250,7 +390,7 @@ final class ChildrenList
                     button.addEventListener('click', () => {
                         const ascending = header.getAttribute('aria-sort') !== 'ascending';
                         const numeric = button.dataset.type === 'number';
-                        const rows = Array.from(body.rows);
+                        const rows = Array.from(body.rows).filter((row) => row.cells.length > 1);
                         rows.sort((a, b) => {
                             const x = value(a, column);
                             const y = value(b, column);
@@ -275,6 +415,65 @@ final class ChildrenList
             })();
         </script>
         </div>
+        <?php
+    }
+
+    /** The amount line under the badge: what came, what is due, and why a price is lower. */
+    private static function paidNote(array $status): string
+    {
+        $price = $status['expected'] === null ? '' : Payment::money($status['expected']) . ($status['sibling'] ? ' (sourozenec)' : '');
+        if ($status['manual'] !== null) {
+            return 'ručně: ' . $status['manual']['user'] . ', ' . wp_date('j. n. Y', (int) $status['manual']['time']);
+        }
+
+        return match ($status['state']) {
+            'partial' => Payment::money($status['received']) . ($price === '' ? '' : ' z ' . $price),
+            'paid' => Payment::money($status['received']),
+            default => $price,
+        };
+    }
+
+    /** A one-button form posting to admin-post.php, with a confirmation. */
+    private static function actionForm(string $action, int $id, string $do, string $label, string $class, string $question): void
+    {
+        ?>
+        <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" class="tj-inline-form">
+            <input type="hidden" name="action" value="<?php echo esc_attr($action); ?>">
+            <input type="hidden" name="_wpnonce" value="<?php echo esc_attr(wp_create_nonce($action)); ?>">
+            <input type="hidden" name="id" value="<?php echo esc_attr((string) $id); ?>">
+            <input type="hidden" name="do" value="<?php echo esc_attr($do); ?>">
+            <button class="<?php echo esc_attr($class); ?>" onclick="return confirm(<?php echo esc_attr(wp_json_encode($question)); ?>)"><?php echo esc_html($label); ?></button>
+        </form>
+        <?php
+    }
+
+    private static function styles(): void
+    {
+        ?>
+        <style>
+            .tj-overview { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 12px; max-width: 60rem; margin: 1rem 0 1.25rem; }
+            .tj-stat { display: flex; flex-direction: column; gap: 4px; padding: 12px 16px; background: #fff; border: 1px solid #c3c4c7; border-radius: 4px; }
+            .tj-stat-label { color: #50575e; font-size: 13px; }
+            .tj-stat-value { font-size: 22px; line-height: 1.2; font-weight: 600; font-variant-numeric: tabular-nums; }
+            .tj-stat-note { color: #50575e; font-size: 12px; }
+            .tj-bar { display: block; height: 6px; background: #dcdcde; border-radius: 3px; overflow: hidden; }
+            .tj-bar > span { display: block; height: 100%; background: #00a32a; border-radius: 3px; }
+            .tj-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin: 0 0 .5rem; }
+            .tj-toolbar .subsubsub { float: none; margin: 0; }
+            .tj-toolbar .description { margin: 0; }
+            .tj-table-wrap { overflow-x: auto; }
+            #tj-children .tj-sort { font-weight: 600; color: inherit; text-decoration: none; white-space: nowrap; }
+            #tj-children td { vertical-align: top; }
+            #tj-children .tj-note { min-width: 12rem; max-width: 22rem; }
+            #tj-children .tj-phone { white-space: nowrap; text-decoration: none; }
+            .tj-badge { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+            .tj-badge-paid { background: #edfaef; color: #00450c; }
+            .tj-badge-partial { background: #fcf9e8; color: #614200; }
+            .tj-badge-unpaid { background: #fcf0f1; color: #8a2424; }
+            .tj-paid-note { display: block; margin-top: 2px; color: #50575e; font-size: 12px; white-space: nowrap; }
+            .tj-inline-form { margin: 0; }
+            .tj-inline-form .button-link { font-size: 12px; }
+        </style>
         <?php
     }
 }

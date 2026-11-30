@@ -14,7 +14,7 @@ namespace TaborovaJizda\Theme;
 final class ParentContacts
 {
     private const PAGE = 'tj-kontakty-rodicu';
-    private const CSV_ACTION = 'tj_parent_contacts_csv';
+    public const CSV_ACTION = 'tj_parent_contacts_csv';
 
     public function register(): void
     {
@@ -48,9 +48,15 @@ final class ParentContacts
         }
 
         Registrations::renderSeasonPicker(self::PAGE, $seasons, $selected, true);
-        ParentMail::render($seasons, $selected, $contacts);
+        $listed = ParentMail::render($seasons, $selected, $contacts);
         if ($contacts === []) {
             echo '<p>Na tento ročník zatím nikdo není přihlášený.</p>';
+            ParentMail::renderHistory();
+            echo '</div>';
+            return;
+        }
+        // With the e-mail form the addresses are in its step 3, following Komu.
+        if ($listed) {
             ParentMail::renderHistory();
             echo '</div>';
             return;
@@ -68,27 +74,74 @@ final class ParentContacts
             <a class="button" href="<?php echo esc_url($csvUrl); ?>">Stáhnout CSV</a>
             <span class="description">CSV (e-mail, jméno kontaktu, děti) se hodí pro import do rozesílací služby.</span>
         </p>
-        <table class="widefat striped" style="max-width:60rem">
-            <thead><tr><th>E-mail</th><th>Kontaktní osoba</th><th>Děti</th></tr></thead>
+        <p class="description">Kliknutím na e-mail nebo telefon ho zkopírujete.</p>
+        <table class="widefat striped tj-contacts" id="tj-parent-table" style="max-width:70rem">
+            <thead><tr><th>E-mail</th><th>Telefon</th><th>Kontaktní osoba</th><th>Děti</th></tr></thead>
             <tbody>
                 <?php foreach ($contacts as $contact) : ?>
-                    <tr><td><?php echo esc_html($contact['email']); ?></td><td><?php echo esc_html($contact['name']); ?></td><td><?php echo esc_html($contact['children']); ?></td></tr>
+                    <?php $phone = Registrations::phone($contact['phone'] ?? ''); ?>
+                    <tr>
+                        <td class="tj-copy" data-copy="<?php echo esc_attr($contact['email']); ?>" tabindex="0" title="Kliknutím zkopírujete e-mail"><?php echo esc_html($contact['email']); ?> <span class="tj-copied" role="status" aria-live="polite"></span></td>
+                        <?php if ($phone !== '') : ?>
+                            <td class="tj-copy" data-copy="<?php echo esc_attr($phone); ?>" tabindex="0" title="Kliknutím zkopírujete telefon" style="white-space:nowrap"><?php echo esc_html($phone); ?> <span class="tj-copied" role="status" aria-live="polite"></span></td>
+                        <?php else : ?>
+                            <td></td>
+                        <?php endif; ?>
+                        <td><?php echo esc_html($contact['name']); ?></td>
+                        <td><?php echo esc_html($contact['children']); ?></td>
+                    </tr>
                 <?php endforeach; ?>
             </tbody>
         </table>
+        <style>
+            .tj-contacts .tj-copy { cursor: copy; }
+            .tj-contacts .tj-copy:hover { background: #f0f6fc; }
+            .tj-contacts .tj-copy:focus-visible { outline: 2px solid #2271b1; outline-offset: -2px; }
+            .tj-copied { display: inline-block; padding: 0 6px; border-radius: 9px; background: #edfaef; color: #00450c; font-size: 12px; font-weight: 600; opacity: 0; transition: opacity .15s ease-out; }
+            .tj-copied.is-on { opacity: 1; }
+        </style>
         <script>
-            document.getElementById('tj-copy-emails').addEventListener('click', async (event) => {
-                const button = event.currentTarget;
-                const field = document.getElementById('tj-parent-emails');
-                try {
-                    await navigator.clipboard.writeText(field.value);
-                } catch {
-                    field.select();
-                    document.execCommand('copy');
-                }
-                button.textContent = 'Zkopírováno';
-                setTimeout(() => { button.textContent = 'Kopírovat adresy'; }, 2000);
-            });
+            (() => {
+                const copy = async (text) => {
+                    try {
+                        await navigator.clipboard.writeText(text);
+                    } catch {
+                        const field = document.createElement('textarea');
+                        field.value = text;
+                        document.body.append(field);
+                        field.select();
+                        document.execCommand('copy');
+                        field.remove();
+                    }
+                };
+                document.getElementById('tj-copy-emails').addEventListener('click', async (event) => {
+                    const button = event.currentTarget;
+                    await copy(document.getElementById('tj-parent-emails').value);
+                    button.textContent = 'Zkopírováno';
+                    setTimeout(() => { button.textContent = 'Kopírovat adresy'; }, 2000);
+                });
+                // An e-mail or phone cell: its value, with a short "Zkopírováno" next to it. Selecting text still works.
+                const rows = document.getElementById('tj-parent-table');
+                const copyCell = async (cell) => {
+                    await copy(cell.dataset.copy);
+                    const note = cell.querySelector('.tj-copied');
+                    note.textContent = 'Zkopírováno';
+                    note.classList.add('is-on');
+                    clearTimeout(note.timer);
+                    note.timer = setTimeout(() => { note.classList.remove('is-on'); }, 1500);
+                };
+                rows.addEventListener('click', (event) => {
+                    const cell = event.target.closest('[data-copy]');
+                    if (cell && !String(window.getSelection())) copyCell(cell);
+                });
+                rows.addEventListener('keydown', (event) => {
+                    const cell = event.target.closest('[data-copy]');
+                    if (cell && (event.key === 'Enter' || event.key === ' ')) {
+                        event.preventDefault();
+                        copyCell(cell);
+                    }
+                });
+            })();
         </script>
         <?php ParentMail::renderHistory(); ?>
         </div>
@@ -106,13 +159,15 @@ final class ParentContacts
             $registrations = new Registrations();
             $seasons = $registrations->seasons();
             $selected = $registrations->selectedSeason($seasons, true);
-            $contacts = $registrations->contacts($selected);
+            // Step 3 downloads the families of its Komu choice (zaplaceno=vse|ano|ne).
+            [$contacts] = PaidStatus::contactsFor($registrations->contacts($selected), $selected, $selected === null ? null : $seasons[$selected], PaidStatus::requested());
         } catch (\Throwable $error) {
             error_log('[taborovajizda] Parent contacts unavailable: ' . $error->getMessage());
             wp_die('Databáze přihlášek není v tomto prostředí dostupná.');
         }
 
         $year = $selected === null ? 'vsechny-rocniky' : (string) ($seasons[$selected]['year'] ?? $selected);
+        $year .= PaidStatus::requested() === PaidStatus::ALL ? '' : (PaidStatus::requested() === PaidStatus::PAID ? '-zaplaceno' : '-nezaplaceno');
         Registrations::sendCsv("kontakty-rodicu-$year.csv", ['email', 'jmeno', 'deti'], array_map(
             static fn (array $contact): array => [$contact['email'], $contact['name'], $contact['children']],
             $contacts
