@@ -1119,12 +1119,16 @@ final class Mailbox
 
     private static function renderMessage(ImapClient $client, array $folders, array $folder, int $uid): void
     {
-        // Off production the mailbox is only looked at: nothing gets marked as read.
-        $client->select($folder['name'], ! self::live());
-        $fetched = $client->message($uid, ! self::live());
+        // Opening a message marks it as read (explicitly: not every server does it on fetch), everywhere.
+        $client->select($folder['name']);
+        $fetched = $client->message($uid, true);
         if ($fetched === null) {
             echo '<div class="notice notice-warning inline"><p>Zpráva už ve složce není.</p></div>';
             return;
+        }
+        if (! in_array('\\seen', array_map('strtolower', $fetched['flags']), true)) {
+            $client->flag($uid, '\\Seen');
+            self::rememberUnread($client);
         }
         $message = MimeMessage::parse($fetched['raw']);
         // Newer and older neighbours for the ‹ › buttons (UIDs grow with arrival).
@@ -1178,7 +1182,16 @@ final class Mailbox
             echo '<ul class="tj-mail-files">';
             foreach ($attachments as $file) {
                 $url = wp_nonce_url(add_query_arg(['action' => self::FILE, 'slozka' => rawurlencode($folder['name']), 'zprava' => $uid, 'cast' => $file['index']], admin_url('admin-post.php')), self::FILE);
-                printf('<li><a class="button" href="%s"><span class="dashicons dashicons-paperclip"></span> %s</a> <span>%s</span></li>', esc_url($url), esc_html($file['name']), esc_html(size_format($file['size'])));
+                $opens = self::viewable($file['type']) !== null;
+                printf(
+                    '<li><a class="button" href="%s"%s title="%s"><span class="dashicons dashicons-%s"></span> %s</a> <span>%s</span></li>',
+                    esc_url($url),
+                    $opens ? ' target="_blank" rel="noopener"' : '',
+                    esc_attr($opens ? 'Otevřít v nové záložce' : 'Stáhnout'),
+                    $opens ? 'visibility' : 'download',
+                    esc_html($file['name']),
+                    esc_html(size_format($file['size']))
+                );
             }
             echo '</ul>';
         }
@@ -1622,7 +1635,28 @@ final class Mailbox
         exit;
     }
 
-    /** One attachment of a message, always as a download (never shown in the admin's origin). */
+    /**
+     * The type to show an attachment with in the browser, or null to download it. Only PDFs and raster
+     * pictures, judged by their first bytes too (a mislabelled HTML file never opens in the admin's origin).
+     */
+    private static function viewable(string $type, ?string $data = null): ?string
+    {
+        $type = strtolower($type);
+        $signatures = ['application/pdf' => '%PDF', 'image/png' => "\x89PNG", 'image/jpeg' => "\xFF\xD8\xFF", 'image/gif' => 'GIF8', 'image/webp' => 'RIFF'];
+        if ($type === 'image/jpg' || $type === 'image/pjpeg') {
+            $type = 'image/jpeg';
+        }
+        if ($type === 'application/octet-stream' && $data !== null && str_starts_with($data, '%PDF')) {
+            $type = 'application/pdf';
+        }
+        if (! isset($signatures[$type])) {
+            return null;
+        }
+
+        return $data === null || str_starts_with($data, $signatures[$type]) ? $type : null;
+    }
+
+    /** One attachment of a message: PDFs and photos open in the browser, everything else downloads. */
     public function download(): never
     {
         if (! current_user_can('manage_options')) {
@@ -1642,11 +1676,13 @@ final class Mailbox
             wp_die('Příloha už ve zprávě není.');
         }
         nocache_headers();
-        header('Content-Type: application/octet-stream');
+        // PDFs and photos open in the browser; anything else (scripts, HTML, SVG…) only downloads.
+        $viewable = self::viewable($file['type'], $file['data']);
+        header('Content-Type: ' . ($viewable ?? 'application/octet-stream'));
         header('X-Content-Type-Options: nosniff');
         header('Content-Length: ' . strlen($file['data']));
         $ascii = (string) preg_replace('/[^A-Za-z0-9._-]+/', '_', remove_accents($file['name']));
-        header('Content-Disposition: attachment; filename="' . $ascii . '"; filename*=UTF-8\'\'' . rawurlencode($file['name']));
+        header('Content-Disposition: ' . ($viewable !== null ? 'inline' : 'attachment') . '; filename="' . $ascii . '"; filename*=UTF-8\'\'' . rawurlencode($file['name']));
         echo $file['data']; // phpcs:ignore WordPress.Security.EscapeOutput -- file download
         exit;
     }
