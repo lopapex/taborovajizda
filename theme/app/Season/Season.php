@@ -198,6 +198,13 @@ final class Season implements JsonSerializable
         return is_int($amount) ? number_format($amount, 0, ',', "\u{00A0}") . "\u{00A0}Kč" : null;
     }
 
+    /** The price for each further sibling, e.g. "6 400 Kč"; null without a price. */
+    public function formattedSiblingPrice(): ?string
+    {
+        $amount = $this->data['price']['amount'] ?? null;
+        return is_int($amount) ? number_format(max(0, $amount - $this->siblingDiscount()), 0, ',', "\u{00A0}") . "\u{00A0}Kč" : null;
+    }
+
     public function location(): ?string
     {
         $value = $this->data['location'] ?? null;

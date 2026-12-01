@@ -55,6 +55,7 @@ assertSameValue(true, $season->acceptsRegistrations(new DateTimeImmutable('2027-
 assertSameValue(false, $season->acceptsRegistrations(new DateTimeImmutable('2027-08-15')), 'Ended season should reject registrations.');
 
 assertSameValue(500, $season->siblingDiscount(), 'A missing sibling discount must be 500 Kč.');
+assertSameValue('4' . "\u{00A0}" . '500' . "\u{00A0}" . 'Kč', $season->formattedSiblingPrice(), 'Sibling price formatting failed.');
 assertSameValue(700, Season::fromArray(array_replace_recursive($valid, ['price' => ['siblingDiscount' => 700]]))->siblingDiscount(), 'Sibling discount mapping failed.');
 
 $invalid = $valid;
