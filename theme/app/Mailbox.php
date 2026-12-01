@@ -17,13 +17,9 @@ use TaborovaJizda\Theme\Season\Season;
  * their phone, so the contact is in one place. Nothing from the mailbox is
  * stored on the web; every page reads the server again.
  *
- * Login: either in wp-config.php (wins when present)
- *   define('TJ_MAIL_USER', 'info@taborovajizda.cz');
- *   define('TJ_MAIL_PASSWORD', '…');
- *   define('TJ_MAIL_IMAP', 'ssl://imap.seznam.cz:993'); // optional
- * or typed in Pošta → Připojit schránku by an administrator, for sites whose files
- * nobody can edit: the app password is then stored encrypted (sodium secretbox,
- * key from the WordPress salts in wp-config.php), never in plain text or in Git.
+ * Login: typed in Pošta → Připojit schránku by an administrator (only the app password; the
+ * address is the camp's contact e-mail). Stored encrypted (Secret); wp-config.php login constants
+ * are not used. TJ_MAIL_IMAP may override the server (a test server).
  */
 final class Mailbox
 {
@@ -198,17 +194,9 @@ final class Mailbox
         return self::credentials() !== null;
     }
 
-    private static function fromConfig(): bool
-    {
-        return defined('TJ_MAIL_USER') && defined('TJ_MAIL_PASSWORD') && (string) TJ_MAIL_USER !== '' && (string) TJ_MAIL_PASSWORD !== '';
-    }
-
-    /** @return ?array{user: string, password: string, source: string} The login from wp-config.php, else the one saved in Pošta. */
+    /** @return ?array{user: string, password: string} The login saved in Pošta, null when there is none or it cannot be read. */
     private static function credentials(): ?array
     {
-        if (self::fromConfig()) {
-            return ['user' => (string) TJ_MAIL_USER, 'password' => (string) TJ_MAIL_PASSWORD, 'source' => 'config'];
-        }
         $saved = get_option(self::LOGIN);
         if (! is_array($saved) || ($saved['secret'] ?? '') === '') {
             return null;
@@ -216,7 +204,7 @@ final class Mailbox
         $password = Secret::decrypt((string) $saved['secret'], Secret::key(self::LOGIN));
 
         // The address always follows the contact e-mail in the settings.
-        return $password === null ? null : ['user' => Season::current()->contactEmail(), 'password' => $password, 'source' => 'admin'];
+        return $password === null ? null : ['user' => Season::current()->contactEmail(), 'password' => $password];
     }
 
     /** The last choice of this administrator; the site template unless it was switched off. */
@@ -560,7 +548,7 @@ final class Mailbox
             '<ul class="tj-folders-tools"><li><a href="%s"><span><span class="dashicons dashicons-admin-generic" aria-hidden="true"></span> E-mail po přihlášce</span></a></li></ul>',
             esc_url(admin_url('admin.php?page=' . self::TABS['potvrzeni'][1]))
         );
-        $saved = self::fromConfig() ? null : get_option(self::LOGIN);
+        $saved = get_option(self::LOGIN);
         if (is_array($saved)) {
             printf(
                 '<form method="post" class="tj-disconnect" action="%s"><input type="hidden" name="action" value="%s"><input type="hidden" name="do" value="disconnect">%s'
@@ -1820,7 +1808,7 @@ final class Mailbox
 
     private static function ownAddress(): string
     {
-        return strtolower(self::fromConfig() ? (string) TJ_MAIL_USER : Season::current()->contactEmail());
+        return strtolower(Season::current()->contactEmail());
     }
 
     /** @return list<string>|null Valid addresses, or null when one is invalid. */
@@ -1991,13 +1979,6 @@ final class Mailbox
                 </p>
                 <p class="tj-actions"><button class="button button-primary">Připojit</button> <span class="description">Web nejdřív zkusí přihlášení; uloží jen funkční heslo.</span></p>
             </form>
-            <details class="tj-more">
-                <summary>Jde to i přes soubor wp-config.php</summary>
-                <p>Kdo má přístup k souborům serveru, může místo formuláře vložit nad řádek <code>/* That's all, stop editing! */</code>:</p>
-                <pre>define('TJ_MAIL_USER', '<?php echo esc_html(Season::current()->contactEmail()); ?>');
-define('TJ_MAIL_PASSWORD', 'sem heslo pro aplikace');</pre>
-                <p class="description">Údaje ze souboru mají přednost před formulářem.</p>
-            </details>
         </div>
         <?php
     }

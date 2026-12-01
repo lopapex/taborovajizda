@@ -294,7 +294,6 @@ final class ChildrenList
         $csvUrl = wp_nonce_url(add_query_arg(['action' => self::CSV_ACTION, 'tabor' => $selected], admin_url('admin-post.php')), self::CSV_ACTION);
         $writeNonce = wp_create_nonce(Mailbox::WRITE_TO);
         self::styles();
-        $dbForm = DatabaseLogin::renderDisconnect('tj-db-disconnect');
         ?>
         <p class="tj-page-actions">
             <a class="button button-primary" href="<?php echo esc_url(admin_url('admin.php?page=' . Mailbox::PAGE . '&napsat=rodice&tabor=' . (int) $selected)); ?>"><span class="dashicons dashicons-groups" aria-hidden="true"></span> Napsat rodičům ročníku</a>
@@ -302,10 +301,9 @@ final class ChildrenList
             <?php if ($retention !== null) : ?>
                 <?php echo Registrations::tip($retention, 'Uchování údajů'); // phpcs:ignore WordPress.Security.EscapeOutput -- escaped in tip() ?>
             <?php endif; ?>
-            <?php if ($dbForm) : ?>
-                <button type="submit" form="tj-db-disconnect" class="button-link tj-db-disconnect" title="<?php echo esc_attr(DatabaseLogin::connectedBy()); ?>" onclick="return confirm('Odpojit databázi přihlášek? Uložené heslo se z webu smaže a seznam dětí se zobrazí až po novém připojení.')"><span class="dashicons dashicons-database" aria-hidden="true"></span> Odpojit databázi</button>
-            <?php endif; ?>
+            <?php DatabaseLogin::renderButton(); ?>
         </p>
+        <?php DatabaseLogin::renderDialog(); ?>
         <div class="tj-overview">
             <div class="tj-stat">
                 <span class="tj-stat-label">Přihlášené děti</span>
@@ -606,8 +604,7 @@ final class ChildrenList
             .tj-retention form { margin-left: .5rem; }
             .tj-page-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 1rem; }
             .tj-page-actions { align-items: center; }
-            .tj-db-disconnect { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; color: #646970; text-decoration: none; }
-            .tj-db-disconnect:hover { color: #b32d2e; }
+            .tj-page-actions .tj-db-open { margin-left: auto; }
             .tj-page-actions .button { display: inline-flex; align-items: center; gap: 6px; border-radius: 8px; min-height: 34px; line-height: 1; padding: 0 12px; }
             .tj-page-actions .dashicons, .tj-write .dashicons { display: inline-flex; align-items: center; justify-content: center; line-height: 1; vertical-align: middle; }
             .tj-page-actions .dashicons { font-size: 16px; width: 16px; height: 16px; }

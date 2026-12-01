@@ -42,7 +42,7 @@ Read `AI-README.md` first. Production, the registration database, the bank and i
    - `vs` from the payment's variable symbol (digits only; drop rows without one or put them aside for checking by hand);
    - `id_prihlasky` only when a registration of a camp that has not ended has `id` equal to the symbol; otherwise leave it NULL (PaidStatus still matches by `vs`);
    - it never changes `prihlasky`, `tabory` or the option `tj_paid`.
-   The database user of the web (`TJ_DB_*`) may need INSERT rights on `platby`; ask the user, do not change grants yourself.
+   The database user of the web (connected in Přihlášky → Seznam dětí → Databáze) may need INSERT rights on `platby`; ask the user, do not change grants yourself.
 4. Test locally first with the fictional test database (`platby` with the same columns, made-up rows; never real statements in local files), then on stage, and on production only after the user's explicit go-ahead. Check in Seznam dětí that a full payment shows Zaplaceno, a smaller one Částečně with the right amount, and that a payment for another year does not count.
 5. Update `FORMS-AND-EMAILS.md` (Zaplaceno) and this skill with what was built, then follow the usual release flow (`$tj-save-changes`, `$tj-create-release`).
 
