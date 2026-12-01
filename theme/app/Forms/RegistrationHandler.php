@@ -93,18 +93,17 @@ final class RegistrationHandler
             ];
         }
         $valueSets = array_map(static fn (array $registration): array => RegistrationEmail::values($season, $camp, $registration), $registrations);
-        $reservation = RegistrationEmail::reservation();
         $mail = RegistrationEmail::compose(RegistrationEmail::template(), RegistrationEmail::mergeValues($valueSets), $full, [
-            Payment::PLACEHOLDER => $reservation ? '' : Payment::forRegistration($camp, $paymentChildren, $full),
+            Payment::PLACEHOLDER => Payment::forRegistration($camp, $paymentChildren, $full),
             RegistrationEmail::SUMMARY => RegistrationEmail::summary($valueSets),
-        ], $reservation);
+        ]);
         $contactEmail = $season->contactEmail();
         $sent = wp_mail($email, $mail['subject'], $mail['html'], [
             "From: Táborová jízda <$contactEmail>",
             'Content-Type: text/html; charset=UTF-8',
             "Cc: Táborová jízda <$contactEmail>",
         ]);
-        if ($sent && ! $full && ! $reservation && Payment::confirmationHasPayment($camp) && RegistrationEmail::hasPaymentPlace()) {
+        if ($sent && ! $full && Payment::confirmationHasPayment($camp) && RegistrationEmail::hasPaymentPlace()) {
             foreach ($ids as $id) {
                 Payment::rememberSent($id);
             }
