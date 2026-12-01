@@ -15,7 +15,7 @@ Read `AI-README.md` first. Production, the registration database and the mailbox
   - the form stays „Přihláška na tábor“ with „Přihlásit dítě“;
   - above the form is the note „Letos formou závazné rezervace“ (spolkový rejstřík, documents and payment later, „Zatím prosím nic neplaťte“);
   - the success banner adds „Místo máte závazně rezervované, pokyny k platbě pošleme později.“;
-  - the e-mail uses the text in „Text e-mailu, když platba přijde později“ (`reservation_subject`, `reservation_body`, no `{platba}`);
+  - the e-mail is the ordinary one; `{platba}` gets the text „Když je platba vypnutá“ (Platba section; on stage the paragraph „Letos formou závazné rezervace“ with the spolkový rejstřík and „Zatím prosím nic neplaťte“). Once the payment is on, `{platba}` is the payment with the QR code;
   - no payment is sent or remembered as sent. **Parents who registered during the reservation have never received payment instructions.**
 - Each environment has its own payment settings. In split mode only the branch whose `season.json` has the flag shows it (see `$tj-deploy`).
 
@@ -45,7 +45,7 @@ Read `AI-README.md` first. Production, the registration database and the mailbox
    Show the draft and the recipient count to the user. Send only on their explicit yes. Do not send it from stage to real parents unless they ask. `ParentMail` remembers who got the payment, so a later repeat does not double it.
 5. **Clean up the season in code** (a release, ask first):
    - remove `"bindingReservation": true` from season.json on the branch that has it, so the reservation cannot come back if the payment is switched off later;
-   - keep the reservation e-mail text in the admin (harmless, reused next time);
+   - put back a plain „Když je platba vypnutá“ text if the reservation paragraph should not return when the payment is off;
    - update `FORMS-AND-EMAILS.md` only if the behaviour changed;
    - deploy by `$tj-deploy`. In split mode, season.json goes only to its branch.
 6. **Optional, ask the user:** a short news post that the payment instructions went out. The announcement „Do roku 2027 s novinkami“ stays as it is.
@@ -55,6 +55,6 @@ Read `AI-README.md` first. Production, the registration database and the mailbox
 Add `"bindingReservation": true` to that season's `registration` and keep „Posílat platbu“ off. Review the reservation texts:
 - the note in `theme/page-e-prihlaska.php`;
 - the banner in `theme/template-parts/notifications.php`;
-- the default `reservation_body` in `theme/app/Forms/RegistrationEmail.php`, plus the saved text in the admin of each environment.
+- the „Když je platba vypnutá“ text in Pošta → Po přihlášce → Platba of each environment.
 
 They mention the spolkový rejstřík, so rewrite the reason for the new season.
