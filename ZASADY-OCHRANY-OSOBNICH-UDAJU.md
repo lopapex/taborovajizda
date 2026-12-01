@@ -24,7 +24,7 @@ Na táboře dál pracujeme s papírovými dokumenty, které rodiče odevzdají: 
 
 **Platby.** Platbu přiřadíme podle variabilního symbolu, kterým je číslo přihlášky. Z bankovního výpisu vidíme jméno a účet plátce, částku, datum a zprávu pro příjemce. Účetní doklady uchováváme podle zákona o účetnictví.
 
-**E-maily.** Po přihlášce pošleme potvrzení. Před táborem a po něm posíláme rodičům přihlášených dětí informace k táboru (pokyny, platba, fotky); každý dostane vlastní e-mail, ostatní adresy nevidí. Zdravotní údaje ani rodná čísla v e-mailech neposíláme.
+**E-maily.** Po přihlášce pošleme potvrzení. Před táborem a po něm posíláme rodičům přihlášených dětí informace k táboru (pokyny, platba, fotky); každý dostane vlastní e-mail, ostatní adresy nevidí. Zdravotní údaje ani rodná čísla v e-mailech neposíláme. Když nám napíšete, e-mail čteme a odpovídáme ve schránce tábora; pro rychlé spojení k němu v administraci webu vidíme kontakt z přihlášky letošního ročníku. Obsah e-mailů web neukládá.
 
 **Fotografie.** Fotky z tábora zveřejňujeme na webu a sociálních sítích jen se souhlasem zákonného zástupce, který je na prohlášení odevzdávaném při odjezdu. Souhlas jde kdykoli odvolat; fotku pak odstraníme.
 

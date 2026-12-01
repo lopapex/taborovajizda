@@ -325,6 +325,11 @@ final class ChildrenList
             <?php else : ?>
                 <p class="description">Platby se sledují jen u ročníku, který ještě neskončil.</p>
             <?php endif; ?>
+            <span class="tj-find">
+                <label class="screen-reader-text" for="tj-find">Hledat dítě nebo rodiče</label>
+                <input type="search" id="tj-find" placeholder="Hledat jméno nebo e-mail" autocomplete="off">
+                <span class="tj-find-count" aria-live="polite"></span>
+            </span>
             <a class="button" href="<?php echo esc_url($csvUrl); ?>" data-csv-warning>Stáhnout CSV se všemi údaji</a>
         </div>
         <div class="tj-csv-warning">
@@ -366,7 +371,7 @@ final class ChildrenList
                     <?php endif; ?>
                     <?php foreach ($shown as $index => $child) : ?>
                         <?php $name = $child['firstName'] . ' ' . $child['lastName']; ?>
-                        <tr>
+                        <tr data-search="<?php echo esc_attr(implode(' ', [$name, $child['contactName'], $child['email']])); ?>">
                             <td data-sort="<?php echo esc_attr((string) $index); ?>"><?php echo esc_html((string) ($index + 1)); ?></td>
                             <td data-sort="<?php echo esc_attr($child['lastName'] . ' ' . $child['firstName']); ?>"><strong><?php echo esc_html($child['lastName']); ?></strong> <?php echo esc_html($child['firstName']); ?></td>
                             <?php // Sort by the birth date, so children of the same age keep their real order. ?>
@@ -380,6 +385,9 @@ final class ChildrenList
                                 <?php echo esc_html($child['contactName']); ?>
                                 <?php if ($child['contactPhone'] !== '') : ?>
                                     <br><a class="tj-phone" href="<?php echo esc_url('tel:' . preg_replace('/[^\d+]/', '', $child['contactPhone'])); ?>"><?php echo esc_html($child['contactPhone']); ?></a>
+                                <?php endif; ?>
+                                <?php if (is_email($child['email'])) : ?>
+                                    <br><a class="tj-email" href="<?php echo esc_url('mailto:' . $child['email']); ?>"><?php echo esc_html($child['email']); ?></a>
                                 <?php endif; ?>
                             </td>
                             <?php if ($tracked) : ?>
@@ -425,6 +433,21 @@ final class ChildrenList
                 const body = table.tBodies[0];
                 const headers = Array.from(table.tHead.rows[0].cells);
                 const collator = new Intl.Collator('cs', { numeric: true, sensitivity: 'base' });
+                // Filter by child, parent or e-mail, without diacritics: "novak" finds Novák.
+                const plain = (text) => text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+                const find = document.getElementById('tj-find');
+                const found = document.querySelector('.tj-find-count');
+                find?.addEventListener('input', () => {
+                    const words = plain(find.value).split(/\s+/).filter(Boolean);
+                    let shown = 0;
+                    const rows = Array.from(body.rows).filter((row) => row.dataset.search !== undefined);
+                    rows.forEach((row) => {
+                        const text = plain(row.dataset.search);
+                        row.hidden = !words.every((word) => text.includes(word));
+                        shown += row.hidden ? 0 : 1;
+                    });
+                    found.textContent = words.length ? `${shown} z ${rows.length}` : '';
+                });
                 const value = (row, column) => {
                     const cell = row.cells[column];
                     return cell.dataset.sort ?? cell.textContent.trim();
@@ -556,6 +579,10 @@ final class ChildrenList
             #tj-children td { vertical-align: top; }
             #tj-children .tj-note { min-width: 12rem; max-width: 22rem; }
             #tj-children .tj-phone { white-space: nowrap; text-decoration: none; }
+            #tj-children .tj-email { word-break: break-all; text-decoration: none; font-size: 12px; }
+            .tj-find { display: inline-flex; align-items: center; gap: 8px; margin-left: auto; }
+            .tj-find input { width: 16rem; max-width: 100%; }
+            .tj-find-count { color: #50575e; font-size: 12px; white-space: nowrap; }
             .tj-retention { border-left: 4px solid #8c8f94; background: #fff; padding: 8px 12px; margin: .75rem 0; max-width: 60rem; }
             .tj-retention.is-due { border-left-color: #d63638; }
             .tj-retention form { margin-left: .5rem; }

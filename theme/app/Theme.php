@@ -52,9 +52,10 @@ final class Theme
         (new PaymentQr())->register();
         if (is_admin()) {
             (new ChildrenList())->register();
+            (new Mailbox())->register();
             (new ParentContacts())->register();
             (new RegistrationEmail())->register();
-        (new Payment())->register();
+            (new Payment())->register();
         }
     }
 

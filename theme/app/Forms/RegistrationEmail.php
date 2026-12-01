@@ -75,7 +75,8 @@ final class RegistrationEmail
 
     public function addPage(): void
     {
-        add_submenu_page(Registrations::MENU, 'E-mail po přihlášce', 'E-mail po přihlášce', 'manage_options', self::PAGE, [$this, 'render']);
+        // A tab of Pošta (Mailbox::TABS); its menu entry is hidden.
+        add_submenu_page(Registrations::MENU, 'Pošta – po přihlášce', 'Po přihlášce', 'manage_options', self::PAGE, [$this, 'render']);
     }
 
     /** @return array{subject: string, body: string, full: string} */
@@ -321,9 +322,9 @@ HTML,
         $frame = 'width:100%;border:1px solid #c3c4c7;border-radius:4px;background:#fff';
         ?>
         <div class="wrap tj-mail-tool">
-            <h1>E-mail po přihlášce</h1>
+            <?php \TaborovaJizda\Theme\Mailbox::renderTabs('potvrzeni'); ?>
             <p class="tj-lead">
-                Co rodič dostane hned po odeslání přihlášky; kopie jde na <?php echo esc_html(Season::current()->contactEmail()); ?>.
+                Automatický e-mail po přihlášce: co rodič dostane hned po odeslání přihlášky; kopie jde na <?php echo esc_html(Season::current()->contactEmail()); ?>.
                 <?php if (is_array($saved) && isset($saved['updated'])) : ?>
                     Naposledy upravil(a) <?php echo esc_html($saved['user'] . ', ' . wp_date('j. n. Y H:i', (int) $saved['updated'])); ?>.
                 <?php else : ?>
@@ -392,7 +393,7 @@ HTML,
                     <?php Payment::fields($template['payment'], $camp, 'tj-confirmation-payment'); ?>
                     <p><strong>Když je platba vypnutá</strong> <span class="description">(vloží se místo <code><?php echo esc_html(Payment::PLACEHOLDER); ?></code>, když ho v textu necháte; odškrtnutí platby ho z textu odebere)</span></p>
                     <?php wp_editor($template['payment']['off'], 'tj_confirmation_payment_off', Payment::editorSettings('payment_off', 4)); ?>
-                    <p class="description">Rodičům přihlášeným dřív pošlete platbu v <a href="<?php echo esc_url(admin_url('admin.php?page=tj-kontakty-rodicu')); ?>">Napsat rodičům</a>; má vlastní nastavení platby se stejnými výchozími hodnotami.</p>
+                    <p class="description">Rodičům přihlášeným dřív pošlete platbu v <a href="<?php echo esc_url(admin_url('admin.php?page=tj-kontakty-rodicu')); ?>">Pošta → Všem rodičům</a>; má vlastní nastavení platby se stejnými výchozími hodnotami.</p>
                 </details>
                 <script>
                     // Links to #platba (the state above, old links to Přihlášky → Platba) open the accordion.
