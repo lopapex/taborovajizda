@@ -108,6 +108,8 @@ Při redesignu nejprve načti repozitářový `$design-taste-frontend`, proveď 
 
 Stage a produkce jsou buď zrcadlené (PR `stage` → `main`), nebo rozdělené (stage má už další ročník, produkce dostává jen vybrané opravy přes větev z `main` a cherry-pick). Postup je ve skillu `$tj-deploy` (`.agents/skills/tj-deploy/SKILL.md`); dokud se `theme/config/season.json` na větvích liší, PR `stage` → `main` nedělej.
 
+Závazná rezervace místo přihlášky (`registration.bindingReservation` v `season.json`, platí jen při vypnuté platbě) a přechod na běžné přihlášky s platbou: skill `$tj-reservation-to-registration` (`.agents/skills/tj-reservation-to-registration/SKILL.md`).
+
 ## Uložení změn
 
 1. Ukaž `git status --short` a relevantní diff.
