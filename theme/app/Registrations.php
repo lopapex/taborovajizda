@@ -230,13 +230,17 @@ final class Registrations
         return $birth === null || $birth > $day ? null : $birth->diff($day)->y;
     }
 
-    public static function renderSeasonPicker(string $page, array $seasons, ?int $selected, bool $allowAll): void
+    /** @param array<string, string> $args Further query arguments to keep. */
+    public static function renderSeasonPicker(string $page, array $seasons, ?int $selected, bool $allowAll, array $args = []): void
     {
         ?>
-        <form method="get" style="margin:1rem 0">
+        <form method="get" class="tj-season-picker" style="margin:1rem 0">
             <input type="hidden" name="page" value="<?php echo esc_attr($page); ?>">
+            <?php foreach ($args as $name => $value) : ?>
+                <input type="hidden" name="<?php echo esc_attr($name); ?>" value="<?php echo esc_attr($value); ?>">
+            <?php endforeach; ?>
             <label for="tj-season">Ročník</label>
-            <select name="tabor" id="tj-season">
+            <select name="tabor" id="tj-season" onchange="this.form.requestSubmit ? this.form.requestSubmit() : this.form.submit()">
                 <?php foreach ($seasons as $id => $season) : ?>
                     <option value="<?php echo esc_attr((string) $id); ?>" <?php selected($selected, $id); ?>><?php echo esc_html($season['label']); ?></option>
                 <?php endforeach; ?>
@@ -247,6 +251,35 @@ final class Registrations
             <button class="button">Zobrazit</button>
         </form>
         <?php
+    }
+
+    /**
+     * An explanation behind an ⓘ (hover or keyboard focus shows it), so help text does not take room on the page.
+     * Optional $label is shown next to the icon.
+     */
+    public static function tip(string $text, string $label = ''): string
+    {
+        static $styled = false;
+        $style = '';
+        if (! $styled) {
+            $styled = true;
+            $style = '<style>'
+                . '.tj-tip{position:relative;display:inline-flex;align-items:center;gap:4px;color:#646970;cursor:help;vertical-align:middle;font-weight:400}'
+                . '.tj-tip:focus{outline:none}.tj-tip:focus-visible{outline:2px solid #2271b1;outline-offset:2px;border-radius:4px}'
+                . '.tj-tip .dashicons{font-size:16px;width:16px;height:16px;line-height:1}'
+                . '.tj-tip::after{content:attr(data-tip);position:absolute;left:50%;top:calc(100% + 8px);z-index:100000;width:max-content;max-width:min(22rem,80vw);'
+                . 'padding:8px 10px;border-radius:8px;background:#1d2327;color:#fff;font-size:12px;line-height:1.45;white-space:normal;text-align:left;'
+                . 'box-shadow:0 8px 24px rgba(16,24,40,.2);opacity:0;pointer-events:none;transform:translate(-50%,-4px);transition:opacity .12s ease-out,transform .12s ease-out}'
+                . '.tj-tip:hover::after,.tj-tip:focus-visible::after{opacity:1;transform:translate(-50%,0)}'
+                . '@media (prefers-reduced-motion:reduce){.tj-tip::after{transition:none}}'
+                . '</style>';
+        }
+
+        return $style . sprintf(
+            '<span class="tj-tip" tabindex="0" role="note" data-tip="%1$s" aria-label="%1$s"><span class="dashicons dashicons-info-outline" aria-hidden="true"></span>%2$s</span>',
+            esc_attr($text),
+            $label === '' ? '' : '<span>' . esc_html($label) . '</span>'
+        );
     }
 
     public static function unavailableNotice(): void

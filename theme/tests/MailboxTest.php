@@ -34,6 +34,16 @@ if (ImapClient::decodeFolder('Odeslan&AOk-') !== 'Odeslané' || ImapClient::deco
     $fail('Folder names are decoded from modified UTF-7');
 }
 
+// New and renamed folders are stored in modified UTF-7 and read back the same.
+if (ImapClient::encodeFolder('Staré ročníky') !== 'Star&AOk- ro&AQ0-n&AO0-ky' || ImapClient::encodeFolder('A&B') !== 'A&-B' || ImapClient::encodeFolder('Výlety 2027') !== 'V&AP0-lety 2027') {
+    $fail('Folder names are encoded to modified UTF-7: ' . ImapClient::encodeFolder('Staré ročníky'));
+}
+foreach (['Přihlášky 2027', 'Účtenky & faktury', 'Žluťoučký kůň', '日本'] as $name) {
+    if (ImapClient::decodeFolder(ImapClient::encodeFolder($name)) !== $name) {
+        $fail('Folder name survives encoding: ' . $name);
+    }
+}
+
 // Headers of the list.
 $summary = MimeMessage::parseHeaders($header);
 if ($summary->addresses('from') !== [['name' => 'Jana Nová', 'email' => 'jana@example.com']] || $summary->subject() !== 'Dotaz') {
@@ -141,6 +151,15 @@ if (array_column(Mailbox::replyTo($replyTo, $own), 'email') !== ['jana.doma@exam
 $ours = MimeMessage::parse("From: Táborová jízda <$own>\r\nTo: petr@example.com, eva@example.com\r\n\r\nx");
 if (array_column(Mailbox::replyTo($ours, $own), 'email') !== ['petr@example.com', 'eva@example.com']) {
     $fail('A reply to our own sent e-mail goes to its recipients');
+}
+$group = MimeMessage::parse("From: Jana <jana@example.com>\r\nTo: $own, Petr <petr@example.com>\r\nCc: eva@example.com, jana@example.com\r\nSubject: RE: Doprava\r\n\r\nx");
+$all = Mailbox::answer($group, 'all', $own);
+if ($all['to'] !== ['jana@example.com'] || $all['cc'] !== ['petr@example.com', 'eva@example.com'] || $all['subject'] !== 'RE: Doprava') {
+    $fail('Reply to all copies everyone but us and the sender, and keeps Re: ' . var_export($all, true));
+}
+$forward = Mailbox::answer($group, 'forward', $own);
+if ($forward['to'] !== [] || $forward['subject'] !== 'Fwd: RE: Doprava' || Mailbox::answer($group, 'reply', $own)['cc'] !== []) {
+    $fail('Forward starts empty with Fwd:, a plain reply copies nobody');
 }
 $parents = ['petr@example.com' => ['name' => 'Petr Novák', 'phone' => '777 111 222', 'children' => 'Anna Nováková']];
 $found = Mailbox::parentFor([['name' => '', 'email' => $own], ['name' => 'Petr', 'email' => 'Petr@Example.com']], $parents, $own);

@@ -51,6 +51,7 @@ final class Theme
         (new GoogleGalleries())->register();
         (new PaymentQr())->register();
         if (is_admin()) {
+            (new AdminMenu())->register();
             (new ChildrenList())->register();
             (new Mailbox())->register();
             (new ParentContacts())->register();

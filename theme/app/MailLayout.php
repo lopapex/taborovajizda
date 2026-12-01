@@ -139,7 +139,11 @@ final class MailLayout
         <style>
             .tj-mail-tool { max-width: 64rem; }
             .tj-mail-tool .tj-lead { font-size: 14px; max-width: 46rem; }
-            .tj-mail-tool .tj-card { background: #fff; border: 1px solid #c3c4c7; border-radius: 6px; padding: 4px 20px 12px; margin: 1rem 0 1.5rem; }
+            .tj-mail-tool .tj-card { background: #fff; border: 1px solid #e3e5e8; border-radius: 12px; box-shadow: 0 1px 2px rgba(16, 24, 40, .04); padding: 6px 22px 14px; margin: 1rem 0 1.5rem; }
+            .tj-mail-tool input[type=text], .tj-mail-tool input[type=email], .tj-mail-tool input[type=number], .tj-mail-tool select, .tj-mail-tool textarea { border-color: #c8ccd1; border-radius: 8px; }
+            .tj-mail-tool input[type=text], .tj-mail-tool input[type=email], .tj-mail-tool input[type=number], .tj-mail-tool select { min-height: 36px; }
+            .tj-mail-tool .button { border-radius: 8px; }
+            .tj-mail-tool .tj-state, .tj-mail-tool .tj-unknown { border-radius: 0 8px 8px 0; }
             .tj-mail-tool .tj-card > h2:first-child { margin-top: 16px; }
             .tj-mail-tool label { display: block; font-weight: 600; margin-bottom: 4px; }
             .tj-mail-tool .tj-switch label, .tj-mail-tool .tj-check label { display: inline; font-weight: 400; }

@@ -309,7 +309,7 @@ HTML,
             'reset' => ['success', 'Obnoven výchozí text e-mailu.'],
             'tested' => ['success', "Zkušební e-mail s ukázkovou přihláškou odešel na $to. Text zatím není uložený."],
             'test-failed' => ['error', 'Zkušební e-mail se nepodařilo odeslat; zkontrolujte adresu. Text zatím není uložený.'],
-            'preview' => ['warning', 'Náhled níže ukazuje neuložený návrh.'],
+            'preview' => ['warning', 'Náhled ukazuje neuložený návrh.'],
             'empty' => ['error', 'Předmět ani text e-mailu nesmí být prázdný. Nic se neuložilo.'],
             'payment-invalid' => ['error', 'Neuloženo: ' . ($paymentProblem ?? '') . ' Platbu bez toho nejde zapnout.'],
         ];
@@ -319,17 +319,24 @@ HTML,
         $payment = Payment::settings();
         $paymentOn = Payment::confirmationHasPayment($camp);
         $paymentUrl = '#platba';
-        $frame = 'width:100%;border:1px solid #c3c4c7;border-radius:4px;background:#fff';
+        // The preview opens by itself after "Náhled" (the draft is saved on the server, so it is exactly what is written).
+        $previews = [
+            'one' => ['Jedno dítě', $preview],
+            'siblings' => ['Dva sourozenci', $previewSiblings],
+            'full' => ['Obsazený tábor', $previewFull],
+        ];
+        \TaborovaJizda\Theme\Mailbox::shellStyles();
         ?>
-        <div class="wrap tj-mail-tool">
+        <div class="wrap tj-mailbox tj-mail-tool tj-confirmation">
             <?php \TaborovaJizda\Theme\Mailbox::renderTabs('potvrzeni'); ?>
             <p class="tj-lead">
-                Automatický e-mail po přihlášce: co rodič dostane hned po odeslání přihlášky; kopie jde na <?php echo esc_html(Season::current()->contactEmail()); ?>.
-                <?php if (is_array($saved) && isset($saved['updated'])) : ?>
-                    Naposledy upravil(a) <?php echo esc_html($saved['user'] . ', ' . wp_date('j. n. Y H:i', (int) $saved['updated'])); ?>.
-                <?php else : ?>
-                    Zatím se posílá výchozí text.
-                <?php endif; ?>
+                Co rodič dostane hned po odeslání přihlášky.
+                <?php
+                echo Registrations::tip( // phpcs:ignore WordPress.Security.EscapeOutput -- escaped in tip()
+                    'Kopie jde na ' . Season::current()->contactEmail() . '. '
+                    . (is_array($saved) && isset($saved['updated']) ? 'Naposledy upravil(a) ' . $saved['user'] . ', ' . wp_date('j. n. Y H:i', (int) $saved['updated']) . '.' : 'Zatím se posílá výchozí text.')
+                );
+                ?>
             </p>
             <?php if (isset($notices[$done])) : ?>
                 <div class="notice notice-<?php echo esc_attr($notices[$done][0]); ?> inline"><p><?php echo esc_html($notices[$done][1]); ?></p></div>
@@ -351,11 +358,9 @@ HTML,
             <form method="post" id="tj-email-form" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" class="tj-card">
                 <input type="hidden" name="action" value="<?php echo esc_attr(self::ACTION); ?>">
                 <?php wp_nonce_field(self::ACTION); ?>
-                <h2 class="tj-step-title"><span>1</span>Upravte text</h2>
                 <p>
-                    <label for="tj-email-subject">Předmět</label>
+                    <label for="tj-email-subject">Předmět <?php echo Registrations::tip('Když je tábor obsazený, přidá se na konec „' . trim(self::FULL_SUFFIX) . '“.'); // phpcs:ignore WordPress.Security.EscapeOutput ?></label>
                     <input type="text" id="tj-email-subject" name="subject" class="large-text" value="<?php echo esc_attr($template['subject']); ?>" required>
-                    <span class="description">Když je tábor obsazený, přidá se na konec „<?php echo esc_html(trim(self::FULL_SUFFIX)); ?>“.</span>
                 </p>
                 <label for="tj_email_body">Text e-mailu</label>
                 <?php wp_editor($template['body'], 'tj_email_body', Payment::editorSettings('body', 22)); ?>
@@ -382,7 +387,7 @@ HTML,
                         <div class="tj-state is-warn"><strong>Platba se zatím neposílá:</strong> <?php echo esc_html($paymentProblem); ?> Do té doby rodiče dostanou text „Když je platba vypnutá“.</div>
                     <?php endif; ?>
                     <ol class="tj-steps">
-                        <li>Vyplňte účet a cenu a dejte <em>Náhled bez uložení</em>.</li>
+                        <li>Vyplňte účet a cenu a dejte <em>Náhled</em> (text se neuloží).</li>
                         <li>QR kód z náhledu načtěte bankovní aplikací a zkontrolujte účet a částku. <strong>Nic neplaťte.</strong></li>
                         <li>Zaškrtněte <em>Posílat platbu</em> a uložte. Od té chvíle ji dostane každá nová přihláška.</li>
                     </ol>
@@ -393,7 +398,7 @@ HTML,
                     <?php Payment::fields($template['payment'], $camp, 'tj-confirmation-payment'); ?>
                     <p><strong>Když je platba vypnutá</strong> <span class="description">(vloží se místo <code><?php echo esc_html(Payment::PLACEHOLDER); ?></code>, když ho v textu necháte; odškrtnutí platby ho z textu odebere)</span></p>
                     <?php wp_editor($template['payment']['off'], 'tj_confirmation_payment_off', Payment::editorSettings('payment_off', 4)); ?>
-                    <p class="description">Rodičům přihlášeným dřív pošlete platbu v <a href="<?php echo esc_url(admin_url('admin.php?page=tj-kontakty-rodicu')); ?>">Pošta → Všem rodičům</a>; má vlastní nastavení platby se stejnými výchozími hodnotami.</p>
+                    <p class="description">Rodičům přihlášeným dřív pošlete platbu v <a href="<?php echo esc_url(admin_url('admin.php?page=' . \TaborovaJizda\Theme\Mailbox::PAGE . '&napsat=rodice')); ?>">Pošta → Napsat e-mail → Všem rodičům</a>; má vlastní nastavení platby se stejnými výchozími hodnotami.</p>
                 </details>
                 <script>
                     // Links to #platba (the state above, old links to Přihlášky → Platba) open the accordion.
@@ -437,34 +442,63 @@ HTML,
                         });
                     })();
                 </script>
-                <p class="tj-actions">
+                <div class="tj-pm-send">
                     <button class="button button-primary" name="step" value="save">Uložit</button>
-                    <button class="button" name="step" value="preview">Náhled bez uložení</button>
-                    <button class="button-link button-link-delete tj-push" name="step" value="reset" formnovalidate onclick="return confirm('Vrátit výchozí text e-mailu i texty platby? Upravené texty se smažou, účet a ceny zůstanou.')">Obnovit výchozí text</button>
-                </p>
+                    <?php // Náhled keeps the text as an unsaved draft and the page opens the preview of exactly that. ?>
+                    <button class="button" name="step" value="preview"><span class="dashicons dashicons-visibility" aria-hidden="true"></span> Náhled</button>
+                    <details class="tj-pm-test">
+                        <summary class="button-link">Poslat zkoušku</summary>
+                        <div class="tj-test">
+                            <label class="screen-reader-text" for="tj-email-test-to">Zkušební e-mail na</label>
+                            <input type="email" id="tj-email-test-to" name="test_to" value="<?php echo esc_attr($to); ?>">
+                            <button class="button" name="step" value="test">Poslat</button>
+                            <?php echo Registrations::tip('S ukázkovou přihláškou a s tím, co je právě napsané. Text se tím neuloží.'); // phpcs:ignore WordPress.Security.EscapeOutput ?>
+                        </div>
+                    </details>
+                    <button class="button-link button-link-delete tj-push" name="step" value="reset" formnovalidate data-confirm="Vrátit výchozí text e-mailu i texty platby? Upravené texty se smažou, účet a ceny zůstanou.">Obnovit výchozí text</button>
+                </div>
+                <?php if (is_array($draft)) : ?>
+                    <p class="description tj-draft-note"><span class="dashicons dashicons-edit" aria-hidden="true"></span> Text je neuložený návrh: uložte ho, nebo zavřete stránku bez uložení.</p>
+                <?php endif; ?>
             </form>
 
-            <h2 class="tj-step-title"><span>2</span>Zkontrolujte a vyzkoušejte<?php echo is_array($draft) ? ' neuložený návrh' : ''; ?></h2>
-            <div class="tj-test">
-                <label for="tj-email-test-to">Zkušební e-mail na</label>
-                <input type="email" id="tj-email-test-to" name="test_to" form="tj-email-form" value="<?php echo esc_attr($to); ?>">
-                <button class="button" name="step" value="test" form="tj-email-form">Poslat zkušební e-mail</button>
-            </div>
-            <p class="description">S ukázkovou přihláškou. Předmět: <strong><?php echo esc_html($preview['subject']); ?></strong></p>
-            <iframe title="Náhled e-mailu" srcdoc="<?php echo esc_attr($preview['html']); ?>" style="<?php echo esc_attr($frame); ?>;height:52rem" sandbox="allow-same-origin"></iframe>
-            <details class="tj-more">
-                <summary>Náhled pro dva sourozence v jedné přihlášce</summary>
-                <p class="description">Předmět: <strong><?php echo esc_html($previewSiblings['subject']); ?></strong></p>
-                <iframe title="Náhled e-mailu pro sourozence" srcdoc="<?php echo esc_attr($previewSiblings['html']); ?>" style="<?php echo esc_attr($frame); ?>;height:52rem" sandbox="allow-same-origin"></iframe>
-            </details>
-            <details class="tj-more">
-                <summary>Náhled, když je tábor obsazený</summary>
-                <p class="description">Předmět: <strong><?php echo esc_html($previewFull['subject']); ?></strong></p>
-                <iframe title="Náhled e-mailu pro obsazený tábor" srcdoc="<?php echo esc_attr($previewFull['html']); ?>" style="<?php echo esc_attr($frame); ?>;height:40rem" sandbox="allow-same-origin"></iframe>
-            </details>
+            <dialog class="tj-preview-dialog" data-confirmation-preview<?php echo is_array($draft) ? ' data-open' : ''; ?> aria-label="Náhled e-mailu po přihlášce">
+                <div class="tj-preview-dialog-head">
+                    <nav class="tj-segmented" aria-label="Ukázková přihláška">
+                        <?php foreach ($previews as $key => [$label]) : ?>
+                            <a href="#" data-preview-tab="<?php echo esc_attr($key); ?>"<?php echo $key === 'one' ? ' aria-current="true"' : ''; ?>><?php echo esc_html($label); ?></a>
+                        <?php endforeach; ?>
+                    </nav>
+                    <button type="button" class="tj-preview-close" data-preview-close aria-label="Zavřít náhled"><span class="dashicons dashicons-no-alt"></span></button>
+                </div>
+                <iframe title="Náhled e-mailu" sandbox="allow-same-origin"></iframe>
+                <p class="description tj-preview-foot">Předmět: <strong data-preview-subject></strong><?php echo is_array($draft) ? ' · neuložený návrh' : ''; ?></p>
+                <script type="application/json" data-previews><?php echo wp_json_encode(array_map(static fn (array $item): array => ['html' => $item[1]['html'], 'subject' => $item[1]['subject']], $previews), JSON_HEX_TAG | JSON_HEX_AMP); ?></script>
+            </dialog>
+            <script>
+                (() => {
+                    const dialog = document.querySelector('[data-confirmation-preview]');
+                    const frame = dialog.querySelector('iframe');
+                    const previews = JSON.parse(dialog.querySelector('[data-previews]').textContent);
+                    const show = (key) => {
+                        frame.srcdoc = previews[key].html;
+                        dialog.querySelector('[data-preview-subject]').textContent = previews[key].subject;
+                        dialog.querySelectorAll('[data-preview-tab]').forEach((tab) => tab.toggleAttribute('aria-current', tab.dataset.previewTab === key));
+                    };
+                    dialog.querySelectorAll('[data-preview-tab]').forEach((tab) => tab.addEventListener('click', (event) => {
+                        event.preventDefault();
+                        show(tab.dataset.previewTab);
+                    }));
+                    dialog.querySelector('[data-preview-close]').addEventListener('click', () => dialog.close());
+                    dialog.addEventListener('click', (event) => { if (event.target === dialog) dialog.close(); });
+                    show('one');
+                    if (dialog.hasAttribute('data-open')) dialog.showModal();
+                })();
+            </script>
         </div>
         <?php
         MailLayout::adminStyles();
+        \TaborovaJizda\Theme\Mailbox::busyScript();
     }
 
     /**
