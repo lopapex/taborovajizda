@@ -24,7 +24,7 @@ final class MimeMessage
         $raw = str_replace("\r\n", "\n", $raw);
         [$headers, $body] = self::split($raw);
         $message->headers = $headers;
-        $message->part($headers, $body, 0);
+        $message->part($headers, $body, 0, '');
 
         return $message;
     }
@@ -88,30 +88,48 @@ final class MimeMessage
         return trim((string) preg_replace("/\n{3,}/", "\n\n", html_entity_decode(strip_tags($html), ENT_QUOTES | ENT_HTML5, 'UTF-8')));
     }
 
-    /** @param array<string, list<string>> $headers */
-    private function part(array $headers, string $body, int $depth): void
+    /**
+     * @param array<string, list<string>> $headers
+     * @param string $parent The type of the multipart this part is in ('' at the top).
+     */
+    private function part(array $headers, string $body, int $depth, string $parent): void
     {
         [$type, $params] = self::contentType($headers['content-type'][0] ?? 'text/plain');
         [$disposition, $dispositionParams] = self::contentType($headers['content-disposition'][0] ?? '');
         if (str_starts_with($type, 'multipart/') && isset($params['boundary']) && $depth < 20) {
             foreach (self::multipart($body, $params['boundary']) as $part) {
                 [$partHeaders, $partBody] = self::split($part);
-                $this->part($partHeaders, $partBody, $depth + 1);
+                $this->part($partHeaders, $partBody, $depth + 1, $type);
             }
             return;
         }
 
         $data = self::decodeBody($body, strtolower(trim($headers['content-transfer-encoding'][0] ?? '')));
         $name = self::decodeHeader($dispositionParams['filename'] ?? $params['name'] ?? '');
+        // A forwarded message: its text under ours, its files with ours (no bare .eml to download).
+        if ($type === 'message/rfc822' && $disposition !== 'attachment' || $type === 'message/rfc822' && $depth < 20 && $name === '') {
+            $this->forwarded(self::parse($data));
+            return;
+        }
         $isText = $type === 'text/plain' || $type === 'text/html';
         if ($isText && $disposition !== 'attachment' && $name === '') {
             $text = self::utf8($data, $params['charset'] ?? '');
             if ($type === 'text/html' && $this->html === '') {
                 $this->html = $text;
+            } elseif ($type === 'text/html' && $parent === 'multipart/mixed') {
+                // Apple Mail splits the text around pictures into several HTML parts: all of them, in order.
+                $this->html .= self::inner($text);
             } elseif ($type === 'text/plain' && $this->text === '') {
                 $this->text = $text;
             }
             return;
+        }
+        // A picture between those parts (no Content-ID) is shown where it was.
+        if (str_starts_with($type, 'image/') && $type !== 'image/svg+xml' && $parent === 'multipart/mixed' && $this->html !== '' && $disposition !== 'attachment' && ! isset($headers['content-id'])) {
+            $cid = 'tj-inline-' . count($this->attachments);
+            $headers['content-id'] = ['<' . $cid . '>'];
+            $disposition = 'inline';
+            $this->html .= '<p><img src="cid:' . $cid . '" alt="" style="max-width:100%;height:auto"></p>';
         }
         if ($name === '') {
             $name = match (true) {
@@ -129,6 +147,32 @@ final class MimeMessage
             'cid' => trim($headers['content-id'][0] ?? '', " <>\t"),
             'inline' => $disposition === 'inline' || ($disposition === '' && isset($headers['content-id'])),
         ];
+    }
+
+    /** The body of an HTML document (what is between <body> and </body>), or all of it. */
+    private static function inner(string $html): string
+    {
+        return preg_match('~<body\b[^>]*>(.*)</body>~is', $html, $match) ? $match[1] : $html;
+    }
+
+    /** Appends a forwarded message: a small header, then its HTML or text; its files join ours. */
+    private function forwarded(self $inner): void
+    {
+        $esc = static fn (string $text): string => htmlspecialchars($text, ENT_QUOTES, 'UTF-8');
+        $from = implode(', ', array_map(static fn (array $person): string => trim($person['name'] . ' <' . $person['email'] . '>'), $inner->addresses('from')));
+        $date = $inner->date()?->format('j. n. Y H:i') ?? '';
+        $head = '<div style="margin:24px 0 8px;padding:8px 0 0;border-top:1px solid #dcdcde;color:#50575e;font-size:13px">Přeposlaná zpráva<br>'
+            . ($from !== '' ? 'Od: ' . $esc($from) . '<br>' : '') . ($date !== '' ? 'Datum: ' . $esc($date) . '<br>' : '') . 'Předmět: ' . $esc($inner->subject()) . '</div>';
+        $body = $inner->html !== '' ? self::inner($inner->html) : '<div style="white-space:pre-wrap">' . $esc($inner->text) . '</div>';
+        if ($this->html === '') {
+            $this->html = $this->text === '' ? '' : '<div style="white-space:pre-wrap">' . $esc($this->text) . '</div>';
+        }
+        $this->html .= $head . $body;
+        $this->text .= "\n\n---------- Přeposlaná zpráva ----------\nPředmět: " . $inner->subject() . "\n\n" . $inner->plainText();
+        foreach ($inner->attachments as $file) {
+            $file['index'] = count($this->attachments);
+            $this->attachments[] = $file;
+        }
     }
 
     /** @return array{0: array<string, list<string>>, 1: string} Headers (unfolded) and body. */
