@@ -48,7 +48,17 @@ Read `AI-README.md` first. Production, the registration database and the mailbox
    - put back a plain „Když je platba vypnutá“ text if the reservation paragraph should not return when the payment is off;
    - update `FORMS-AND-EMAILS.md` only if the behaviour changed;
    - deploy by `$tj-deploy`. In split mode, season.json goes only to its branch.
-6. **Optional, ask the user:** a short news post that the payment instructions went out. The announcement „Do roku 2027 s novinkami“ stays as it is.
+6. **Put back the web texts written for the reservation** (WordPress content of each environment: production, stage, local; via the REST API from a signed-in page, as in `$tj-migrate-content`). Show the user the new wording first; the year and reason may need a tweak.
+   - **Informace pro rodiče** (page 289), section „Jak to bude s placením“, first paragraph. During the reservation it reads „…Letos přihláška slouží jako závazná rezervace: aktuální cenu tábora najdete na hlavní stránce i v potvrzovacím e-mailu přihlášky a pokyny k platbě (číslo účtu, variabilní symbol) Vám pošleme e-mailem hned, jak bude náš zápis do spolkového rejstříku úředně hotový. Do té doby prosím nic neplaťte. I letos platí, že pokud…“. Restore the original:
+
+     ```html
+     <p>Cenu tábora je nutné uhradit nejpozději do konce června. Aktuální cena tábora je vždy uvedena v potvrzujícím e-mailu přihlášky, a to včetně pokynů k platbě (číslo účtu, variabilní symbol). Pokud Váš zaměstnavatel nabízí možnost úhrady části nebo celé ceny tábora (například z fondu FKSP), pošlete nám fakturační údaje a my Vašemu zaměstnavateli vystavíme fakturu.</p>
+     ```
+
+     The storno paragraph below it stays (its last sentence „V ojedinělých případech lze výši storno poplatku po dohodě změnit.“ was removed for good on 1. 12. 2026).
+   - **Pošta → Po přihlášce → Platba → „Když je platba vypnutá“**: it holds the reservation paragraph (spolkový rejstřík, price `{cena}`). Once the payment is on it is not used. Still, set it back to the plain default from `Payment::defaults()['off']`, so it does not come back if the payment is switched off later.
+   - Search all pages and posts for „závazn“ and „rezerv“ and list any other hits to the user. Leave the news post „Do roku 2027 s novinkami“ as it is.
+7. **Optional, ask the user:** a short news post that the payment instructions went out. The announcement „Do roku 2027 s novinkami“ stays as it is.
 
 ## Turning it on for a future season
 
