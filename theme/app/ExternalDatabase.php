@@ -5,16 +5,15 @@ declare(strict_types=1);
 namespace TaborovaJizda\Theme;
 
 /**
- * The registration database. Login either in wp-config.php (wins when complete):
- *   define('TJ_DB_HOST', '…'); define('TJ_DB_USER', '…'); define('TJ_DB_PASSWORD', '…'); define('TJ_DB_NAME', '…');
- * or typed by an administrator in Přihlášky (DatabaseLogin), the password stored encrypted (Secret).
+ * The registration database. The login (name and password) is typed by an administrator in
+ * Přihlášky → Seznam dětí (DatabaseLogin), the password stored encrypted (Secret); wp-config.php
+ * login constants are not used. The server and database are fixed below; TJ_DB_HOST and TJ_DB_NAME
+ * may override them (a test database on another machine).
  */
 final class ExternalDatabase
 {
     /** Option with the login typed in the administration. */
     public const LOGIN = 'tj_db_login';
-    private const CONSTANTS = ['TJ_DB_HOST', 'TJ_DB_USER', 'TJ_DB_PASSWORD', 'TJ_DB_NAME'];
-    /** The server and database of the hosting; the form asks only for the user and password. */
     private const DEFAULT_HOST = 'localhost';
     private const DEFAULT_NAME = 'wp_taborovajizda_prihlasky';
     public const DEFAULT_USER = 'wp_taborovajizda_prihlasky';
@@ -30,17 +29,6 @@ final class ExternalDatabase
         $this->connection = self::open($login['host'], $login['user'], $login['password'], $login['name']);
     }
 
-    public static function fromConfig(): bool
-    {
-        foreach (self::CONSTANTS as $constant) {
-            if (! defined($constant)) {
-                return false;
-            }
-        }
-
-        return true;
-    }
-
     public static function host(): string
     {
         return defined('TJ_DB_HOST') ? (string) TJ_DB_HOST : self::DEFAULT_HOST;
@@ -51,19 +39,16 @@ final class ExternalDatabase
         return defined('TJ_DB_NAME') ? (string) TJ_DB_NAME : self::DEFAULT_NAME;
     }
 
-    /** @return ?array{host: string, user: string, password: string, name: string, source: string} */
+    /** @return ?array{host: string, user: string, password: string, name: string} Null when not connected or the saved password cannot be read. */
     public static function credentials(): ?array
     {
-        if (self::fromConfig()) {
-            return ['host' => (string) TJ_DB_HOST, 'user' => (string) TJ_DB_USER, 'password' => (string) TJ_DB_PASSWORD, 'name' => (string) TJ_DB_NAME, 'source' => 'config'];
-        }
         $saved = function_exists('get_option') ? get_option(self::LOGIN) : null;
         if (! is_array($saved) || ($saved['secret'] ?? '') === '') {
             return null;
         }
         $password = Secret::decrypt((string) $saved['secret'], Secret::key(self::LOGIN));
 
-        return $password === null ? null : ['host' => self::host(), 'user' => (string) $saved['user'], 'password' => $password, 'name' => self::name(), 'source' => 'admin'];
+        return $password === null ? null : ['host' => self::host(), 'user' => (string) $saved['user'], 'password' => $password, 'name' => self::name()];
     }
 
     /** Connects or throws; a short timeout, so a wrong server does not hang the page. */
