@@ -174,9 +174,26 @@ function initialiseExclusiveDetails(): void {
   $$('[data-exclusive-details], [data-exclusive-accordion]').forEach((group) => {
     const items = $$<HTMLDetailsElement>('details', group);
     items.forEach((item) => item.addEventListener('toggle', () => {
-      if (item.open) items.forEach((other) => { if (other !== item) other.open = false; });
+      if (!item.open) return;
+      const above = items.some((other) => other !== item && other.open && other.compareDocumentPosition(item) === Node.DOCUMENT_POSITION_FOLLOWING);
+      items.forEach((other) => { if (other !== item) other.open = false; });
+      // An item closing above would slide the clicked row away from the pointer; on the page
+      // (dialogs scroll themselves, see initialiseSeasonArticles) keep it where it was.
+      if (above && !item.closest('dialog')) keepInPlace(item);
     }));
   });
+}
+
+/** Scrolls the page while an accordion above animates, so the element stays put on screen. */
+function keepInPlace(element: HTMLElement, duration = 400): void {
+  const top = element.getBoundingClientRect().top;
+  const start = performance.now();
+  const follow = (): void => {
+    const shift = element.getBoundingClientRect().top - top;
+    if (shift !== 0) window.scrollBy({ top: shift, behavior: 'instant' });
+    if (performance.now() - start < duration) requestAnimationFrame(follow);
+  };
+  requestAnimationFrame(follow);
 }
 
 /** Past season articles load their content the first time they are opened. */
