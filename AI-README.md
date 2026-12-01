@@ -104,6 +104,10 @@ Použij `$tj-new-season` nebo nejdřív spusť `scripts/new-season.ps1` bez `-Ap
 
 Při redesignu nejprve načti repozitářový `$design-taste-frontend`, proveď audit a zachovej SEO a informační architekturu.
 
+## Nasazení na stage a produkci
+
+Stage a produkce jsou buď zrcadlené (PR `stage` → `main`), nebo rozdělené (stage má už další ročník, produkce dostává jen vybrané opravy přes větev z `main` a cherry-pick). Postup je ve skillu `$tj-deploy` (`.agents/skills/tj-deploy/SKILL.md`); dokud se `theme/config/season.json` na větvích liší, PR `stage` → `main` nedělej.
+
 ## Uložení změn
 
 1. Ukaž `git status --short` a relevantní diff.
