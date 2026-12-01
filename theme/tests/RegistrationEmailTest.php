@@ -87,7 +87,7 @@ $values = RegistrationEmail::values($season, $camp, [
 $expected = [
     '{tabor}' => 'Test', '{rok}' => '2027', '{termin}' => "\u{200C}14. 8. – 27. 8.", '{cena}' => '5900', '{cena_sourozenec}' => '5400',
     '{jmeno_ditete}' => 'Anna Nová', '{datum_narozeni}' => '2. 5. 2016', '{poznamka}' => '',
-    '{nastup}' => 'Hradec Králové', '{vystup}' => 'Nikam: Budu vyzvednut na táboře', '{kontakt_telefon}' => '777 111 222',
+    '{nastup}' => 'Hradec Králové', '{vystup}' => 'Budu vyzvednut na táboře', '{kontakt_telefon}' => '777 111 222',
 ];
 foreach ($expected as $placeholder => $value) {
     if ($values[$placeholder] !== $value) {
@@ -120,7 +120,7 @@ $merged = RegistrationEmail::mergeValues([$values, $sibling, $third]);
 if ($merged['{jmeno_ditete}'] !== 'Anna Nová, Petr Nový a Ema Nová') {
     $fail('The names of all children must be joined: ' . $merged['{jmeno_ditete}']);
 }
-if ($merged['{nastup}'] !== 'Hradec Králové' || $merged['{vystup}'] !== "Anna Nová: Nikam: Budu vyzvednut na táboře\nPetr Nový: Žamberk\nEma Nová: Žamberk") {
+if ($merged['{nastup}'] !== 'Hradec Králové' || $merged['{vystup}'] !== "Anna Nová: Budu vyzvednut na táboře\nPetr Nový: Žamberk\nEma Nová: Žamberk") {
     $fail('A shared value shows once, different ones per child: ' . var_export($merged['{vystup}'], true));
 }
 if ($merged['{kontakt_telefon}'] !== '777 111 222' || RegistrationEmail::mergeValues([$values]) !== $values) {
