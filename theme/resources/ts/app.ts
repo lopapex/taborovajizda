@@ -66,8 +66,29 @@ function initialiseNavScrollSpy(): void {
       if (current && sectionOf(link.hash) === current) link.setAttribute('aria-current', 'true');
       else link.removeAttribute('aria-current');
     });
+    dropStaleHash(current);
   }, { rootMargin: '-90px 0px -55% 0px' });
   sections.forEach((section) => observer.observe(section));
+
+  // A clicked section anchor (#kontakt) leaves the address once that section is scrolled away,
+  // so the URL stays clean and a reload restores the scroll position instead of jumping back.
+  // Only section anchors are touched (an open dialog keeps its #id); replaceState adds no history.
+  // The anchor goes only after its section was reached: a smooth scroll passes other sections first.
+  const sectionHashes = new Set(links.map((link) => link.hash));
+  let reached = '';
+  function dropStaleHash(current: HTMLElement | undefined): void {
+    const now = window.location.hash;
+    const section = sectionHashes.has(now) ? sectionOf(now) : null;
+    if (!section) return;
+    const box = section.getBoundingClientRect();
+    if (section === current || (box.bottom > 0 && box.top < window.innerHeight)) {
+      reached = now;
+      return;
+    }
+    if (reached !== now) return;
+    reached = '';
+    window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search);
+  }
 }
 
 /** Desktop navigation: one underline slides to the current section (transform only). */
