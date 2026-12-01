@@ -181,7 +181,7 @@ final class Mailbox
         $titles = ['rodice' => 'Napsat všem rodičům', 'potvrzeni' => 'E-mail po přihlášce'];
         if (isset($titles[$current])) {
             printf(
-                '<p class="tj-mail-back" style="margin:12px 0 0"><a href="%s">← Pošta</a></p><h1 class="wp-heading-inline">%s</h1><hr class="wp-header-end">',
+                '<p class="tj-mail-back"><a class="tj-back" href="%s"><span class="dashicons dashicons-arrow-left-alt2" aria-hidden="true"></span>Pošta</a></p><h1 class="wp-heading-inline">%s</h1><hr class="wp-header-end">',
                 esc_url(admin_url('admin.php?page=' . self::PAGE)),
                 esc_html($titles[$current])
             );
@@ -1067,7 +1067,7 @@ final class Mailbox
         $back = self::url(['slozka' => $folder['name']]);
         $images = isset($_GET['obrazky']);
         ?>
-        <p><a href="<?php echo esc_url($back); ?>">← <?php echo esc_html('Zpět: ' . self::folderLabel($folder)); ?></a></p>
+        <p class="tj-mail-back"><a class="tj-back" href="<?php echo esc_url($back); ?>"><span class="dashicons dashicons-arrow-left-alt2" aria-hidden="true"></span><?php echo esc_html(self::folderLabel($folder)); ?></a></p>
         <div class="tj-card tj-mail-head">
             <h2><?php echo esc_html($message->subject()); ?></h2>
             <div class="tj-mail-from"><?php echo self::avatar($message->addresses('from')[0] ?? null); ?><div>
@@ -1227,18 +1227,21 @@ final class Mailbox
                 <?php wp_nonce_field(self::SEND); ?>
                 <p>
                     <label for="tj-mail-to">Komu <?php echo Registrations::tip('Víc adres oddělte čárkou. Při psaní se nabízí rodiče z ročníku ' . Season::current()->year() . '.'); // phpcs:ignore WordPress.Security.EscapeOutput ?></label>
-                    <input type="email" multiple required class="large-text" id="tj-mail-to" name="komu" value="<?php echo esc_attr($to); ?>" list="tj-mail-parents" autocomplete="off">
+                    <span class="tj-suggest">
+                        <input type="email" multiple required class="large-text" id="tj-mail-to" name="komu" value="<?php echo esc_attr($to); ?>" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="tj-mail-to-list">
+                        <span class="tj-suggest-list" id="tj-mail-to-list" role="listbox" hidden></span>
+                    </span>
                 </p>
-                <?php self::renderParent($parent, false); ?>
+                <?php // Cards of every parent among Komu and Kopie; the script redraws them as the addresses change. ?>
+                <div class="tj-mail-parent-cards" data-parent-cards data-year="<?php echo esc_attr((string) Season::current()->year()); ?>" data-list="<?php echo esc_url(admin_url('admin.php?page=' . Registrations::MENU)); ?>" aria-live="polite"><?php self::renderParent($parent, false); ?></div>
                 <p>
                     <label for="tj-mail-cc">Kopie</label>
-                    <input type="email" multiple class="large-text" id="tj-mail-cc" name="kopie" value="<?php echo esc_attr($cc); ?>" list="tj-mail-parents" autocomplete="off">
+                    <span class="tj-suggest">
+                        <input type="email" multiple class="large-text" id="tj-mail-cc" name="kopie" value="<?php echo esc_attr($cc); ?>" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="tj-mail-cc-list">
+                        <span class="tj-suggest-list" id="tj-mail-cc-list" role="listbox" hidden></span>
+                    </span>
                 </p>
-                <datalist id="tj-mail-parents">
-                    <?php foreach ($parents as $email => $info) : ?>
-                        <option value="<?php echo esc_attr($email); ?>"><?php echo esc_html(trim($info['name'] . ' – ' . $info['children'], ' –')); ?></option>
-                    <?php endforeach; ?>
-                </datalist>
+                <script type="application/json" id="tj-mail-parents-data"><?php echo wp_json_encode(array_map(static fn (string $email, array $info): array => ['email' => strtolower((string) $email), 'name' => $info['name'], 'phone' => $info['phone'], 'children' => $info['children']], array_keys($parents), array_values($parents)), JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE); ?></script>
                 <p>
                     <label for="tj-mail-subject">Předmět</label>
                     <input type="text" required class="large-text" id="tj-mail-subject" name="predmet" value="<?php echo esc_attr($subject); ?>">
@@ -1280,6 +1283,109 @@ final class Mailbox
                 const note = dialog.querySelector('[data-preview-note]');
                 dialog.querySelector('[data-preview-close]').addEventListener('click', () => dialog.close());
                 dialog.addEventListener('click', (event) => { if (event.target === dialog) dialog.close(); });
+                const people = JSON.parse(document.getElementById('tj-mail-parents-data').textContent || '[]');
+                const byEmail = new Map(people.map((person) => [person.email, person]));
+                const addresses = (value) => value.split(',').map((part) => part.trim().toLowerCase()).filter(Boolean);
+                const to = document.getElementById('tj-mail-to');
+                const cc = document.getElementById('tj-mail-cc');
+                const cards = form.querySelector('[data-parent-cards]');
+                const el = (tag, text, attrs = {}) => {
+                    const node = document.createElement(tag);
+                    if (text !== undefined) node.textContent = text;
+                    Object.entries(attrs).forEach(([key, value]) => node.setAttribute(key, value));
+                    return node;
+                };
+                // One card per parent among the addresses, in their order; nothing for other addresses.
+                const drawCards = () => {
+                    const shown = new Set();
+                    const boxes = [];
+                    [...addresses(to.value), ...addresses(cc.value)].forEach((email) => {
+                        const person = byEmail.get(email);
+                        if (!person || shown.has(email)) return;
+                        shown.add(email);
+                        const box = el('div', undefined, { class: 'tj-mail-parent-box' });
+                        box.append(el('strong', 'Rodič z ročníku ' + cards.dataset.year + ':'), ' ' + (person.name.trim() || person.email));
+                        if (person.phone) box.append(' · tel. ', el('a', person.phone, { class: 'tj-phone', href: 'tel:' + person.phone.replace(/[^\d+]/g, '') }));
+                        box.append(' · děti: ' + person.children + ' · ', el('a', 'Seznam dětí', { href: cards.dataset.list }));
+                        boxes.push(box);
+                    });
+                    cards.replaceChildren(...boxes);
+                };
+                // Suggestions of this season's parents for the address being typed (after the last comma).
+                const suggest = (input) => {
+                    const box = input.closest('.tj-suggest');
+                    const list = box.querySelector('.tj-suggest-list');
+                    let items = [];
+                    let active = -1;
+                    const typed = () => input.value.split(',').pop().trim().toLowerCase();
+                    const close = () => {
+                        list.hidden = true;
+                        active = -1;
+                        input.setAttribute('aria-expanded', 'false');
+                        input.removeAttribute('aria-activedescendant');
+                    };
+                    const mark = (index) => {
+                        active = index;
+                        list.querySelectorAll('[role="option"]').forEach((item, i) => item.setAttribute('aria-selected', String(i === index)));
+                        const current = list.children[index];
+                        if (current) {
+                            current.scrollIntoView({ block: 'nearest' });
+                            input.setAttribute('aria-activedescendant', current.id);
+                        }
+                    };
+                    const pick = (person) => {
+                        const parts = input.value.split(',').map((part) => part.trim()).filter(Boolean);
+                        if (typed() !== '') parts.pop();
+                        parts.push(person.email);
+                        input.value = parts.join(', ') + ', ';
+                        close();
+                        input.focus();
+                        drawCards();
+                    };
+                    const open = () => {
+                        const query = typed();
+                        const taken = new Set(addresses(input.value));
+                        items = people.filter((person) => !taken.has(person.email) && (query === '' || (person.email + ' ' + person.name + ' ' + person.children).toLowerCase().includes(query))).slice(0, 60);
+                        if (items.length === 0) return close();
+                        list.replaceChildren(...items.map((person, i) => {
+                            const item = el('span', undefined, { role: 'option', id: list.id + '-' + i, 'data-i': String(i), 'aria-selected': 'false' });
+                            item.append(el('strong', person.name.trim() || person.email), el('span', person.email), el('small', person.children));
+                            return item;
+                        }));
+                        list.hidden = false;
+                        input.setAttribute('aria-expanded', 'true');
+                        // Opens upwards when there is no room below the field.
+                        const rect = input.getBoundingClientRect();
+                        box.classList.toggle('is-up', window.innerHeight - rect.bottom < 280 && rect.top > window.innerHeight - rect.bottom);
+                        list.scrollTop = 0;
+                    };
+                    input.addEventListener('input', open);
+                    input.addEventListener('focus', open);
+                    input.addEventListener('blur', () => setTimeout(close, 120));
+                    input.addEventListener('keydown', (event) => {
+                        if (list.hidden) {
+                            if (event.key === 'ArrowDown') { open(); mark(0); event.preventDefault(); }
+                            return;
+                        }
+                        if (event.key === 'ArrowDown') { mark(Math.min(active + 1, items.length - 1)); event.preventDefault(); }
+                        else if (event.key === 'ArrowUp') { mark(Math.max(active - 1, 0)); event.preventDefault(); }
+                        else if (event.key === 'Enter' && active >= 0) { pick(items[active]); event.preventDefault(); }
+                        else if (event.key === 'Escape') { close(); event.preventDefault(); }
+                    });
+                    list.addEventListener('mousedown', (event) => {
+                        const item = event.target.closest('[data-i]');
+                        if (!item) return;
+                        event.preventDefault();
+                        pick(items[Number(item.dataset.i)]);
+                    });
+                };
+                if (people.length) {
+                    suggest(to);
+                    suggest(cc);
+                }
+                to.addEventListener('input', drawCards);
+                cc.addEventListener('input', drawCards);
+                drawCards();
                 const files = document.getElementById('tj-mail-files');
                 const warning = form.querySelector('[data-files-warning]');
                 const tooBig = () => Array.from(files.files).reduce((sum, file) => sum + file.size, 0) > Number(files.dataset.limit);
@@ -1953,6 +2059,23 @@ define('TJ_MAIL_PASSWORD', 'sem heslo pro aplikace');</pre>
             .tj-mail-head dd { margin: 0; word-break: break-word; }
             .tj-mail-actions { display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0 8px; }
             .tj-mail-parent-box { border: 1px solid #b8e6c4; background: #f0fbf3; border-radius: 10px; padding: 8px 12px; margin: .75rem 0; }
+            .tj-mail-parent-cards { display: grid; gap: 6px; margin: .75rem 0; }
+            .tj-mail-parent-cards:empty { display: none; }
+            .tj-mail-parent-cards .tj-mail-parent-box { margin: 0; }
+            .tj-suggest { position: relative; display: block; }
+            .tj-suggest-list { display: block; position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 60; max-height: 264px; overflow-y: auto; overscroll-behavior: contain; margin: 0; padding: 4px; background: #fff; border: 1px solid var(--tj-line); border-radius: 10px; box-shadow: 0 12px 32px rgba(29, 35, 39, .14); }
+            .tj-suggest-list[hidden] { display: none; }
+            .tj-suggest.is-up .tj-suggest-list { top: auto; bottom: calc(100% + 4px); }
+            .tj-suggest-list [role="option"] { display: grid; grid-template-columns: minmax(0, auto) minmax(0, 1fr); align-items: baseline; gap: 0 10px; margin: 0; padding: 7px 10px; border-radius: 7px; cursor: pointer; }
+            .tj-suggest-list [role="option"] span { color: var(--tj-muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+            .tj-suggest-list [role="option"] small { grid-column: 1 / -1; color: var(--tj-muted); }
+            .tj-suggest-list [role="option"]:hover, .tj-suggest-list [aria-selected="true"] { background: var(--tj-accent-soft); }
+            .tj-mail-back { margin: 12px 0 8px; }
+            .tj-back { display: inline-flex; align-items: center; gap: 4px; padding: 5px 14px 5px 8px; border: 1px solid var(--tj-line); border-radius: 999px; background: #fff; color: var(--tj-ink); font-weight: 500; line-height: 1.4; text-decoration: none; transition: border-color .15s, background-color .15s, transform .15s; }
+            .tj-back .dashicons { width: 18px; height: 18px; font-size: 18px; line-height: 1; transition: transform .15s; }
+            .tj-back:hover, .tj-back:focus { border-color: var(--tj-accent); background: var(--tj-accent-soft); color: var(--tj-accent); }
+            .tj-back:hover .dashicons { transform: translateX(-2px); }
+            .tj-back:active { transform: scale(.97); }
             .tj-mail-files { display: flex; flex-wrap: wrap; gap: 8px; margin: 1rem 0; }
             .tj-mail-files a { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border: 1px solid var(--tj-line); border-radius: 8px; background: #fff; text-decoration: none; }
             .tj-mail-files a:hover { border-color: var(--tj-accent); }
