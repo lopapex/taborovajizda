@@ -139,10 +139,24 @@ final class Home
         return array_map('intval', (array) get_option('sticky_posts', []));
     }
 
-    /** @return WP_Post[] This year's news, pinned posts first. */
+    /**
+     * @return WP_Post[] This year's news, newest first, pinned posts on top: news written this year,
+     * and older news also filed under the season's rubric `tabor-<year>` (one post can open the new
+     * season and close the old one, e.g. in rubrics Aktuality, Tábor 2026 and Tábor 2027).
+     */
     public static function news(int $year): array
     {
         $posts = self::posts('aktuality', ['date_query' => [['year' => $year]]]);
+        $season = get_category_by_slug('tabor-' . $year);
+        if ($season) {
+            $known = array_column($posts, 'ID');
+            foreach (self::posts('aktuality', ['cat' => $season->term_id]) as $post) {
+                if (! in_array($post->ID, $known, true)) {
+                    $posts[] = $post;
+                }
+            }
+            usort($posts, static fn (WP_Post $a, WP_Post $b): int => strcmp($b->post_date, $a->post_date));
+        }
         $pinned = self::pinnedIds();
         usort($posts, static fn (WP_Post $a, WP_Post $b): int => (int) in_array($b->ID, $pinned, true) <=> (int) in_array($a->ID, $pinned, true));
 
