@@ -104,6 +104,8 @@ Použij `$tj-new-season` nebo nejdřív spusť `scripts/new-season.ps1` bez `-Ap
 
 Při redesignu nejprve načti repozitářový `$design-taste-frontend`, proveď audit a zachovej SEO a informační architekturu.
 
+Závazná rezervace místo přihlášky (`registration.bindingReservation` v `season.json`, platí jen při vypnuté platbě) a přechod na běžné přihlášky s platbou: skill `$tj-reservation-to-registration` (`.agents/skills/tj-reservation-to-registration/SKILL.md`).
+
 ## Uložení změn
 
 1. Ukaž `git status --short` a relevantní diff.

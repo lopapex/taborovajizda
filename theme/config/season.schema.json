@@ -64,6 +64,10 @@
             { "type": "string", "pattern": "^[0-9]+$" },
             { "type": "null" }
           ]
+        },
+        "bindingReservation": {
+          "type": "boolean",
+          "description": "Registrations count as binding reservations while the payment (Pošta → Po přihlášce → Platba) is off: a note above the form, the e-mail text without payment."
         }
       }
     }

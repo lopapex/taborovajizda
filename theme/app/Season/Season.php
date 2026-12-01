@@ -91,6 +91,10 @@ final class Season implements JsonSerializable
             throw new \UnexpectedValueException('External season key must contain digits only or be null.');
         }
 
+        if (! is_bool($data['registration']['bindingReservation'] ?? false)) {
+            throw new \UnexpectedValueException('Binding reservation must be true or false.');
+        }
+
         $location = $data['location'] ?? null;
         if ($location !== null && (! is_string($location) || trim($location) === '')) {
             throw new \UnexpectedValueException('Season location must be a non-empty string or null.');
@@ -258,6 +262,12 @@ final class Season implements JsonSerializable
     {
         $value = $this->data['registration']['externalSeasonKey'] ?? null;
         return is_string($value) && $value !== '' ? $value : null;
+    }
+
+    /** Registrations of this season are binding reservations until the payment is ready (registration.bindingReservation). */
+    public function bindingReservation(): bool
+    {
+        return ($this->data['registration']['bindingReservation'] ?? false) === true;
     }
 
     public function jsonSerialize(): array
