@@ -122,12 +122,20 @@ final class ImapClient
     }
 
     /** @return list<int> UIDs, newest first. Without text every message. */
-    public function search(string $text = ''): array
+    /** @param string $flag '' for all, or FLAGGED / UNSEEN */
+    public function search(string $text = '', string $flag = ''): array
     {
         $command = ['UID', 'SEARCH'];
+        if ($text !== '' && preg_match('/[^\x20-\x7e]/', $text)) {
+            array_push($command, 'CHARSET', 'UTF-8');
+        }
+        if (in_array($flag, ['FLAGGED', 'UNSEEN'], true)) {
+            $command[] = $flag;
+        }
         if ($text !== '') {
-            $command = array_merge($command, preg_match('/[^\x20-\x7e]/', $text) ? ['CHARSET', 'UTF-8'] : [], ['TEXT', self::string($text)]);
-        } else {
+            array_push($command, 'TEXT', self::string($text));
+        }
+        if (count($command) === 2) {
             $command[] = 'ALL';
         }
         $uids = [];

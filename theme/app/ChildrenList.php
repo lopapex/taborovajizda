@@ -294,12 +294,16 @@ final class ChildrenList
         $csvUrl = wp_nonce_url(add_query_arg(['action' => self::CSV_ACTION, 'tabor' => $selected], admin_url('admin-post.php')), self::CSV_ACTION);
         $writeNonce = wp_create_nonce(Mailbox::WRITE_TO);
         self::styles();
+        $dbForm = DatabaseLogin::renderDisconnect('tj-db-disconnect');
         ?>
         <p class="tj-page-actions">
             <a class="button button-primary" href="<?php echo esc_url(admin_url('admin.php?page=' . Mailbox::PAGE . '&napsat=rodice&tabor=' . (int) $selected)); ?>"><span class="dashicons dashicons-groups" aria-hidden="true"></span> Napsat rodičům ročníku</a>
             <a class="button" href="<?php echo esc_url($csvUrl); ?>" data-csv-warning title="Obsahuje rodná čísla a zdravotní údaje: ukládejte jen do zabezpečeného úložiště a po táboře smažte."><span class="dashicons dashicons-download" aria-hidden="true"></span> Stáhnout CSV</a>
             <?php if ($retention !== null) : ?>
                 <?php echo Registrations::tip($retention, 'Uchování údajů'); // phpcs:ignore WordPress.Security.EscapeOutput -- escaped in tip() ?>
+            <?php endif; ?>
+            <?php if ($dbForm) : ?>
+                <button type="submit" form="tj-db-disconnect" class="button-link tj-db-disconnect" title="<?php echo esc_attr(DatabaseLogin::connectedBy()); ?>" onclick="return confirm('Odpojit databázi přihlášek? Uložené heslo se z webu smaže a seznam dětí se zobrazí až po novém připojení.')"><span class="dashicons dashicons-database" aria-hidden="true"></span> Odpojit databázi</button>
             <?php endif; ?>
         </p>
         <div class="tj-overview">
@@ -568,7 +572,8 @@ final class ChildrenList
             <input type="hidden" name="_wpnonce" value="<?php echo esc_attr(wp_create_nonce($action)); ?>">
             <input type="hidden" name="id" value="<?php echo esc_attr((string) $id); ?>">
             <input type="hidden" name="do" value="<?php echo esc_attr($do); ?>">
-            <button class="<?php echo esc_attr($class); ?>" onclick="return confirm(<?php echo esc_attr(wp_json_encode($question)); ?>)"><?php echo esc_html($label); ?></button>
+            <?php $icon = ['odhlasit' => 'dismiss', 'prihlasit' => 'undo', 'zaplaceno' => 'yes', 'nezaplaceno' => 'no-alt'][$do] ?? 'admin-generic'; ?>
+            <button class="tj-chip-btn<?php echo str_contains($class, 'delete') ? ' is-danger' : ''; ?>" onclick="return confirm(<?php echo esc_attr(wp_json_encode($question)); ?>)"><span class="dashicons dashicons-<?php echo esc_attr($icon); ?>" aria-hidden="true"></span><?php echo esc_html($label); ?></button>
         </form>
         <?php
     }
@@ -601,6 +606,8 @@ final class ChildrenList
             .tj-retention form { margin-left: .5rem; }
             .tj-page-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 1rem; }
             .tj-page-actions { align-items: center; }
+            .tj-db-disconnect { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; color: #646970; text-decoration: none; }
+            .tj-db-disconnect:hover { color: #b32d2e; }
             .tj-page-actions .button { display: inline-flex; align-items: center; gap: 6px; border-radius: 8px; min-height: 34px; line-height: 1; padding: 0 12px; }
             .tj-page-actions .dashicons, .tj-write .dashicons { display: inline-flex; align-items: center; justify-content: center; line-height: 1; vertical-align: middle; }
             .tj-page-actions .dashicons { font-size: 16px; width: 16px; height: 16px; }
@@ -626,6 +633,11 @@ final class ChildrenList
             .tj-paid-note { display: block; margin-top: 2px; color: #50575e; font-size: 12px; white-space: nowrap; }
             .tj-inline-form { margin: 0; }
             .tj-inline-form .button-link { font-size: 12px; }
+            .tj-chip-btn { display: inline-flex; align-items: center; gap: 3px; padding: 2px 9px 2px 6px; border: 1px solid #dcdcde; border-radius: 999px; background: #fff; color: #3c434a; font-size: 12px; line-height: 18px; white-space: nowrap; cursor: pointer; transition: background-color .12s ease-out, border-color .12s ease-out, color .12s ease-out; }
+            .tj-chip-btn .dashicons { width: 14px; height: 14px; font-size: 14px; line-height: 1; }
+            .tj-chip-btn:hover, .tj-chip-btn:focus-visible { border-color: #2271b1; background: #f0f6fc; color: #2271b1; }
+            .tj-chip-btn.is-danger:hover, .tj-chip-btn.is-danger:focus-visible { border-color: #d63638; background: #fcf0f1; color: #b32d2e; }
+            .tj-chip-btn:active { transform: scale(.96); }
         </style>
         <?php
     }
