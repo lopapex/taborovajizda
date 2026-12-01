@@ -93,7 +93,7 @@ get_header();
 					<div class="tj:grid" data-siblings></div>
 					<div class="tj:mt-6 tj:flex tj:flex-wrap tj:items-center tj:gap-x-4 tj:gap-y-2 tj:rounded-xl tj:bg-sand tj:px-5 tj:py-4 tj:nojs:hidden">
 						<button class="tj-btn tj-btn-quiet" type="button" data-sibling-add>+ Přidat sourozence</button>
-						<p class="tj:m-0 tj:min-w-0 tj:flex-1 tj:basis-60 tj:text-[.95rem] tj:leading-snug tj:text-muted">Jede s ním bratr nebo sestra? Přidejte je sem, přihlásíte všechny najednou a sourozenci mají slevu.</p>
+						<p class="tj:m-0 tj:min-w-0 tj:flex-1 tj:basis-60 tj:text-[.95rem] tj:leading-snug tj:text-muted">Jede s ním bratr nebo sestra? Přidejte je sem, přihlásíte všechny najednou<?php $sibling_price = $season->siblingDiscount() > 0 ? $season->formattedSiblingPrice() : null; echo $sibling_price ? ' a každý další sourozenec stojí <strong class="tj:text-ink tj:whitespace-nowrap">' . esc_html($sibling_price) . '</strong>' : ' a sourozenci mají slevu'; ?>.</p>
 					</div>
 					<template data-sibling-template>
 						<section class="tj:mt-7 tj:border-t tj:border-ink/14 tj:pt-6" data-sibling="__N__">

@@ -71,7 +71,6 @@ final class Home
             'Místo' => $season->location(),
             'Věk' => $season->formattedAgeRange(),
             'Cena' => $ended ? null : ($season->formattedPrice() ?? 'Upřesníme'),
-            'Sourozenec' => $ended || $season->siblingDiscount() <= 0 ? null : $season->formattedSiblingPrice(),
             'Přihlášky' => ! $withStatus ? null : ($ended
                 ? sprintf('Ročník %d proběhl, chystáme další', $season->year())
                 : match (true) {
