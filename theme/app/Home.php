@@ -140,9 +140,9 @@ final class Home
     }
 
     /**
-     * @return WP_Post[] This year's news, newest first, pinned posts on top: news written this year,
-     * and older news also filed under the season's rubric `tabor-<year>` (one post can open the new
-     * season and close the old one, e.g. in rubrics Aktuality, Tábor 2026 and Tábor 2027).
+     * @return WP_Post[] This year's news, newest first, pinned posts on top: news written this year
+     * and news filed under the season's rubric `tabor-<year>`. A season rubric wins over the date: a post
+     * written in December 2026 under Tábor 2027 is 2027 news only (under both rubrics it is in both).
      */
     public static function news(int $year): array
     {
@@ -157,6 +157,17 @@ final class Home
             }
             usort($posts, static fn (WP_Post $a, WP_Post $b): int => strcmp($b->post_date, $a->post_date));
         }
+        // A post filed under another season's rubric (and not this one's) belongs to that season only.
+        $posts = array_values(array_filter($posts, static function (WP_Post $post) use ($year): bool {
+            $years = [];
+            foreach (get_the_category($post->ID) as $category) {
+                if (preg_match('/^tabor-?(\d{4})$/', $category->slug, $match)) {
+                    $years[] = (int) $match[1];
+                }
+            }
+
+            return $years === [] || in_array($year, $years, true);
+        }));
         $pinned = self::pinnedIds();
         usort($posts, static fn (WP_Post $a, WP_Post $b): int => (int) in_array($b->ID, $pinned, true) <=> (int) in_array($a->ID, $pinned, true));
 
