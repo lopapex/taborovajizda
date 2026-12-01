@@ -76,7 +76,7 @@ final class Home
                 : match (true) {
                     $season->isFull() && $status !== 'closed' => 'Obsazeno, přijímáme náhradníky',
                     $status === 'open' && $season->remainingPlaces() === 1 => 'Poslední volné místo',
-                    $status === 'open' => 'Přihlášky jsou otevřené',
+                    // Plainly open needs no line: the Přihlásit dítě button right below says it.
                     $status === 'coming-soon' => 'Přihlášky brzy otevřeme',
                     $status === 'closed' => 'Přihlášky jsou uzavřené',
                     default => null,
