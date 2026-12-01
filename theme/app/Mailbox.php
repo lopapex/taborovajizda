@@ -38,6 +38,8 @@ final class Mailbox
     public const WRITE_TO = 'tj_mail_to';
     /** Option and admin-post action of the login typed in the administration. */
     private const LOGIN = 'tj_mail_login';
+    /** User meta: the last choice of "V šabloně webu" (on unless switched off). */
+    private const TEMPLATE = 'tj_mail_template';
     private const UNREAD = 'tj_mail_unread';
     /** How long the unread count in the menu is trusted before it is asked again in the background. */
     private const UNREAD_AGE = 300;
@@ -211,39 +213,21 @@ final class Mailbox
         if (! is_array($saved) || ($saved['secret'] ?? '') === '') {
             return null;
         }
-        $password = self::decrypt((string) $saved['secret']);
+        $password = Secret::decrypt((string) $saved['secret'], Secret::key(self::LOGIN));
 
         // The address always follows the contact e-mail in the settings.
         return $password === null ? null : ['user' => Season::current()->contactEmail(), 'password' => $password, 'source' => 'admin'];
     }
 
-    /** The key comes from the salts in wp-config.php, so a copy of the database alone cannot open the password. */
-    private static function key(): string
+    /** The last choice of this administrator; the site template unless it was switched off. */
+    private static function useTemplate(): bool
     {
-        return sodium_crypto_generichash('tj-mail-login|' . wp_salt('auth') . wp_salt('secure_auth'), '', SODIUM_CRYPTO_SECRETBOX_KEYBYTES);
+        return get_user_meta(get_current_user_id(), self::TEMPLATE, true) !== '0';
     }
 
-    public static function encrypt(string $password, ?string $key = null): string
+    private static function templateChosen(): bool
     {
-        $nonce = random_bytes(SODIUM_CRYPTO_SECRETBOX_NONCEBYTES);
-
-        return base64_encode($nonce . sodium_crypto_secretbox($password, $nonce, $key ?? self::key()));
-    }
-
-    public static function decrypt(string $secret, ?string $key = null): ?string
-    {
-        $raw = base64_decode($secret, true);
-        if ($raw === false || strlen($raw) <= SODIUM_CRYPTO_SECRETBOX_NONCEBYTES) {
-            return null;
-        }
-        try {
-            $password = sodium_crypto_secretbox_open(substr($raw, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES), substr($raw, 0, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES), $key ?? self::key());
-        } catch (\Throwable) {
-            return null;
-        }
-
-        // A changed salt (new keys in wp-config.php) makes it unreadable: the box then asks to connect again.
-        return is_string($password) ? $password : null;
+        return ! isset($_POST['sablona']) || (string) wp_unslash($_POST['sablona']) === '1';
     }
 
     /** Připojit schránku (checked against the server before it is saved) or Odpojit. */
@@ -275,7 +259,7 @@ final class Mailbox
             wp_safe_redirect(self::url(['tj_done' => 'login_failed']));
             exit;
         }
-        update_option(self::LOGIN, ['user' => $user, 'secret' => self::encrypt($password), 'by' => (string) wp_get_current_user()->display_name, 'time' => time()], false);
+        update_option(self::LOGIN, ['user' => $user, 'secret' => Secret::encrypt($password, Secret::key(self::LOGIN)), 'by' => (string) wp_get_current_user()->display_name, 'time' => time()], false);
         update_option(self::UNREAD, ['count' => $count, 'time' => time()], true);
         wp_safe_redirect(self::url(['tj_done' => 'connected']));
         exit;
@@ -782,27 +766,40 @@ final class Mailbox
         self::renderFolderBar($folders, $folder, $client->select($folder['name'], true));
         // The search text comes by POST, so names never end up in URLs and server logs.
         $query = isset($_POST['hledat']) && check_admin_referer('tj_mail_search') ? trim(sanitize_text_field(wp_unslash((string) $_POST['hledat']))) : '';
-        $uids = $client->search($query);
+        $filters = ['' => ['Vše', ''], 'hvezdicka' => ['S hvězdičkou', 'FLAGGED'], 'neprectene' => ['Nepřečtené', 'UNSEEN']];
+        $filter = sanitize_key(wp_unslash((string) ($_GET['filtr'] ?? '')));
+        $filter = isset($filters[$filter]) ? $filter : '';
+        $uids = $client->search($query, $filters[$filter][1]);
         $total = count($uids);
         $pages = max(1, (int) ceil($total / self::PER_PAGE));
         $page = $query === '' ? min(max(1, absint($_GET['strana'] ?? 1)), $pages) : 1;
+        $base = array_filter(['slozka' => $folder['name'], 'filtr' => $filter]);
         $shown = array_slice($uids, ($page - 1) * self::PER_PAGE, self::PER_PAGE);
         $summaries = $client->summaries($shown);
         $parents = self::parents();
         $sent = $folder['special'] === 'sent' || $folder['special'] === 'drafts';
         ?>
-        <form method="post" class="tj-mail-search" action="<?php echo esc_url(self::url(['slozka' => $folder['name']])); ?>">
+        <form method="post" class="tj-mail-search" action="<?php echo esc_url(self::url($base)); ?>">
             <?php wp_nonce_field('tj_mail_search'); ?>
             <label class="screen-reader-text" for="tj-mail-find">Hledat v poště</label>
-            <input type="search" id="tj-mail-find" name="hledat" value="<?php echo esc_attr($query); ?>" placeholder="Hledat jméno, adresu nebo text">
+            <span class="tj-suggest tj-search-field">
+                <input type="search" id="tj-mail-find" name="hledat" value="<?php echo esc_attr($query); ?>" placeholder="Hledat jméno, adresu nebo text" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="tj-mail-find-list">
+                <span class="tj-suggest-list" id="tj-mail-find-list" role="listbox" hidden></span>
+            </span>
             <button class="button">Hledat</button>
             <?php if ($query !== '') : ?>
-                <a class="button-link" href="<?php echo esc_url(self::url(['slozka' => $folder['name']])); ?>">Zrušit hledání</a>
+                <a class="button-link" href="<?php echo esc_url(self::url($base)); ?>">Zrušit hledání</a>
             <?php endif; ?>
+            <nav class="tj-segmented tj-mail-filters" aria-label="Filtr zpráv">
+                <?php foreach ($filters as $key => [$label]) : ?>
+                    <a href="<?php echo esc_url(self::url(array_filter(['slozka' => $folder['name'], 'filtr' => $key]))); ?>"<?php echo $key === $filter ? ' aria-current="true"' : ''; ?>><?php if ($key === 'hvezdicka') : ?><span class="dashicons dashicons-star-filled" aria-hidden="true"></span><?php endif; ?><?php echo esc_html($label); ?></a>
+                <?php endforeach; ?>
+            </nav>
             <span class="tj-mail-count"><?php echo esc_html($query === '' ? sprintf('%d %s', $total, Registrations::plural($total, 'zpráva', 'zprávy', 'zpráv')) : sprintf('nalezeno %d', $total)); ?></span>
         </form>
+        <?php self::searchScript(); ?>
         <?php if ($shown === []) : ?>
-            <p class="tj-empty"><?php echo esc_html($query === '' ? 'Složka je prázdná.' : 'Nic nenalezeno.'); ?></p>
+            <p class="tj-empty"><?php echo esc_html($query !== '' ? 'Nic nenalezeno.' : ['' => 'Složka je prázdná.', 'hvezdicka' => 'Žádná zpráva s hvězdičkou.', 'neprectene' => 'Všechno je přečtené.'][$filter]); ?></p>
             <?php
             return;
         endif;
@@ -862,8 +859,8 @@ final class Mailbox
         <?php if ($pages > 1) : ?>
             <div class="tablenav"><div class="tablenav-pages">
                 <span class="displaying-num"><?php echo esc_html("Strana $page z $pages"); ?></span>
-                <?php if ($page > 1) : ?><a class="button" href="<?php echo esc_url(self::url(['slozka' => $folder['name'], 'strana' => $page - 1])); ?>">‹ Novější</a><?php endif; ?>
-                <?php if ($page < $pages) : ?><a class="button" href="<?php echo esc_url(self::url(['slozka' => $folder['name'], 'strana' => $page + 1])); ?>">Starší ›</a><?php endif; ?>
+                <?php if ($page > 1) : ?><a class="button" href="<?php echo esc_url(self::url($base + ['strana' => $page - 1])); ?>">‹ Novější</a><?php endif; ?>
+                <?php if ($page < $pages) : ?><a class="button" href="<?php echo esc_url(self::url($base + ['strana' => $page + 1])); ?>">Starší ›</a><?php endif; ?>
             </div></div>
         <?php endif; ?>
         <?php
@@ -887,28 +884,45 @@ final class Mailbox
     {
         $trash = $folder['special'] === 'trash';
         $junk = self::folderBySpecial($folders, 'junk');
+        // Icon buttons in one compact group; the name is in the tooltip and for screen readers.
+        $button = static function (string $do, string $icon, string $label, string $extra = ''): void {
+            printf(
+                '<button class="tj-icon-btn%s" name="do" value="%s" title="%s" aria-label="%s" data-needs-selection%s><span class="dashicons dashicons-%s" aria-hidden="true"></span></button>',
+                in_array($do, ['trash', 'purge'], true) ? ' is-danger' : '',
+                esc_attr($do),
+                esc_attr($label),
+                esc_attr($label),
+                $extra,
+                esc_attr($icon)
+            );
+        };
+        echo '<span class="tj-toolbar">';
         if ($trash || self::folderBySpecial($folders, 'trash') === null) {
-            echo '<button class="button" name="do" value="purge" data-needs-selection data-confirm="Smazat vybrané zprávy natrvalo? Nejde to vrátit.">Smazat natrvalo</button>';
+            $button('purge', 'trash', 'Smazat natrvalo', ' data-confirm="Smazat vybrané zprávy natrvalo? Nejde to vrátit."');
         } else {
-            echo '<button class="button" name="do" value="trash" data-needs-selection>Smazat</button>';
+            $button('trash', 'trash', 'Smazat');
         }
-        if ($list) {
-            echo '<button class="button" name="do" value="read" data-needs-selection>Přečtené</button>';
-        }
-        echo '<button class="button" name="do" value="unread" data-needs-selection>Nepřečtené</button>';
         if ($folder['special'] === 'junk') {
-            echo '<button class="button" name="do" value="inbox" data-needs-selection>Není spam</button>';
+            $button('inbox', 'yes-alt', 'Není spam');
         } elseif ($junk !== null && ! in_array($folder['special'], ['sent', 'drafts', 'trash'], true)) {
-            echo '<button class="button" name="do" value="junk" data-needs-selection>Spam</button>';
+            $button('junk', 'shield', 'Spam');
         }
+        echo '</span><span class="tj-toolbar">';
+        if ($list) {
+            $button('read', 'email-alt', 'Označit jako přečtené');
+        }
+        $button('unread', 'marker', 'Označit jako nepřečtené');
+        echo '</span>';
         $targets = array_filter($folders, static fn (array $other): bool => $other['name'] !== $folder['name'] && $other['special'] !== 'drafts');
         if ($targets !== []) {
-            echo '<span class="tj-mail-move"><label class="screen-reader-text" for="tj-mail-target-' . ($list ? 'list' : 'one') . '">Přesunout do složky</label>';
-            echo '<select name="cil" id="tj-mail-target-' . ($list ? 'list' : 'one') . '"><option value="">Přesunout do…</option>';
+            // Choosing a folder moves at once.
+            $id = 'tj-mail-target-' . ($list ? 'list' : 'one');
+            echo '<span class="tj-mail-move"><span class="dashicons dashicons-portfolio" aria-hidden="true"></span><label class="screen-reader-text" for="' . $id . '">Přesunout do složky</label>';
+            echo '<select name="cil" id="' . $id . '" data-move><option value="">Přesunout do…</option>';
             foreach ($targets as $target) {
                 printf('<option value="%s">%s</option>', esc_attr($target['name']), esc_html(self::folderLabel($target)));
             }
-            echo '</select><button class="button" name="do" value="move" data-needs-selection data-needs-target>Přesunout</button></span>';
+            echo '</select><button class="screen-reader-text" name="do" value="move" data-needs-selection data-needs-target data-move-button>Přesunout</button></span>';
         }
     }
 
@@ -923,6 +937,68 @@ final class Mailbox
             $starred ? 'Odebrat hvězdičku' : 'Označit hvězdičkou',
             $starred ? 'filled' : 'empty'
         );
+    }
+
+    /** Suggestions under the search box: this season's parents (name, e-mail, children); picking one searches for the address. */
+    private static function searchScript(): void
+    {
+        $people = [];
+        foreach (self::parents() as $email => $info) {
+            $people[] = ['email' => strtolower((string) $email), 'name' => $info['name'], 'children' => $info['children']];
+        }
+        if ($people === []) {
+            return;
+        }
+        ?>
+        <script>
+            (() => {
+                const people = <?php echo wp_json_encode($people, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE); ?>;
+                const input = document.getElementById('tj-mail-find');
+                const box = input.closest('.tj-suggest');
+                const list = box.querySelector('.tj-suggest-list');
+                let items = [];
+                let active = -1;
+                const el = (tag, text) => { const node = document.createElement(tag); node.textContent = text; return node; };
+                const close = () => { list.hidden = true; active = -1; input.setAttribute('aria-expanded', 'false'); };
+                const mark = (index) => {
+                    active = index;
+                    Array.from(list.children).forEach((item, i) => item.setAttribute('aria-selected', String(i === index)));
+                    list.children[index]?.scrollIntoView({ block: 'nearest' });
+                };
+                const pick = (person) => { input.value = person.email; close(); input.form.requestSubmit(); };
+                const open = () => {
+                    const query = input.value.trim().toLowerCase();
+                    if (query.length < 2) return close();
+                    items = people.filter((person) => (person.email + ' ' + person.name + ' ' + person.children).toLowerCase().includes(query)).slice(0, 40);
+                    if (!items.length) return close();
+                    list.replaceChildren(...items.map((person, i) => {
+                        const item = el('span', '');
+                        item.setAttribute('role', 'option');
+                        item.dataset.i = String(i);
+                        item.append(el('strong', person.name.trim() || person.email), el('span', person.email), el('small', person.children));
+                        return item;
+                    }));
+                    list.hidden = false;
+                    input.setAttribute('aria-expanded', 'true');
+                };
+                input.addEventListener('input', open);
+                input.addEventListener('blur', () => setTimeout(close, 120));
+                input.addEventListener('keydown', (event) => {
+                    if (list.hidden) return;
+                    if (event.key === 'ArrowDown') { mark(Math.min(active + 1, items.length - 1)); event.preventDefault(); }
+                    else if (event.key === 'ArrowUp') { mark(Math.max(active - 1, 0)); event.preventDefault(); }
+                    else if (event.key === 'Enter' && active >= 0) { pick(items[active]); event.preventDefault(); }
+                    else if (event.key === 'Escape') { close(); event.preventDefault(); }
+                });
+                list.addEventListener('mousedown', (event) => {
+                    const item = event.target.closest('[data-i]');
+                    if (!item) return;
+                    event.preventDefault();
+                    pick(items[Number(item.dataset.i)]);
+                });
+            })();
+        </script>
+        <?php
     }
 
     /** Select all, buttons that need a selection or a target folder, and confirmations. */
@@ -952,6 +1028,11 @@ final class Mailbox
                         if (all) all.checked = boxes().length > 0 && boxes().every((box) => box.checked);
                     };
                     all?.addEventListener('change', () => { boxes().forEach((box) => { box.checked = all.checked; }); update(); });
+                    form.querySelector('[data-move]')?.addEventListener('change', () => {
+                        update();
+                        const button = form.querySelector('[data-move-button]');
+                        if (target?.value && button && !button.disabled) form.requestSubmit(button);
+                    });
                     form.addEventListener('change', update);
                     update();
                 });
@@ -1083,11 +1164,11 @@ final class Mailbox
             <?php self::renderParent($parent, false); ?>
             <?php $others = array_filter(array_merge($message->addresses('to'), $message->addresses('cc')), static fn (array $person): bool => $person['email'] !== self::ownAddress()); ?>
             <p class="tj-mail-actions">
-                <a class="button button-primary" href="<?php echo esc_url(self::url(['slozka' => $folder['name'], 'odpovedet' => $uid])); ?>">Odpovědět</a>
+                <a class="button button-primary" href="<?php echo esc_url(self::url(['slozka' => $folder['name'], 'odpovedet' => $uid])); ?>"><span class="dashicons dashicons-undo" aria-hidden="true"></span> Odpovědět</a>
                 <?php if (count($others) > 0 && count($others) + count($message->addresses('from')) > 1) : ?>
-                    <a class="button" href="<?php echo esc_url(self::url(['slozka' => $folder['name'], 'odpovedet' => $uid, 'vsem' => 1])); ?>">Odpovědět všem</a>
+                    <a class="button" href="<?php echo esc_url(self::url(['slozka' => $folder['name'], 'odpovedet' => $uid, 'vsem' => 1])); ?>"><span class="dashicons dashicons-groups" aria-hidden="true"></span> Odpovědět všem</a>
                 <?php endif; ?>
-                <a class="button" href="<?php echo esc_url(self::url(['slozka' => $folder['name'], 'preposlat' => $uid])); ?>">Přeposlat</a>
+                <a class="button" href="<?php echo esc_url(self::url(['slozka' => $folder['name'], 'preposlat' => $uid])); ?>"><span class="dashicons dashicons-redo" aria-hidden="true"></span> Přeposlat</a>
             </p>
             <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" class="tj-mail-bulk tj-mail-one">
                 <?php self::actionFields($folder, 'message'); ?>
@@ -1096,8 +1177,8 @@ final class Mailbox
                 <?php self::renderActions($folders, $folder, false); ?>
                 <?php if ($newer !== null || $older !== null) : ?>
                     <span class="tj-push tj-mail-nav">
-                        <?php if ($newer !== null) : ?><a class="button" href="<?php echo esc_url(self::url(['slozka' => $folder['name'], 'zprava' => $newer])); ?>" title="Novější zpráva">‹</a><?php endif; ?>
-                        <?php if ($older !== null) : ?><a class="button" href="<?php echo esc_url(self::url(['slozka' => $folder['name'], 'zprava' => $older])); ?>" title="Starší zpráva">›</a><?php endif; ?>
+                        <?php if ($newer !== null) : ?><a class="tj-icon-btn" href="<?php echo esc_url(self::url(['slozka' => $folder['name'], 'zprava' => $newer])); ?>" title="Novější zpráva" aria-label="Novější zpráva"><span class="dashicons dashicons-arrow-left-alt2" aria-hidden="true"></span></a><?php endif; ?>
+                        <?php if ($older !== null) : ?><a class="tj-icon-btn" href="<?php echo esc_url(self::url(['slozka' => $folder['name'], 'zprava' => $older])); ?>" title="Starší zpráva" aria-label="Starší zpráva"><span class="dashicons dashicons-arrow-right-alt2" aria-hidden="true"></span></a><?php endif; ?>
                     </span>
                 <?php endif; ?>
             </form>
@@ -1256,6 +1337,12 @@ final class Mailbox
                 <?php if ($originalFiles !== []) : ?>
                     <p class="tj-check"><input type="checkbox" id="tj-mail-original-files" name="puvodni_prilohy" value="1" checked> <label for="tj-mail-original-files"><?php echo esc_html('Přeposlat i přílohy: ' . implode(', ', array_column($originalFiles, 'name'))); ?></label></p>
                 <?php endif; ?>
+                <p class="tj-check">
+                    <input type="hidden" name="sablona" value="0">
+                    <input type="checkbox" id="tj-mail-template" name="sablona" value="1"<?php checked(self::useTemplate()); ?>>
+                    <label for="tj-mail-template">V šabloně webu</label>
+                    <?php echo Registrations::tip('Logo, barevný proužek a patička webu. Bez šablony odejde obyčejný e-mail jen s textem. Volba se pamatuje pro příště.'); // phpcs:ignore WordPress.Security.EscapeOutput ?>
+                </p>
                 <p>
                     <label for="tj-mail-files">Přílohy <?php echo Registrations::tip('Dohromady nejvýš ' . size_format($limit) . '. Velké soubory pošlete jako odkaz.'); // phpcs:ignore WordPress.Security.EscapeOutput ?></label>
                     <input type="file" multiple id="tj-mail-files" name="prilohy[]" data-limit="<?php echo esc_attr((string) $limit); ?>">
@@ -1451,7 +1538,8 @@ final class Mailbox
                 $quote = '';
             }
         }
-        wp_send_json_success(['html' => MailLayout::wrap(MailLayout::textToHtml(wp_unslash((string) ($_POST['text'] ?? ''))) . $quote)]);
+        $body = MailLayout::textToHtml(wp_unslash((string) ($_POST['text'] ?? ''))) . $quote;
+        wp_send_json_success(['html' => self::templateChosen() ? MailLayout::wrap($body) : MailLayout::plain($body)]);
     }
 
     public function send(): never
@@ -1489,7 +1577,9 @@ final class Mailbox
             }
             $quote = $original === null || empty($_POST['citovat']) ? '' : ($forward ? self::forwardQuote($original) : self::quote($original));
             $html = MailLayout::textToHtml($text) . $quote;
-            $wrapped = MailLayout::wrap($html);
+            $template = self::templateChosen();
+            update_user_meta(get_current_user_id(), self::TEMPLATE, $template ? '1' : '0');
+            $wrapped = $template ? MailLayout::wrap($html) : MailLayout::plain($html);
             $from = Season::current()->contactEmail();
             $messageId = '<' . gmdate('YmdHis') . '.' . bin2hex(random_bytes(6)) . '@' . (wp_parse_url(home_url(), PHP_URL_HOST) ?: 'taborovajizda.cz') . '>';
             $headers = ["From: Táborová jízda <$from>", 'Content-Type: text/html; charset=UTF-8'];
@@ -2007,7 +2097,25 @@ define('TJ_MAIL_PASSWORD', 'sem heslo pro aplikace');</pre>
             .tj-mail-bulk[hidden] { display: none; }
             .tj-mail-one.tj-mail-bulk { position: static; background: none; border: 0; box-shadow: none; border-top: 1px solid var(--tj-line); border-radius: 0; padding: 12px 0 0; margin-top: 8px; }
             .tj-mail-picked { margin-right: 6px; }
-            .tj-mail-move { display: inline-flex; gap: 4px; }
+            .tj-mail-move { position: relative; display: inline-flex; align-items: center; }
+            .tj-mail-move > .dashicons { position: absolute; left: 9px; width: 16px; height: 16px; font-size: 16px; color: var(--tj-muted); pointer-events: none; }
+            .tj-mail-move select { min-height: 32px; padding: 0 28px 0 32px; border: 1px solid var(--tj-line); border-radius: 8px; background-color: #fff; font-size: 13px; }
+            .tj-mail-move select:hover { border-color: #c3c4c7; }
+            .tj-toolbar { display: inline-flex; align-items: center; gap: 2px; padding: 2px; border: 1px solid var(--tj-line); border-radius: 10px; background: #fff; }
+            .tj-icon-btn { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 28px; padding: 0; border: 0; border-radius: 7px; background: none; color: #50575e; cursor: pointer; text-decoration: none; line-height: 1; transition: background-color .12s ease-out, color .12s ease-out; }
+            .tj-icon-btn .dashicons { width: 18px; height: 18px; font-size: 18px; line-height: 1; }
+            .tj-icon-btn:hover, .tj-icon-btn:focus-visible { background: var(--tj-soft); color: var(--tj-ink); }
+            .tj-icon-btn:active { transform: scale(.94); }
+            .tj-icon-btn.is-danger:hover, .tj-icon-btn.is-danger:focus-visible { background: #fcf0f1; color: #b32d2e; }
+            .tj-icon-btn:disabled { opacity: .4; cursor: default; background: none; }
+            .tj-mail-nav { display: inline-flex; gap: 2px; padding: 2px; border: 1px solid var(--tj-line); border-radius: 10px; background: #fff; }
+            .tj-mail-actions .button .dashicons { width: 16px; height: 16px; font-size: 16px; line-height: 1; }
+            .tj-mail-actions .button { display: inline-flex; align-items: center; gap: 6px; }
+            .tj-mail-filters { margin-left: 4px; }
+            .tj-mail-filters a { display: inline-flex; align-items: center; gap: 4px; }
+            .tj-mail-filters .dashicons { width: 14px; height: 14px; font-size: 14px; color: #dba617; }
+            .tj-search-field { display: inline-block; width: 24rem; max-width: 100%; }
+            .tj-search-field input[type=search] { width: 100%; }
             .tj-mail-empty-row { margin: 0 0 8px; text-align: right; }
             .tj-mail-empty-row[hidden] { display: none; }
 

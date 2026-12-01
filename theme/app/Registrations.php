@@ -284,7 +284,8 @@ final class Registrations
 
     public static function unavailableNotice(): void
     {
-        echo '<div class="notice notice-warning inline"><p>Databáze přihlášek není v tomto prostředí dostupná. Údaje jsou k dispozici v administraci webu, který má připojení k databázi (produkce, případně stage).</p></div>';
+        // Not connected (or the saved login stopped working): the form to connect it.
+        DatabaseLogin::render();
     }
 
     /** Sends a CSV download and ends the request: UTF-8 with BOM and semicolons, so Czech Excel opens it with the right encoding and columns. */

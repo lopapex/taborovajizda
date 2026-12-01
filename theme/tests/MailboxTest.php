@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 $app = dirname(__DIR__) . '/app';
-foreach (['Mail/ImapException', 'Mail/ImapLiteral', 'Mail/ImapClient', 'Mail/MimeMessage', 'Mail/MimeBuilder', 'MailLayout', 'Mailbox'] as $file) {
+foreach (['Mail/ImapException', 'Mail/ImapLiteral', 'Mail/ImapClient', 'Mail/MimeMessage', 'Mail/MimeBuilder', 'MailLayout', 'Mailbox', 'Secret'] as $file) {
     require_once "$app/$file.php";
 }
 
@@ -11,6 +11,7 @@ use TaborovaJizda\Theme\Mail\ImapClient;
 use TaborovaJizda\Theme\Mail\MimeBuilder;
 use TaborovaJizda\Theme\Mail\MimeMessage;
 use TaborovaJizda\Theme\Mailbox;
+use TaborovaJizda\Theme\Secret;
 
 $fail = static function (string $message): never {
     fwrite(STDERR, $message . "\n");
@@ -200,11 +201,11 @@ if (preg_match("/(?<!\r)\n/", $copy)) {
 // The password typed in Pošta: stored encrypted, opened only with the same key (WordPress ships sodium_compat when PHP has no sodium).
 if (function_exists('sodium_crypto_secretbox')) {
     $key = str_repeat('k', SODIUM_CRYPTO_SECRETBOX_KEYBYTES);
-    $secret = Mailbox::encrypt('abc def ěš', $key);
-    if (str_contains(base64_decode($secret), 'abc def') || Mailbox::decrypt($secret, $key) !== 'abc def ěš') {
+    $secret = Secret::encrypt('abc def ěš', $key);
+    if (str_contains(base64_decode($secret), 'abc def') || Secret::decrypt($secret, $key) !== 'abc def ěš') {
         $fail('The mailbox password is encrypted and decrypted');
     }
-    if (Mailbox::decrypt($secret, str_repeat('x', SODIUM_CRYPTO_SECRETBOX_KEYBYTES)) !== null || Mailbox::decrypt('nonsense', $key) !== null) {
+    if (Secret::decrypt($secret, str_repeat('x', SODIUM_CRYPTO_SECRETBOX_KEYBYTES)) !== null || Secret::decrypt('nonsense', $key) !== null) {
         $fail('A wrong key or broken value gives no password');
     }
 }

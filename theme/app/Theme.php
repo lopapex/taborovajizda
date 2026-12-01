@@ -53,6 +53,7 @@ final class Theme
         if (is_admin()) {
             (new AdminMenu())->register();
             (new ChildrenList())->register();
+            (new DatabaseLogin())->register();
             (new Mailbox())->register();
             (new ParentContacts())->register();
             (new RegistrationEmail())->register();

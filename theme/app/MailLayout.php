@@ -60,6 +60,13 @@ final class MailLayout
     }
 
     /** Plain text typed by an administrator as HTML: paragraphs, line breaks and clickable links. */
+    /** A plain e-mail without the site template: just the text in a readable font. */
+    public static function plain(string $body): string
+    {
+        return '<!doctype html><html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>p{margin:0 0 14px}</style></head>'
+            . '<body style="margin:0;padding:16px;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.55;color:#1d2327;background:#fff">' . $body . '</body></html>';
+    }
+
     public static function textToHtml(string $text): string
     {
         $paragraphs = preg_split('/\n\s*\n/', trim(str_replace(["\r\n", "\r"], "\n", $text))) ?: [];
