@@ -158,7 +158,7 @@ final class ParentMail
         $job = self::job();
         if (! is_array($job) && ($selected === null || $contacts === [])) {
             if ($selected === null) {
-                echo '<div class="notice notice-info inline"><p>Napsat rodičům jde vždy jen jednomu ročníku. Rodičům ze všech ročníků najednou můžete napsat z vlastní pošty (Kopírovat adresy do Skryté kopie) nebo přes rozesílací službu (CSV níže).</p></div>';
+                echo '<div class="notice notice-info inline"><p>Všem rodičům jde napsat vždy jen jednomu ročníku. Rodičům ze všech ročníků najednou můžete napsat z vlastní pošty (Kopírovat adresy do Skryté kopie) nebo přes rozesílací službu (CSV níže).</p></div>';
             }
             return false;
         }

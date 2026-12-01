@@ -25,7 +25,8 @@ final class ParentContacts
 
     public function addPage(): void
     {
-        add_submenu_page(Registrations::MENU, 'Napsat rodičům', 'Napsat rodičům', 'manage_options', self::PAGE, [$this, 'render']);
+        // A tab of Pošta (Mailbox::TABS); its menu entry is hidden.
+        add_submenu_page(Registrations::MENU, 'Pošta – všem rodičům', 'Všem rodičům', 'manage_options', self::PAGE, [$this, 'render']);
     }
 
     public function render(): void
@@ -34,7 +35,8 @@ final class ParentContacts
             wp_die('Nemáte oprávnění zobrazit kontakty rodičů.');
         }
 
-        echo '<div class="wrap"><h1>Napsat rodičům</h1>';
+        echo '<div class="wrap">';
+        Mailbox::renderTabs('rodice');
         try {
             $registrations = new Registrations();
             $seasons = $registrations->seasons();

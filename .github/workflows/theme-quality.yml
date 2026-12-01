@@ -53,6 +53,8 @@ jobs:
           php theme/tests/RegistrationEmailTest.php
           php theme/tests/QrCodeTest.php
           php theme/tests/PaymentTest.php
+          php theme/tests/RetentionTest.php
+          php theme/tests/MailboxTest.php
 
       - name: Verify release-only files stay untracked
         working-directory: .
