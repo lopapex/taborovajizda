@@ -1138,7 +1138,6 @@ final class Mailbox
         $older = $position !== false && isset($all[$position + 1]) ? $all[$position + 1] : null;
         $parent = self::parentFor(array_merge($message->addresses('from'), $message->addresses('to'), $message->addresses('cc'), $message->addresses('reply-to')), self::parents(), self::ownAddress());
         $back = self::url(['slozka' => $folder['name']]);
-        $images = isset($_GET['obrazky']);
         ?>
         <p class="tj-mail-back"><a class="tj-back" href="<?php echo esc_url($back); ?>"><span class="dashicons dashicons-arrow-left-alt2" aria-hidden="true"></span><?php echo esc_html(self::folderLabel($folder)); ?></a></p>
         <div class="tj-card tj-mail-head">
@@ -1196,14 +1195,32 @@ final class Mailbox
             echo '</ul>';
         }
         if (trim($message->html) !== '') {
-            $remote = (bool) preg_match('~<img\b[^>]*\bsrc\s*=\s*["\']?\s*(https?:)?//~i', $message->html) || (bool) preg_match('~url\(\s*["\']?(https?:)?//~i', $message->html);
-            if ($remote && ! $images) {
-                printf('<p class="tj-mail-images">Obrázky z internetu jsou skryté, aby odesílatel nepoznal, že jste zprávu otevřeli. <a href="%s">Zobrazit obrázky</a></p>', esc_url(self::url(['slozka' => $folder['name'], 'zprava' => $uid, 'obrazky' => 1])));
-            }
+            // The whole e-mail at once, pictures included: the frame grows to its content (it may be read
+            // from here because it is same-origin; without allow-scripts nothing inside can run).
             printf(
-                '<iframe class="tj-mail-body" title="Text zprávy" sandbox="allow-popups allow-popups-to-escape-sandbox" srcdoc="%s"></iframe>',
-                htmlspecialchars(self::document($message, $images), ENT_QUOTES, 'UTF-8', true)
+                '<iframe class="tj-mail-body" title="Text zprávy" sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox" srcdoc="%s" data-fit></iframe>',
+                htmlspecialchars(self::document($message, true), ENT_QUOTES, 'UTF-8', true)
             );
+            ?>
+            <script>
+                (() => {
+                    const frame = document.querySelector('.tj-mail-body[data-fit]');
+                    const fit = () => {
+                        const page = frame.contentDocument?.documentElement;
+                        if (page) {
+                            // The height of the content itself (scrollHeight never drops below the frame's own height).
+                            frame.style.height = Math.ceil(page.getBoundingClientRect().height) + 2 + 'px';
+                        }
+                    };
+                    frame.addEventListener('load', () => {
+                        fit();
+                        frame.contentDocument?.querySelectorAll('img').forEach((image) => image.addEventListener('load', fit));
+                        new ResizeObserver(fit).observe(frame.contentDocument.documentElement);
+                    });
+                    window.addEventListener('resize', fit);
+                })();
+            </script>
+            <?php
         } else {
             printf('<div class="tj-card tj-mail-text">%s</div>', make_clickable(nl2br(esc_html($message->text), false)));
         }
@@ -2207,7 +2224,7 @@ final class Mailbox
             .tj-mail-files span { color: var(--tj-muted); font-size: 12px; }
             .tj-mail-files .dashicons { font-size: 16px; width: 16px; height: 16px; }
             .tj-mail-images { background: #fcf9e8; border: 1px solid #f0e2a8; border-radius: 10px; padding: 8px 12px; }
-            .tj-mail-body { width: 100%; height: 70vh; min-height: 24rem; border: 1px solid var(--tj-line); border-radius: var(--tj-radius); background: #fff; margin-top: 1rem; }
+            .tj-mail-body { display: block; width: 100%; height: 70vh; min-height: 12rem; border: 1px solid var(--tj-line); border-radius: var(--tj-radius); background: #fff; margin-top: 1rem; }
             .tj-mail-text { white-space: normal; word-break: break-word; background: #fff; border: 1px solid var(--tj-line); border-radius: var(--tj-radius); padding: 16px 20px; margin-top: 1rem; }
 
             /* Writing: one header with the Komu switch, compact form, preview on request */
