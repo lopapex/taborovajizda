@@ -17,6 +17,7 @@
   "registration": {
     "status": "open",
     "remainingPlaces": null,
-    "externalSeasonKey": "9"
+    "externalSeasonKey": "9",
+    "bindingReservation": true
   }
 }
