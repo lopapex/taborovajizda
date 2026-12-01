@@ -17,10 +17,13 @@ use TaborovaJizda\Theme\Season\Season;
  * their phone, so the contact is in one place. Nothing from the mailbox is
  * stored on the web; every page reads the server again.
  *
- * Login in wp-config.php (never in the database or Git):
+ * Login: either in wp-config.php (wins when present)
  *   define('TJ_MAIL_USER', 'info@taborovajizda.cz');
  *   define('TJ_MAIL_PASSWORD', '…');
  *   define('TJ_MAIL_IMAP', 'ssl://imap.seznam.cz:993'); // optional
+ * or typed in Pošta → Připojit schránku by an administrator, for sites whose files
+ * nobody can edit: the app password is then stored encrypted (sodium secretbox,
+ * key from the WordPress salts in wp-config.php), never in plain text or in Git.
  */
 final class Mailbox
 {
@@ -33,6 +36,8 @@ final class Mailbox
     private const FOLDER = 'tj_mail_folder';
     /** Nonce of Napsat from Seznam dětí: the address comes by POST, never in the URL. */
     public const WRITE_TO = 'tj_mail_to';
+    /** Option and admin-post action of the login typed in the administration. */
+    private const LOGIN = 'tj_mail_login';
     private const UNREAD = 'tj_mail_unread';
     /** How long the unread count in the menu is trusted before it is asked again in the background. */
     private const UNREAD_AGE = 300;
@@ -48,6 +53,7 @@ final class Mailbox
         add_action('wp_ajax_' . self::PREVIEW, [$this, 'preview']);
         add_action('admin_post_' . self::ACTION, [$this, 'act']);
         add_action('admin_post_' . self::FOLDER, [$this, 'folderAction']);
+        add_action('admin_post_' . self::LOGIN, [$this, 'saveLogin']);
         add_action('wp_ajax_' . self::UNREAD, [$this, 'refreshUnread']);
         add_action('admin_footer', [self::class, 'unreadScript']);
         add_action('admin_menu', [self::class, 'menuBubble'], 10000);
@@ -186,7 +192,93 @@ final class Mailbox
 
     public static function configured(): bool
     {
+        // An unreadable saved password (new salts in wp-config.php) shows the Připojit form again.
+        return self::credentials() !== null;
+    }
+
+    private static function fromConfig(): bool
+    {
         return defined('TJ_MAIL_USER') && defined('TJ_MAIL_PASSWORD') && (string) TJ_MAIL_USER !== '' && (string) TJ_MAIL_PASSWORD !== '';
+    }
+
+    /** @return ?array{user: string, password: string, source: string} The login from wp-config.php, else the one saved in Pošta. */
+    private static function credentials(): ?array
+    {
+        if (self::fromConfig()) {
+            return ['user' => (string) TJ_MAIL_USER, 'password' => (string) TJ_MAIL_PASSWORD, 'source' => 'config'];
+        }
+        $saved = get_option(self::LOGIN);
+        if (! is_array($saved) || ($saved['secret'] ?? '') === '') {
+            return null;
+        }
+        $password = self::decrypt((string) $saved['secret']);
+
+        // The address always follows the contact e-mail in the settings.
+        return $password === null ? null : ['user' => Season::current()->contactEmail(), 'password' => $password, 'source' => 'admin'];
+    }
+
+    /** The key comes from the salts in wp-config.php, so a copy of the database alone cannot open the password. */
+    private static function key(): string
+    {
+        return sodium_crypto_generichash('tj-mail-login|' . wp_salt('auth') . wp_salt('secure_auth'), '', SODIUM_CRYPTO_SECRETBOX_KEYBYTES);
+    }
+
+    public static function encrypt(string $password, ?string $key = null): string
+    {
+        $nonce = random_bytes(SODIUM_CRYPTO_SECRETBOX_NONCEBYTES);
+
+        return base64_encode($nonce . sodium_crypto_secretbox($password, $nonce, $key ?? self::key()));
+    }
+
+    public static function decrypt(string $secret, ?string $key = null): ?string
+    {
+        $raw = base64_decode($secret, true);
+        if ($raw === false || strlen($raw) <= SODIUM_CRYPTO_SECRETBOX_NONCEBYTES) {
+            return null;
+        }
+        try {
+            $password = sodium_crypto_secretbox_open(substr($raw, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES), substr($raw, 0, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES), $key ?? self::key());
+        } catch (\Throwable) {
+            return null;
+        }
+
+        // A changed salt (new keys in wp-config.php) makes it unreadable: the box then asks to connect again.
+        return is_string($password) ? $password : null;
+    }
+
+    /** Připojit schránku (checked against the server before it is saved) or Odpojit. */
+    public function saveLogin(): never
+    {
+        if (! current_user_can('manage_options')) {
+            wp_die('Nemáte oprávnění.', '', ['response' => 403]);
+        }
+        check_admin_referer(self::LOGIN);
+        if (sanitize_key(wp_unslash((string) ($_POST['do'] ?? ''))) === 'disconnect') {
+            delete_option(self::LOGIN);
+            delete_option(self::UNREAD);
+            wp_safe_redirect(self::url(['tj_done' => 'disconnected']));
+            exit;
+        }
+        // The address is fixed: the camp's contact e-mail from the settings, never typed.
+        $user = Season::current()->contactEmail();
+        // The password is used as typed (no sanitizing, it is never printed); only outer spaces from copying go.
+        $password = trim(wp_unslash((string) ($_POST['heslo'] ?? '')));
+        if (! is_email($user) || $password === '') {
+            wp_safe_redirect(self::url(['tj_done' => 'login_missing']));
+            exit;
+        }
+        try {
+            $client = new ImapClient(defined('TJ_MAIL_IMAP') ? (string) TJ_MAIL_IMAP : self::DEFAULT_IMAP);
+            $client->login($user, $password);
+            $count = $client->unseen('INBOX');
+        } catch (ImapException) {
+            wp_safe_redirect(self::url(['tj_done' => 'login_failed']));
+            exit;
+        }
+        update_option(self::LOGIN, ['user' => $user, 'secret' => self::encrypt($password), 'by' => (string) wp_get_current_user()->display_name, 'time' => time()], false);
+        update_option(self::UNREAD, ['count' => $count, 'time' => time()], true);
+        wp_safe_redirect(self::url(['tj_done' => 'connected']));
+        exit;
     }
 
     /** Sending really happens only on production; elsewhere wp_mail is simulated and the mailbox is only read. */
@@ -197,8 +289,12 @@ final class Mailbox
 
     private static function connect(): ImapClient
     {
+        $login = self::credentials();
+        if ($login === null) {
+            throw new ImapException('Schránka není připojená nebo její uložené heslo už nejde přečíst. Připojte ji znovu.');
+        }
         $client = new ImapClient(defined('TJ_MAIL_IMAP') ? (string) TJ_MAIL_IMAP : self::DEFAULT_IMAP);
-        $client->login((string) TJ_MAIL_USER, (string) TJ_MAIL_PASSWORD);
+        $client->login($login['user'], $login['password']);
 
         return $client;
     }
@@ -480,6 +576,18 @@ final class Mailbox
             '<ul class="tj-folders-tools"><li><a href="%s"><span><span class="dashicons dashicons-admin-generic" aria-hidden="true"></span> E-mail po přihlášce</span></a></li></ul>',
             esc_url(admin_url('admin.php?page=' . self::TABS['potvrzeni'][1]))
         );
+        $saved = self::fromConfig() ? null : get_option(self::LOGIN);
+        if (is_array($saved)) {
+            printf(
+                '<form method="post" class="tj-disconnect" action="%s"><input type="hidden" name="action" value="%s"><input type="hidden" name="do" value="disconnect">%s'
+                . '<button class="button-link" data-confirm="%s" title="%s"><span class="dashicons dashicons-lock" aria-hidden="true"></span> Odpojit schránku</button></form>',
+                esc_url(admin_url('admin-post.php')),
+                esc_attr(self::LOGIN),
+                wp_nonce_field(self::LOGIN, '_wpnonce', true, false),
+                esc_attr('Odpojit schránku? Uložené heslo se z webu smaže a Pošta se bude muset připojit znovu.'),
+                esc_attr('Připojil(a) ' . ($saved['by'] ?? '') . ', ' . wp_date('j. n. Y', (int) ($saved['time'] ?? 0)))
+            );
+        }
         echo '</nav>';
     }
 
@@ -1516,7 +1624,7 @@ final class Mailbox
 
     private static function ownAddress(): string
     {
-        return strtolower(defined('TJ_MAIL_USER') ? (string) TJ_MAIL_USER : Season::current()->contactEmail());
+        return strtolower(self::fromConfig() ? (string) TJ_MAIL_USER : Season::current()->contactEmail());
     }
 
     /** @return list<string>|null Valid addresses, or null when one is invalid. */
@@ -1646,6 +1754,10 @@ final class Mailbox
             'inbox' => ['success', 'Vráceno do Doručených: %s.'],
             'move' => ['success', 'Přesunuto: %s.'],
             'folder_created' => ['success', 'Složka je vytvořená.'],
+            'connected' => ['success', 'Schránka je připojená. Heslo je na webu uložené zašifrované.'],
+            'disconnected' => ['success', 'Schránka je odpojená a heslo z webu smazané.'],
+            'login_failed' => ['error', 'Přihlášení se nepovedlo: zkontrolujte heslo pro aplikace. Nic se neuložilo.'],
+            'login_missing' => ['error', 'Vyplňte heslo pro aplikace.'],
             'folder_renamed' => ['success', 'Složka je přejmenovaná.'],
             'folder_deleted' => ['success', 'Složka je smazaná, zprávy z ní jsou v Koši: %s.'],
         ];
@@ -1662,20 +1774,34 @@ final class Mailbox
 
     private static function renderSetup(): void
     {
+        self::notices();
         ?>
-        <div class="tj-mail-tool">
-            <div class="tj-state is-warn">
-                <p><strong>Pošta zatím není připojená.</strong> Nástroj čte schránku <?php echo esc_html(Season::current()->contactEmail()); ?> na Seznamu přes IMAP a odpovídá v šabloně webu.</p>
-            </div>
-            <ol class="tj-steps">
-                <li>Ve webmailu Seznamu si v nastavení zabezpečení vytvořte <strong>heslo pro aplikace</strong> (lepší než hlavní heslo schránky; jde kdykoli zrušit).</li>
-                <li>Do <code>wp-config.php</code> na serveru vložte nad řádek <code>/* That's all, stop editing! */</code>:
-                    <pre>define('TJ_MAIL_USER', '<?php echo esc_html(Season::current()->contactEmail()); ?>');
+        <div class="tj-mail-tool tj-mail-setup">
+            <form method="post" class="tj-card" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
+                <input type="hidden" name="action" value="<?php echo esc_attr(self::LOGIN); ?>">
+                <input type="hidden" name="do" value="connect">
+                <?php wp_nonce_field(self::LOGIN); ?>
+                <h2>Připojit schránku</h2>
+                <p class="tj-lead">Pošta čte schránku tábora na Seznamu a odpovídá v šabloně webu.
+                    <?php echo Registrations::tip('Heslo pro aplikace vytvoříte ve webmailu Seznamu: Nastavení → Zabezpečení → Hesla pro aplikace. Jde kdykoli zrušit a do webmailu se s ním přihlásit nedá. Web ho uloží zašifrované; klíč je v souboru wp-config.php, ne v databázi.'); // phpcs:ignore WordPress.Security.EscapeOutput ?>
+                </p>
+                <p>
+                    <label for="tj-mail-user">E-mail schránky <?php echo Registrations::tip('Kontaktní e-mail tábora z nastavení webu. Tady se nemění.'); // phpcs:ignore WordPress.Security.EscapeOutput ?></label>
+                    <input type="email" id="tj-mail-user" class="regular-text" readonly autocomplete="username" value="<?php echo esc_attr(Season::current()->contactEmail()); ?>">
+                </p>
+                <p>
+                    <label for="tj-mail-password">Heslo pro aplikace</label>
+                    <input type="password" id="tj-mail-password" name="heslo" class="regular-text" required autocomplete="new-password" spellcheck="false">
+                </p>
+                <p class="tj-actions"><button class="button button-primary">Připojit</button> <span class="description">Web nejdřív zkusí přihlášení; uloží jen funkční heslo.</span></p>
+            </form>
+            <details class="tj-more">
+                <summary>Jde to i přes soubor wp-config.php</summary>
+                <p>Kdo má přístup k souborům serveru, může místo formuláře vložit nad řádek <code>/* That's all, stop editing! */</code>:</p>
+                <pre>define('TJ_MAIL_USER', '<?php echo esc_html(Season::current()->contactEmail()); ?>');
 define('TJ_MAIL_PASSWORD', 'sem heslo pro aplikace');</pre>
-                </li>
-                <li>Obnovte tuto stránku.</li>
-            </ol>
-            <p class="description">Heslo zůstane jen v souboru na serveru, ne v databázi ani v Gitu. Na webu se z pošty nic neukládá.</p>
+                <p class="description">Údaje ze souboru mají přednost před formulářem.</p>
+            </details>
         </div>
         <?php
     }
@@ -1753,6 +1879,10 @@ define('TJ_MAIL_PASSWORD', 'sem heslo pro aplikace');</pre>
             .tj-folder-new .button { justify-self: start; }
             .tj-folders-tools { border-top: 1px solid var(--tj-line); margin-top: 12px !important; padding-top: 10px; }
             .tj-folders-tools a { color: var(--tj-muted); font-size: 13px; }
+            .tj-disconnect { margin: 2px 0 0; }
+            .tj-disconnect .button-link { display: flex; align-items: center; gap: 10px; padding: 7px 12px; color: var(--tj-muted); font-size: 13px; text-decoration: none; }
+            .tj-disconnect .button-link:hover { color: #b32d2e; }
+            .tj-mail-setup { max-width: 34rem; }
 
             /* Main surface */
             .tj-folder-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 12px; }

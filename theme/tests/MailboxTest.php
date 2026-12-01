@@ -197,4 +197,16 @@ if (preg_match("/(?<!\r)\n/", $copy)) {
     $fail('The sent copy uses CRLF line ends');
 }
 
+// The password typed in Pošta: stored encrypted, opened only with the same key (WordPress ships sodium_compat when PHP has no sodium).
+if (function_exists('sodium_crypto_secretbox')) {
+    $key = str_repeat('k', SODIUM_CRYPTO_SECRETBOX_KEYBYTES);
+    $secret = Mailbox::encrypt('abc def ěš', $key);
+    if (str_contains(base64_decode($secret), 'abc def') || Mailbox::decrypt($secret, $key) !== 'abc def ěš') {
+        $fail('The mailbox password is encrypted and decrypted');
+    }
+    if (Mailbox::decrypt($secret, str_repeat('x', SODIUM_CRYPTO_SECRETBOX_KEYBYTES)) !== null || Mailbox::decrypt('nonsense', $key) !== null) {
+        $fail('A wrong key or broken value gives no password');
+    }
+}
+
 echo "Mailbox tests passed\n";
