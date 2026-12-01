@@ -98,7 +98,7 @@ $newsSection = static function () use ($part, $year, $pinned, $plain): void {
 			</div>
 			<?php // Phones: the buttons come before the facts, so the main action stays on the first screen. ?>
 			<div class="tj-enter tj:flex tj:min-w-0 tj:flex-col tj:min-[60rem]:pt-2">
-				<?php $part('facts', ['facts' => Home::facts($season, true), 'map' => $map['google']]); ?>
+				<?php $part('facts', ['facts' => Home::facts($season, true), 'map' => $map['google'], 'sibling' => $season->siblingDiscount() > 0 ? $season->formattedSiblingPrice() : null]); ?>
 				<div class="tj:mt-7 tj:flex tj:flex-wrap tj:gap-3 tj:max-[60rem]:order-first tj:max-[60rem]:mt-0 tj:max-[60rem]:mb-8">
 					<?php if ($registers || $debugCta) : ?>
 						<a class="tj-btn <?php echo $debugCta ? 'tj-debug' : ''; ?>" href="<?php echo esc_url(Home::registrationUrl()); ?>"><?php echo esc_html(Home::registrationCta($season)); ?></a>

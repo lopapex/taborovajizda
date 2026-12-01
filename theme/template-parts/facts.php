@@ -3,7 +3,7 @@
  * Key facts about the camp (hero, registration page). Colours follow the
  * surrounding text, so the list works on paper and on the night hero.
  *
- * @var array{facts: array<string, string>, map?: ?string, class?: string} $args
+ * @var array{facts: array<string, string>, map?: ?string, sibling?: ?string, class?: string} $args
  */
 use TaborovaJizda\Theme\Home;
 ?>
@@ -16,6 +16,9 @@ use TaborovaJizda\Theme\Home;
 					<a class="tj:text-inherit tj:underline tj:decoration-current/40 tj:decoration-[1.5px] tj:underline-offset-[.22em] tj:transition-colors tj:hover:decoration-current" href="<?php echo esc_url($args['map']); ?>" target="_blank" rel="noopener noreferrer"><?php echo esc_html($value); ?><span class="tj:sr-only"> (otevře Google Mapy v novém okně)</span></a>
 				<?php else : ?>
 					<?php echo esc_html(Home::dashes($value)); ?>
+				<?php endif; ?>
+				<?php if ($label === 'Cena' && ! empty($args['sibling'])) : ?>
+					<span class="tj:block tj:text-[.85rem] tj:font-semibold tj:opacity-80">(sourozenec <?php echo esc_html($args['sibling']); ?>)</span>
 				<?php endif; ?>
 			</dd>
 		</div>
