@@ -1,22 +1,22 @@
 {
   "$schema": "./season.schema.json",
-  "year": 2026,
-  "slug": "2026-zombie-land",
-  "title": "Zombie Land - Splzov",
+  "year": 2027,
+  "slug": "2027-rychle-sipy",
+  "title": "Rychlé šípy",
   "contactEmail": "info@taborovajizda.cz",
-  "startDate": "2026-08-15",
-  "endDate": "2026-08-28",
+  "startDate": "2027-08-14",
+  "endDate": "2027-08-28",
   "location": "Plátěná osada, Splzov",
   "ageRange": { "min": 7, "max": 17 },
   "mapCoordinates": { "lat": 50.6488846, "lon": 15.2218272 },
   "price": {
-    "amount": null,
+    "amount": 6900,
     "siblingDiscount": 500,
     "currency": "CZK"
   },
   "registration": {
-    "status": "closed",
-    "remainingPlaces": 1,
-    "externalSeasonKey": "8"
+    "status": "open",
+    "remainingPlaces": null,
+    "externalSeasonKey": "9"
   }
 }
