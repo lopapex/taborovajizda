@@ -26,12 +26,6 @@ final class RegistrationEmail
     private const ACTION = 'tj_registration_email';
     private const FULL_SUFFIX = ' (TÁBOR JIŽ OBSAZEN)';
     private const NOTE = 'Tento e-mail jste dostali, protože jste adresu uvedli v elektronické přihlášce na tábor. Odpovědět můžete přímo na něj.';
-    /**
-     * Switch of each environment: the form takes binding reservations instead of registrations
-     * (while the association is being registered and payments are not ready) and the e-mail
-     * uses the reservation text. Kept apart from the text, so "Obnovit výchozí text" leaves it.
-     */
-    public const RESERVATION = 'tj_registration_reservation';
 
     /** The per-child summary block of the e-mail (HTML from summary()). */
     public const SUMMARY = '{souhrn_deti}';
@@ -85,10 +79,19 @@ final class RegistrationEmail
         add_submenu_page(Registrations::MENU, 'Pošta – po přihlášce', 'Po přihlášce', 'manage_options', self::PAGE, [$this, 'render']);
     }
 
-    /** Whether the form takes binding reservations (the switch in Pošta → Po přihlášce). */
-    public static function reservation(): bool
+    /**
+     * Whether registrations are binding reservations: the season says so (registration.bindingReservation
+     * in season.json) and the payment is not sent yet. Turning the payment on ends it without a release.
+     *
+     * @param array{enabled?: bool}|null $payment Payment settings to judge by (a draft); null reads the saved ones.
+     */
+    public static function reservation(?array $payment = null): bool
     {
-        return function_exists('get_option') && (bool) get_option(self::RESERVATION, false);
+        if (! function_exists('taborovajizda_season') || ! taborovajizda_season()->bindingReservation()) {
+            return false;
+        }
+
+        return empty(($payment ?? Payment::settings())['enabled']);
     }
 
     /** @return array{subject: string, body: string, full: string, reservation_subject: string, reservation_body: string} */
@@ -116,13 +119,13 @@ final class RegistrationEmail
 <p>Těšíme se na viděnou<br>Tým Táborové jízdy</p>
 HTML,
             'full' => '<p><strong>Tábor je už plně obsazený.</strong> Přihlášku jsme zařadili mezi náhradníky, a když se uvolní místo, ozveme se. <strong>Zatím prosím neplaťte.</strong></p>',
-            'reservation_subject' => 'Rezervace přijata: {jmeno_ditete} – {tabor} {rok}',
+            'reservation_subject' => 'Přihláška přijata: {jmeno_ditete} – {tabor} {rok}',
             'reservation_body' => <<<'HTML'
-<h2>Rezervaci jsme přijali</h2>
-<p>Dobrý den,<br>děkujeme, závazná rezervace pro <strong>{jmeno_ditete}</strong> na tábor <strong>{tabor}</strong> ({termin} {rok}, <a href="{mapa}">{misto}</a>) k nám v pořádku dorazila.</p>
+<h2>Přihlášku jsme přijali</h2>
+<p>Dobrý den,<br>děkujeme, přihláška pro <strong>{jmeno_ditete}</strong> na tábor <strong>{tabor}</strong> ({termin} {rok}, <a href="{mapa}">{misto}</a>) k nám v pořádku dorazila.</p>
 <p>{obsazeno}</p>
-<h3>Proč letos rezervace</h3>
-<p>Po dvanácti letech pořádání táborů se zapisujeme do spolkového rejstříku. Úřední postupy chvíli trvají, a proto letos místo tradiční přihlášky přijímáme <strong>závazné rezervace</strong>. Všechny dokumenty a pokyny k platbě Vám pošleme e-mailem hned, jak bude zápis úředně hotový. <strong>Zatím prosím nic neplaťte.</strong></p>
+<h3>Letos formou závazné rezervace</h3>
+<p>Po dvanácti letech pořádání táborů se zapisujeme do spolkového rejstříku. Úřední postupy chvíli trvají, a proto přihláška letos slouží jako <strong>závazná rezervace</strong> místa. Všechny dokumenty a pokyny k platbě Vám pošleme e-mailem hned, jak bude zápis úředně hotový. <strong>Zatím prosím nic neplaťte.</strong></p>
 <h3>Co dítě odevzdá v den odjezdu</h3>
 <ul>
 <li><strong>Potvrzení lékaře o zdravotní způsobilosti</strong> – platí dva roky, poslouží i potvrzení ze školní akce nebo jiného tábora.</li>
@@ -131,10 +134,10 @@ HTML,
 <li><strong>Kopii kartičky zdravotní pojišťovny</strong></li>
 </ul>
 <p>Formuláře Vám pošleme spolu s pokyny k platbě. Co zabalit, poradí <a href="https://taborovajizda.cz/obsah-taboroveho-kufru/">obsah táborového kufru</a>. Časy vlaků zveřejníme na webu nejpozději 14 dní před odjezdem.</p>
-<h3>Shrnutí rezervace</h3>
+<h3>Shrnutí přihlášky</h3>
 <p>{souhrn_deti}</p>
 <p>Kontakt: {kontakt_jmeno}, {kontakt_telefon}, {kontakt_email}</p>
-<p>Je v rezervaci chyba? Odpovězte na tento e-mail (<a href="mailto:{email_tabora}">{email_tabora}</a>) a opravíme ji.</p>
+<p>Je v přihlášce chyba? Odpovězte na tento e-mail (<a href="mailto:{email_tabora}">{email_tabora}</a>) a opravíme ji.</p>
 <p>Těšíme se na viděnou<br>Tým Táborové jízdy</p>
 HTML,
         ];
@@ -289,7 +292,6 @@ HTML,
             'full' => wp_kses_post(wp_unslash((string) ($_POST['full'] ?? ''))),
             'reservation_subject' => trim(preg_replace('/[\x00-\x1F\x7F]+/u', ' ', wp_unslash((string) ($_POST['reservation_subject'] ?? ''))) ?? ''),
             'reservation_body' => wp_kses_post(wp_unslash((string) ($_POST['reservation_body'] ?? ''))),
-            'reservation' => ! empty($_POST['reservation']),
             'payment' => Payment::fromRequest(Payment::settings()),
         ];
         foreach (['reservation_subject', 'reservation_body'] as $key) {
@@ -310,8 +312,7 @@ HTML,
                 wp_safe_redirect(add_query_arg(['tj_done' => 'payment-invalid', 'tj_draft' => 1], $back) . '#platba');
                 exit;
             }
-            update_option(self::RESERVATION, $draft['reservation'], false);
-            unset($draft['payment'], $draft['reservation']);
+            unset($draft['payment']);
             Payment::save(Payment::CONFIRMATION, $payment);
             update_option(self::OPTION, $draft + ['updated' => time(), 'user' => (string) wp_get_current_user()->display_name], false);
             delete_transient(self::draftKey());
@@ -346,14 +347,14 @@ HTML,
         $draft = isset($_GET['tj_draft']) ? get_transient(self::draftKey()) : false;
         $template = is_array($draft) ? $draft : self::template();
         $template['payment'] = is_array($draft['payment'] ?? null) ? $draft['payment'] + Payment::defaults() : Payment::settings();
-        $template['reservation'] = is_array($draft) ? ! empty($draft['reservation']) : self::reservation();
+        $template['reservation'] = self::reservation($template['payment']);
         $template += self::defaults();
         $camp = Payment::camp();
         $paymentProblem = Payment::problem($template['payment'], $camp);
         $done = sanitize_key(wp_unslash((string) ($_GET['tj_done'] ?? '')));
         $to = MailLayout::testAddress();
         $notices = [
-            'saved' => ['success', self::reservation() ? 'Uloženo. Formulář teď přijímá závazné rezervace a další rezervace dostanou text rezervace.' : 'Uloženo. Další přihlášky dostanou tento e-mail.'],
+            'saved' => ['success', self::reservation() ? 'Uloženo. Platba přijde později: další přihlášky dostanou text bez platby.' : 'Uloženo. Další přihlášky dostanou tento e-mail.'],
             'reset' => ['success', 'Obnoven výchozí text e-mailu.'],
             'tested' => ['success', "Zkušební e-mail s ukázkovou přihláškou odešel na $to. Text zatím není uložený."],
             'test-failed' => ['error', 'Zkušební e-mail se nepodařilo odeslat; zkontrolujte adresu. Text zatím není uložený.'],
@@ -393,7 +394,9 @@ HTML,
                 <div class="notice notice-warning inline"><p>Text se ukládá jen do tohoto prostředí (<?php echo esc_html(wp_get_environment_type()); ?>) a e-maily se tu jen simulují. Na produkci ho upravte v její administraci.</p></div>
             <?php endif; ?>
 
-            <?php if (! str_contains($template['body'], Payment::PLACEHOLDER) && ! $template['payment']['enabled']) : ?>
+            <?php if ($template['reservation']) : ?>
+                <div class="tj-state is-on"><strong>Přihláška jako závazná rezervace:</strong> ročník ji má zapnutou v nastavení sezóny (season.json), takže nad formulářem je poznámka „Letos formou závazné rezervace“ a rodiče dostanou <a href="#rezervace">text bez platby</a>. Skončí sama, až <a href="<?php echo esc_url($paymentUrl); ?>">zapnete platbu</a>.</div>
+            <?php elseif (! str_contains($template['body'], Payment::PLACEHOLDER) && ! $template['payment']['enabled']) : ?>
                 <div class="tj-state"><strong>Platba je vypnutá a <code><?php echo esc_html(Payment::PLACEHOLDER); ?></code> v textu není:</strong> e-mail bude bez platby i bez věty, že pokyny přijdou. Zaškrtnutí „Posílat platbu“ ho do textu vrátí. <a href="<?php echo esc_url($paymentUrl); ?>">Nastavit platbu</a></div>
             <?php elseif (! str_contains($template['body'], Payment::PLACEHOLDER)) : ?>
                 <div class="tj-state is-warn"><strong>V textu chybí <code><?php echo esc_html(Payment::PLACEHOLDER); ?></code>, takže se do e-mailu nedostane platba.</strong> Vložte ho tam, kde má být sekce Platba, nebo obnovte výchozí text.</div>
@@ -406,10 +409,6 @@ HTML,
             <form method="post" id="tj-email-form" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" class="tj-card">
                 <input type="hidden" name="action" value="<?php echo esc_attr(self::ACTION); ?>">
                 <?php wp_nonce_field(self::ACTION); ?>
-                <div class="tj-state<?php echo $template['reservation'] ? ' is-on' : ''; ?> tj-reservation-switch">
-                    <label><input type="checkbox" name="reservation" value="1" <?php checked($template['reservation']); ?>> <strong>Závazná rezervace místo přihlášky</strong></label>
-                    <span class="description">Formulář na webu bude „Závazná rezervace na tábor“ a rodiče dostanou text rezervace níže (dokumenty a platba přijdou e-mailem později). Vypněte, až bude platba připravená. Platí jen pro toto prostředí, změna se projeví po uložení.</span>
-                </div>
                 <p>
                     <label for="tj-email-subject">Předmět <?php echo Registrations::tip('Když je tábor obsazený, přidá se na konec „' . trim(self::FULL_SUFFIX) . '“.'); // phpcs:ignore WordPress.Security.EscapeOutput ?></label>
                     <input type="text" id="tj-email-subject" name="subject" class="large-text" value="<?php echo esc_attr($template['subject']); ?>" required>
@@ -428,8 +427,8 @@ HTML,
                     <p class="description">Prázdný údaj se ukáže jako „-“. Přihlásí-li rodič víc dětí najednou, dostane jeden e-mail: <code>{souhrn_deti}</code> a <code>{platba}</code> ukážou každé dítě zvlášť a ostatní údaje dítěte vypíšou všechny děti. Rodné číslo, adresa ani zdravotní údaje ve výchozím textu nejsou: rodiče je znají, e-mail není šifrovaný a při překlepu v adrese by je dostal cizí člověk. Logo nahoře a patičku s kontakty přidá web sám.</p>
                 </details>
                 <details class="tj-more" id="rezervace"<?php echo $template['reservation'] ? ' open' : ''; ?>>
-                    <summary>Text e-mailu při závazné rezervaci <?php echo $template['reservation'] ? '(používá se)' : '(nepoužívá se)'; ?></summary>
-                    <p class="description">Posílá se místo textu výše, když je zapnutá závazná rezervace. Zástupné texty jsou stejné; <code>{platba}</code> do něj nedávejte, platba přijde později.</p>
+                    <summary>Text e-mailu, když platba přijde později <?php echo $template['reservation'] ? '(používá se)' : '(nepoužívá se)'; ?></summary>
+                    <p class="description">Posílá se místo textu výše, když má ročník závaznou rezervaci (season.json) a platba je vypnutá. Zástupné texty jsou stejné; <code>{platba}</code> do něj nedávejte, platba přijde později.</p>
                     <p>
                         <label for="tj-email-reservation-subject">Předmět</label>
                         <input type="text" id="tj-email-reservation-subject" name="reservation_subject" class="large-text" value="<?php echo esc_attr($template['reservation_subject']); ?>">
@@ -442,8 +441,8 @@ HTML,
                     <?php wp_editor($template['full'], 'tj_email_full', Payment::editorSettings('full', 5)); ?>
                 </details>
                 <?php $paymentBlocked = $template['payment']['enabled'] && $paymentProblem !== null; ?>
-                <details class="tj-more" id="platba"<?php echo $paymentBlocked ? ' open' : ''; ?>>
-                    <summary>Platba <?php echo $paymentOn ? '(zapnutá)' : '(vypnutá)'; ?></summary>
+                <details class="tj-more" id="platba"<?php echo $paymentBlocked || $template['reservation'] ? ' open' : ''; ?>>
+                    <summary>Platba <?php echo $paymentOn ? '(zapnutá)' : ($template['reservation'] ? '(vypnutá, přihláška jako závazná rezervace)' : '(vypnutá)'); ?></summary>
                     <?php if ($paymentBlocked) : ?>
                         <div class="tj-state is-warn"><strong>Platba se zatím neposílá:</strong> <?php echo esc_html($paymentProblem); ?> Do té doby rodiče dostanou text „Když je platba vypnutá“.</div>
                     <?php endif; ?>

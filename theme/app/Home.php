@@ -33,7 +33,7 @@ final class Home
             return 'Přihlásit náhradníka';
         }
 
-        return Forms\RegistrationEmail::reservation() ? 'Rezervovat místo' : 'Přihlásit dítě';
+        return 'Přihlásit dítě';
     }
 
     /**
