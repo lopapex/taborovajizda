@@ -29,7 +29,11 @@ final class Home
 
     public static function registrationCta(Season $season): string
     {
-        return $season->isFull() ? 'Přihlásit náhradníka' : 'Přihlásit dítě';
+        if ($season->isFull()) {
+            return 'Přihlásit náhradníka';
+        }
+
+        return Forms\RegistrationEmail::reservation() ? 'Rezervovat místo' : 'Přihlásit dítě';
     }
 
     /**

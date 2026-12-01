@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 
+use TaborovaJizda\Theme\Forms\RegistrationEmail;
 use TaborovaJizda\Theme\Forms\RegistrationHandler;
 use TaborovaJizda\Theme\Home;
 
@@ -9,6 +10,9 @@ $remainingPlaces = $season->remainingPlaces();
 $acceptsRegistrations = $season->acceptsRegistrations();
 $debugForm = ! $acceptsRegistrations && taborovajizda_debug_registration_cta();
 $required = '<span class="tj:text-ember" aria-hidden="true">*</span>';
+// Binding reservation instead of a registration (switch in Pošta → Po přihlášce), see RegistrationEmail::RESERVATION.
+$reservation = RegistrationEmail::reservation();
+$noun = $reservation ? 'rezervace' : 'přihláška';
 
 /** One labelled form field; $control is printf markup receiving the id (and the hint id as aria-describedby). */
 $field = static function (string $id, string $label, string $control, array $options = []) use ($required): void {
@@ -43,8 +47,10 @@ get_header();
 		<div class="tj:mx-auto tj:grid tj:w-[min(100%-2rem,60rem)] tj:gap-x-12 tj:gap-y-7 tj:py-[clamp(2.5rem,6vw,4rem)] tj:md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] tj:md:items-end">
 			<div>
 				<p class="tj:m-0 tj:mb-3 tj:font-semibold tj:text-on-night-muted"><?php echo esc_html(Home::dashes($season->title()) . ' ' . $season->year()); ?></p>
-				<h1 class="tj-h1 tj:text-[clamp(2.1rem,5vw,3.5rem)]">Přihláška na tábor</h1>
-				<p class="tj:mt-4 tj:mb-0 tj:max-w-136 tj:text-[1.1rem] tj:leading-[1.55] tj:text-on-night-muted">Čtyři krátké kroky: dítě, kontakt na Vás, zdraví a poznámky a kontrola. Sourozence přihlásíte rovnou s ním. Potvrzení pošleme na Váš e-mail.</p>
+				<h1 class="tj-h1 tj:text-[clamp(2.1rem,5vw,3.5rem)]"><?php echo $reservation ? 'Závazná rezervace na tábor' : 'Přihláška na tábor'; ?></h1>
+				<p class="tj:mt-4 tj:mb-0 tj:max-w-136 tj:text-[1.1rem] tj:leading-[1.55] tj:text-on-night-muted"><?php echo $reservation
+						? 'Zapisujeme se do spolkového rejstříku, a proto letos místo přihlášky přijímáme závazné rezervace. Vyplníte stejné údaje ve čtyřech krátkých krocích, sourozence rovnou s dítětem. Potvrzení pošleme na Váš e-mail, dokumenty a pokyny k platbě hned, jak bude zápis úředně hotový.'
+						: 'Čtyři krátké kroky: dítě, kontakt na Vás, zdraví a poznámky a kontrola. Sourozence přihlásíte rovnou s ním. Potvrzení pošleme na Váš e-mail.'; ?></p>
 			</div>
 			<?php get_template_part('template-parts/facts', null, ['facts' => Home::facts($season, false)]); ?>
 		</div>
@@ -74,7 +80,7 @@ get_header();
 			<form id="eprihlaska" class="tj:group/form tj:grid tj:gap-5" action="<?php echo esc_url(home_url('/odeslat-dotaz/')); ?>" method="post" data-registration-form>
 				<input type="hidden" name="action" value="tj_registration_submit">
 				<?php wp_nonce_field('tj_form_submit', 'tj_nonce'); ?>
-				<p class="tj:m-0 tj:leading-normal tj:text-muted">Pole označená <span class="tj:text-ember">*</span> jsou povinná. <strong class="tj:text-ink">Odeslaná přihláška je závazná</strong>, před odesláním si ji ještě zkontrolujete.</p>
+				<p class="tj:m-0 tj:leading-normal tj:text-muted">Pole označená <span class="tj:text-ember">*</span> jsou povinná. <strong class="tj:text-ink">Odeslaná <?php echo $noun; ?> je závazná</strong>, před odesláním si ji ještě zkontrolujete.<?php echo $reservation ? ' Zatím prosím nic neplaťte, pokyny k platbě pošleme e-mailem.' : ''; ?></p>
 
 				<fieldset class="<?php echo $fieldset; ?>" data-step="1">
 					<legend class="<?php echo $legend; ?>">Údaje o dítěti</legend>
@@ -126,7 +132,7 @@ get_header();
 						<?php
 						$field('kontakt_jmeno', 'Jméno a příjmení', $input('text', 'kontakt_jmeno', ' autocomplete="name"'));
 						$field('kontakt_tel', 'Telefon', $input('tel', 'kontakt_tel', ' autocomplete="tel"'));
-						$field('kontakt_email', 'E-mail', $input('email', 'kontakt_email', ' autocomplete="email" required'), ['required' => true, 'wide' => true, 'hint' => 'Sem pošleme potvrzení přihlášky.']);
+						$field('kontakt_email', 'E-mail', $input('email', 'kontakt_email', ' autocomplete="email" required'), ['required' => true, 'wide' => true, 'hint' => 'Sem pošleme potvrzení ' . ($reservation ? 'rezervace' : 'přihlášky') . '.']);
 						?>
 					</div>
 					<?php $stepNav(true); ?>
@@ -159,7 +165,7 @@ get_header();
 					<?php // Health data are special-category data (GDPR art. 9): explicit consent of the legal guardian, its own unticked box. ?>
 					<label class="tj:mt-6 tj:flex tj:items-start tj:gap-3 tj:rounded-xl tj:bg-sand tj:px-5 tj:py-4 tj:leading-normal tj:text-ink">
 						<input class="tj:mt-1 tj:size-5 tj:flex-none" type="checkbox" name="souhlas_zdravi" value="1" required>
-						<span>Souhlasím se zpracováním údajů z přihlášky včetně údajů o zdraví dítěte. <?php echo $required; ?></span>
+						<span>Souhlasím se zpracováním údajů z <?php echo $reservation ? 'rezervace' : 'přihlášky'; ?> včetně údajů o zdraví dítěte. <?php echo $required; ?></span>
 					</label>
 					<?php $stepNav(true); ?>
 				</fieldset>
@@ -169,7 +175,7 @@ get_header();
 					<p class="tj:mt-0 tj:mb-5 tj:leading-normal tj:text-muted tj:nojs:hidden">Projděte si prosím údaje. Cokoli můžete ještě upravit.</p>
 					<div class="tj:grid tj:gap-6 tj:empty:hidden" data-registration-summary></div>
 					<p class="tj:mt-6 tj:mb-0 tj:text-[.95rem] tj:leading-normal tj:text-muted">Údaje z přihlášky zpracováváme, abychom mohli tábor uspořádat (smlouva a povinnosti pořadatele zotavovací akce). Co s nimi děláme, kdo je vidí a kdy je smažeme, je v <a class="tj-link" href="<?php echo esc_url(home_url('/ochrana-osobnich-udaju/#menu')); ?>">zásadách ochrany osobních údajů</a>.</p>
-					<?php $stepNav(true, 'Závazně přihlásit dítě', 'submit'); ?>
+					<?php $stepNav(true, $reservation ? 'Závazně rezervovat místo' : 'Závazně přihlásit dítě', 'submit'); ?>
 				</fieldset>
 			</form>
 			<?php endif; ?>
