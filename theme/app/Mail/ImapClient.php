@@ -14,6 +14,8 @@ final class ImapClient
     /** @var resource */
     private $stream;
     private int $tag = 0;
+    /** @var list<string>|null */
+    private ?array $capabilities = null;
 
     /** @param string $address e.g. ssl://imap.seznam.cz:993 */
     public function __construct(string $address, int $timeout = 20)
@@ -49,18 +51,33 @@ final class ImapClient
     }
 
     /**
-     * @return list<array{name: string, label: string, special: string}> Folders that can hold messages; `special` is
-     *   inbox, sent, drafts, junk, trash or ''.
+     * @return list<array{name: string, label: string, path: list<string>, special: string, unseen: ?int}> Folders that can
+     *   hold messages; `special` is inbox, sent, drafts, junk, trash or ''; `path` the decoded name split into its levels
+     *   (Seznam separates subfolders with |); `unseen` the unread count when the server sends it with the list (LIST-STATUS).
      */
     public function folders(): array
     {
+        $withStatus = in_array('LIST-STATUS', $this->capabilities(), true);
+        $lines = $this->run($withStatus ? ['LIST', '""', '"*"', 'RETURN', '(STATUS (UNSEEN))'] : ['LIST', '""', '"*"']);
+        $unseen = [];
+        foreach ($lines as $line) {
+            if (preg_match('/^\* STATUS /i', $line)) {
+                $tokens = self::parse(substr($line, 9));
+                $items = is_array($tokens[1] ?? null) ? $tokens[1] : [];
+                for ($i = 0; $i + 1 < count($items); $i += 2) {
+                    if (is_string($tokens[0] ?? null) && strtoupper((string) $items[$i]) === 'UNSEEN') {
+                        $unseen[$tokens[0]] = (int) $items[$i + 1];
+                    }
+                }
+            }
+        }
         $folders = [];
-        foreach ($this->run(['LIST', '""', '"*"']) as $line) {
+        foreach ($lines as $line) {
             if (! preg_match('/^\* LIST /i', $line)) {
                 continue;
             }
             $tokens = self::parse(substr($line, 7));
-            [$flags, , $name] = $tokens + [[], null, ''];
+            [$flags, $delimiter, $name] = $tokens + [[], null, ''];
             $flags = array_map('strtolower', is_array($flags) ? array_filter($flags, 'is_string') : []);
             if (! is_string($name) || in_array('\\noselect', $flags, true) || in_array('\\nonexistent', $flags, true)) {
                 continue;
@@ -71,7 +88,9 @@ final class ImapClient
                     $special = $use;
                 }
             }
-            $folders[] = ['name' => $name, 'label' => self::decodeFolder($name), 'special' => $special];
+            $label = self::decodeFolder($name);
+            $path = is_string($delimiter) && $delimiter !== '' ? explode($delimiter, $label) : [$label];
+            $folders[] = ['name' => $name, 'label' => implode(' › ', $path), 'path' => $path, 'special' => $special, 'unseen' => $unseen[$name] ?? null, 'delimiter' => is_string($delimiter) ? $delimiter : ''];
         }
         // Servers without SPECIAL-USE: guess by the usual names.
         $names = ['sent' => '/^(sent|odeslan|odeslané)/iu', 'drafts' => '/^(drafts?|koncept)/iu', 'junk' => '/^(spam|junk)/iu', 'trash' => '/^(trash|ko[sš]|deleted)/iu'];
@@ -180,10 +199,157 @@ final class ImapClient
         return null;
     }
 
-    /** Adds (or with $add false removes) flags such as \Seen or \Answered. */
-    public function flag(int $uid, string $flags, bool $add = true): void
+    /**
+     * Adds (or with $add false removes) flags such as \Seen, \Answered or \Flagged.
+     *
+     * @param int|list<int> $uids
+     */
+    public function flag(int|array $uids, string $flags, bool $add = true): void
     {
-        $this->run(['UID', 'STORE', (string) $uid, ($add ? '+' : '-') . 'FLAGS.SILENT', '(' . $flags . ')']);
+        $set = self::set((array) $uids);
+        if ($set !== '') {
+            $this->run(['UID', 'STORE', $set, ($add ? '+' : '-') . 'FLAGS.SILENT', '(' . $flags . ')']);
+        }
+    }
+
+    /** @return list<string> What the server can do, e.g. MOVE, UIDPLUS (asked once, after login). */
+    public function capabilities(): array
+    {
+        if ($this->capabilities === null) {
+            $this->capabilities = [];
+            foreach ($this->run(['CAPABILITY']) as $line) {
+                if (preg_match('/^\* CAPABILITY (.*)$/is', trim($line), $match)) {
+                    $this->capabilities = array_map('strtoupper', preg_split('/\s+/', trim($match[1])) ?: []);
+                }
+            }
+        }
+
+        return $this->capabilities;
+    }
+
+    /** Unread messages in a folder, without opening it. */
+    public function unseen(string $folder): int
+    {
+        foreach ($this->run(['STATUS', self::string($folder), '(UNSEEN)']) as $line) {
+            if (preg_match('/\(.*UNSEEN (\d+).*\)/i', $line, $match)) {
+                return (int) $match[1];
+            }
+        }
+
+        return 0;
+    }
+
+    /**
+     * Unread counts of many folders in one round trip: all STATUS commands go out at once (pipelining),
+     * then the answers are read, instead of waiting for each folder.
+     *
+     * @param list<string> $folders
+     * @return array<string, int> Folder name => unread; a folder the server refused is left out.
+     */
+    public function unseenMany(array $folders): array
+    {
+        $tags = [];
+        $batch = '';
+        foreach ($folders as $folder) {
+            $name = self::string($folder);
+            if ($name instanceof ImapLiteral) {
+                continue;
+            }
+            $tag = 'T' . (++$this->tag);
+            $tags[$tag] = $folder;
+            $batch .= "$tag STATUS $name (UNSEEN)\r\n";
+        }
+        if ($batch === '') {
+            return [];
+        }
+        $this->write($batch);
+        $counts = [];
+        $pending = $tags;
+        while ($pending !== []) {
+            $response = $this->readResponse();
+            if (preg_match('/^\* STATUS /i', $response)) {
+                $tokens = self::parse(substr($response, 9));
+                $items = is_array($tokens[1] ?? null) ? $tokens[1] : [];
+                for ($i = 0; $i + 1 < count($items); $i += 2) {
+                    if (is_string($tokens[0] ?? null) && strtoupper((string) $items[$i]) === 'UNSEEN') {
+                        $counts[$tokens[0]] = (int) $items[$i + 1];
+                    }
+                }
+            } elseif (preg_match('/^(T\d+) /', $response, $match)) {
+                unset($pending[$match[1]]);
+            }
+        }
+
+        return $counts;
+    }
+
+    /** Moves messages of the selected folder into another one (MOVE, else copy and delete). @param list<int> $uids */
+    public function move(array $uids, string $target): void
+    {
+        $set = self::set($uids);
+        if ($set === '') {
+            return;
+        }
+        if (in_array('MOVE', $this->capabilities(), true)) {
+            $this->run(['UID', 'MOVE', $set, self::string($target)]);
+            return;
+        }
+        $this->run(['UID', 'COPY', $set, self::string($target)]);
+        $this->delete($uids);
+    }
+
+    /** Deletes messages of the selected folder for good. @param list<int> $uids */
+    public function delete(array $uids): void
+    {
+        $set = self::set($uids);
+        if ($set === '') {
+            return;
+        }
+        $this->run(['UID', 'STORE', $set, '+FLAGS.SILENT', '(\\Deleted)']);
+        // UID EXPUNGE removes only these; plain EXPUNGE would also remove what another client marked deleted.
+        $this->run(in_array('UIDPLUS', $this->capabilities(), true) ? ['UID', 'EXPUNGE', $set] : ['EXPUNGE']);
+    }
+
+    /** Deletes every message of the selected folder for good (Vysypat koš). */
+    public function deleteAll(): void
+    {
+        $this->delete($this->search());
+    }
+
+    /** @param list<int> $uids */
+    private static function set(array $uids): string
+    {
+        return implode(',', array_unique(array_filter(array_map('intval', $uids), static fn (int $uid): bool => $uid > 0)));
+    }
+
+    /** Creates a folder (its raw IMAP name, see encodeFolder()). */
+    public function createFolder(string $name): void
+    {
+        $this->run(['CREATE', self::string($name)]);
+        // Subscribed, so webmail and phone apps show it too; a server without subscriptions may refuse.
+        try {
+            $this->run(['SUBSCRIBE', self::string($name)]);
+        } catch (ImapException) {
+        }
+    }
+
+    public function renameFolder(string $from, string $to): void
+    {
+        $this->run(['RENAME', self::string($from), self::string($to)]);
+        try {
+            $this->run(['UNSUBSCRIBE', self::string($from)]);
+            $this->run(['SUBSCRIBE', self::string($to)]);
+        } catch (ImapException) {
+        }
+    }
+
+    public function deleteFolder(string $name): void
+    {
+        try {
+            $this->run(['UNSUBSCRIBE', self::string($name)]);
+        } catch (ImapException) {
+        }
+        $this->run(['DELETE', self::string($name)]);
     }
 
     /** Saves a message into a folder, e.g. the sent copy into Odeslané. */
@@ -380,6 +546,31 @@ final class ImapClient
         }
 
         return $items;
+    }
+
+    /** A UTF-8 folder name in modified UTF-7, the way the server stores it: "Staré ročníky" is "Star&AOk- ro&ARA-n&AO0-ky". */
+    public static function encodeFolder(string $name): string
+    {
+        $out = '';
+        $pending = '';
+        $flush = static function () use (&$out, &$pending): void {
+            if ($pending !== '') {
+                $utf16 = (string) iconv('UTF-8', 'UTF-16BE', $pending);
+                $out .= '&' . strtr(rtrim(base64_encode($utf16), '='), '/', ',') . '-';
+                $pending = '';
+            }
+        };
+        foreach (preg_split('//u', $name, -1, PREG_SPLIT_NO_EMPTY) ?: [] as $char) {
+            if (strlen($char) === 1 && ord($char) >= 0x20 && ord($char) <= 0x7e) {
+                $flush();
+                $out .= $char === '&' ? '&-' : $char;
+            } else {
+                $pending .= $char;
+            }
+        }
+        $flush();
+
+        return $out;
     }
 
     /** Folder names travel in modified UTF-7 (RFC 3501): "Odeslan&AOk-" is Odeslané. */

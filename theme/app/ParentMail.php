@@ -25,6 +25,9 @@ final class ParentMail
     /** Komu → Vlastní adresy (`zaplaceno=vlastni`). */
     private const CUSTOM = 'vlastni';
     private const CUSTOM_LIMIT = 200;
+    /** Attachments go to every family, so they stay small. */
+    private const MAX_FILES = 10 * 1024 * 1024;
+    private const FILES_DIR = 'tj-parent-mail';
     public const PLACEHOLDER = '{deti}';
 
     /** Placeholders of one family; the camp's come from RegistrationEmail::CAMP_PLACEHOLDERS. */
@@ -68,7 +71,10 @@ final class ParentMail
         if ($to === '') {
             $this->fail('Zadejte platný e-mail pro zkušební zprávu.');
         }
-        if (! wp_mail($to, '[Zkouška] ' . $draft['subject'], self::message($draft, $draft['contacts'][0]), self::headers(true))) {
+        $files = $this->uploads(false);
+        $sent = wp_mail($to, '[Zkouška] ' . $draft['subject'], self::message($draft, $draft['contacts'][0]), self::headers(true), array_column($files, 'path'));
+        self::removeFiles($files);
+        if (! $sent) {
             $this->fail('Zkušební e-mail se nepodařilo odeslat.');
         }
         wp_send_json_success(['message' => "Zkušební e-mail odešel na $to."]);
@@ -82,14 +88,17 @@ final class ParentMail
         if ((int) ($_POST['count'] ?? 0) !== count($draft['contacts'])) {
             $this->fail('Počet adres se mezitím změnil. Obnovte stránku a zkontrolujte ho.');
         }
+        $files = $this->uploads(true);
         if (! $this->lock()) {
+            self::removeFiles($files);
             $this->fail('Právě probíhá jiné rozesílání.');
         }
         if (is_array(self::job())) {
             $this->unlock();
+            self::removeFiles($files);
             $this->fail('Jiné rozesílání ještě není dokončené.');
         }
-        $job = $draft + ['next' => 0, 'failed' => [], 'user' => (string) wp_get_current_user()->display_name, 'started' => time()];
+        $job = $draft + ['next' => 0, 'failed' => [], 'files' => $files, 'user' => (string) wp_get_current_user()->display_name, 'started' => time()];
         update_option(self::JOB, $job, false);
         if (is_array($draft['payment'])) {
             // The next e-mail with the payment starts from these values.
@@ -115,10 +124,11 @@ final class ParentMail
             set_time_limit(120);
         }
         $headers = self::headers(true);
+        $attachments = array_values(array_filter(array_column($job['files'] ?? [], 'path'), 'is_file'));
         $end = min($job['next'] + self::BATCH, count($job['contacts']));
         while ($job['next'] < $end) {
             $contact = $job['contacts'][$job['next']];
-            if (! wp_mail($contact['email'], $job['subject'], self::message($job, $contact), $headers)) {
+            if (! wp_mail($contact['email'], $job['subject'], self::message($job, $contact), $headers, $attachments)) {
                 $job['failed'][] = $contact['email'];
             }
             ++$job['next'];
@@ -153,7 +163,14 @@ final class ParentMail
      *
      * @return bool Whether the address list is shown (otherwise ParentContacts shows its own).
      */
-    public static function render(array $seasons, ?int $selected, array $contacts): bool
+    /** Whether render() shows the compose form (one season with families, no unfinished run). */
+    public static function composes(?int $selected, array $contacts): bool
+    {
+        return ! is_array(self::job()) && $selected !== null && $contacts !== [];
+    }
+
+    /** @param ?callable $seasonPicker Prints the season choice; it goes into Komu, next to the families. */
+    public static function render(array $seasons, ?int $selected, array $contacts, ?callable $seasonPicker = null): bool
     {
         $job = self::job();
         if (! is_array($job) && ($selected === null || $contacts === [])) {
@@ -187,7 +204,7 @@ final class ParentMail
             }
         }
         $recipients = [PaidStatus::ALL => 'Všem rodinám']
-            + ($statuses !== null ? [PaidStatus::UNPAID => 'Rodinám s nezaplaceným dítětem', PaidStatus::PAID => 'Rodinám se zaplaceným dítětem'] : []);
+            + ($statuses !== null ? [PaidStatus::UNPAID => 'Nezaplaceným', PaidStatus::PAID => 'Zaplaceným'] : []);
         $families = self::families($contacts, $statuses, array_keys($recipients));
         $csvUrl = wp_nonce_url(add_query_arg(['action' => ParentContacts::CSV_ACTION, 'tabor' => $selected], admin_url('admin-post.php')), ParentContacts::CSV_ACTION);
         $starts = static fn (int $n): string => sprintf('Rozeslat %d %s', $n, $n === 1 ? 'rodiči' : 'rodičům');
@@ -213,93 +230,116 @@ final class ParentMail
             </div>
 
             <?php if (! is_array($job)) : ?>
-                <div data-compose class="tj-card">
-                    <h3 class="tj-step-title"><span>1</span>Napište zprávu</h3>
-                    <p>
-                        <label for="tj-mail-subject">Předmět</label>
-                        <input type="text" id="tj-mail-subject" class="large-text" maxlength="200" required>
-                    </p>
-                    <p>
-                        <label for="tj-mail-body">Zpráva</label>
-                        <textarea id="tj-mail-body" class="large-text" rows="12" required><?php echo esc_textarea("Dobrý den,\n\n\n\nTěšíme se na viděnou\nTým Táborové jízdy"); ?></textarea>
-                        <span class="description">
-                            <code><?php echo esc_html(self::PLACEHOLDER); ?></code> se nahradí jmény dětí rodiny, třeba „<?php echo esc_html($contacts[0]['children'] ?? ''); ?>“.
-                            Odkazy a e-mailové adresy budou klikací. Logo a patičku s kontakty přidá web sám.
-                        </span>
-                    </p>
-                    <details class="tj-more">
-                        <summary>Zástupné texty: v každém e-mailu se nahradí údaji rodiny a tábora</summary>
-                        <table class="widefat striped" style="margin-top:.5rem">
-                            <tbody>
-                                <?php foreach (self::FAMILY_PLACEHOLDERS + Forms\RegistrationEmail::CAMP_PLACEHOLDERS + [Payment::PLACEHOLDER => 'sekce Platba s QR kódem pro každé dítě (napsáním se platba níže zaškrtne sama, smazáním odškrtne)'] as $placeholder => $label) : ?>
-                                    <tr><td style="width:12rem"><code><?php echo esc_html($placeholder); ?></code></td><td><?php echo esc_html($label); ?></td></tr>
-                                <?php endforeach; ?>
-                            </tbody>
-                        </table>
-                        <p class="description">Prázdný údaj se ukáže jako „-“. Rodné číslo a zdravotní poznámky do hromadného e-mailu nejdou. Náhled ukáže hodnoty první rodiny.</p>
-                    </details>
-                    <p class="tj-check">
-                        <label><input type="checkbox" id="tj-mail-payment"> <strong>Přidat platbu s QR kódem pro každé dítě</strong></label><br>
-                        <span class="description">Sekce přijde místo <code><?php echo esc_html(Payment::PLACEHOLDER); ?></code>. Nastavení platby je jen pro tento e-mail, nezávislé na <a href="<?php echo esc_url(admin_url('admin.php?page=' . Forms\RegistrationEmail::PAGE . '#platba')); ?>">e-mailu po přihlášce</a>.</span>
-                    </p>
-                    <details class="tj-more" data-payment hidden open>
-                        <summary>Platba v tomto e-mailu</summary>
-                        <?php Payment::fields($paymentSettings, $camp, 'tj-bulk-payment'); ?>
-                        <p class="description"><?php
-                            $savedAt = Payment::savedAt(Payment::BULK);
-                            echo $savedAt !== null
-                                ? esc_html('Předvyplněno podle posledního rozesílání s platbou (' . wp_date('j. n. Y', $savedAt) . ').')
-                                : 'Předvyplněno výchozími hodnotami.';
-                        ?> <button type="button" class="button-link" data-payment-defaults>Vrátit výchozí text platby</button></p>
-                        <script type="application/json" data-payment-default-text><?php echo wp_json_encode(Payment::defaults()['text'], JSON_HEX_TAG | JSON_HEX_AMP); ?></script>
-                    </details>
-                    <p class="tj-check" data-skip-row hidden>
-                        <label><input type="checkbox" id="tj-mail-skip" checked<?php disabled($unpaid === $count); ?>> Vynechat děti, kterým platba už přišla v potvrzení přihlášky</label><br>
-                        <span class="description"><?php echo esc_html($unpaid === $count ? 'Zatím ji v potvrzení nedostal nikdo.' : sprintf('Platbu ještě nemá %d z %d rodin.', $unpaid, $count)); ?></span>
-                    </p>
-
-                    <h3 class="tj-step-title"><span>2</span>Zkontrolujte</h3>
-                    <p class="tj-actions"><button type="button" class="button" data-preview>Obnovit náhled</button> <span class="description">Náhled je e-mail pro první adresu z výběru v kroku 3 a obnoví se sám při psaní.</span></p>
-                    <p data-preview-note role="status">Připravuji náhled…</p>
-                    <iframe title="Náhled e-mailu" data-frame sandbox="allow-same-origin" style="width:100%;height:40rem;margin:0 0 1rem;border:1px solid #c3c4c7;border-radius:4px;background:#fff"></iframe>
-                    <div class="tj-test">
-                        <label for="tj-mail-test-to">Zkušební e-mail na</label>
-                        <input type="email" id="tj-mail-test-to" value="<?php echo esc_attr($to); ?>">
-                        <button type="button" class="button" data-test>Poslat zkušební e-mail</button>
-                    </div>
-                    <p data-test-note role="status" hidden></p>
-
-                    <h3 class="tj-step-title"><span>3</span>Rozešlete</h3>
-                    <fieldset class="tj-recipients">
-                        <legend>Komu</legend>
-                        <?php foreach ($recipients as $filter => $label) : ?>
-                            <label><input type="radio" name="tj-mail-paid" autocomplete="off" value="<?php echo esc_attr($filter); ?>"<?php checked($filter, PaidStatus::ALL); ?>> <?php echo esc_html($label); ?> <span class="tj-recipient-count">(<?php echo esc_html((string) count(array_filter($families, static fn (array $family): bool => isset($family['sets'][$filter])))); ?>)</span></label>
-                        <?php endforeach; ?>
-                        <label><input type="radio" name="tj-mail-paid" value="<?php echo esc_attr(self::CUSTOM); ?>"> Vlastní adresy <span class="description">(předvyplní se všechny, upravíte je níže)</span></label>
-                        <?php if ($statuses !== null) : ?>
-                            <p class="description">Nezaplaceno počítá i částečnou platbu. E-mail pak má jména, údaje a QR kódy jen za děti z výběru; při částečné platbě QR kód na zbývající částku. Stav plateb je v <a href="<?php echo esc_url(admin_url('admin.php?page=' . Registrations::MENU . '&tabor=' . $selected)); ?>">Seznamu dětí</a>.</p>
-                        <?php endif; ?>
-                    </fieldset>
-
-                    <div class="tj-addresses">
-                        <p class="tj-addresses-title"><label for="tj-mail-addresses" data-address-title>Adresy</label></p>
-                        <textarea id="tj-mail-addresses" class="large-text code" rows="4" autocomplete="off" readonly></textarea>
-                        <p class="description" data-custom-help hidden>Adresy můžete upravit: oddělte je čárkou, středníkem nebo novým řádkem. Adresa rodiny z tohoto ročníku dostane její děti a údaje (s platbou i QR kódy); jiná adresa dostane e-mail bez dětí a bez platby. <button type="button" class="button-link" data-custom-reset>Vrátit všechny adresy rodin</button></p>
-                        <p class="tj-unknown" data-unknown role="status" hidden></p>
-                        <p class="tj-actions">
-                            <button type="button" class="button button-primary" data-start><?php echo esc_html($starts($count)); ?></button>
-                            <button type="button" class="button" data-copy-all>Kopírovat adresy</button>
-                            <a class="button" href="<?php echo esc_url($csvUrl); ?>" data-csv>Stáhnout CSV</a>
-                            <span class="description">Sourozenci se stejným e-mailem jsou jedna adresa. Z vlastní pošty <strong>vkládejte adresy do Skryté kopie (Bcc)</strong>, nikdy do Komu ani Kopie. CSV (e-mail, jméno, děti) je pro rozesílací službu.</span>
+                <div data-compose class="tj-pm">
+                    <div class="tj-pm-edit tj-card">
+                        <p>
+                            <label for="tj-mail-subject">Předmět</label>
+                            <input type="text" id="tj-mail-subject" class="large-text" maxlength="200" required>
                         </p>
-                        <p class="description">Kliknutím na e-mail nebo telefon ho zkopírujete. Náhled i zkušební e-mail berou první adresu.</p>
-                        <table class="widefat striped tj-contacts">
-                            <thead><tr><th>E-mail</th><th>Telefon</th><th>Kontaktní osoba</th><th>Děti</th></tr></thead>
-                            <tbody data-address-rows></tbody>
-                        </table>
-                        <script type="application/json" data-families><?php echo wp_json_encode(array_values($families), JSON_HEX_TAG | JSON_HEX_AMP); ?></script>
+                        <p>
+                            <label for="tj-mail-body">Zpráva</label>
+                            <textarea id="tj-mail-body" class="large-text" rows="11" required><?php echo esc_textarea("Dobrý den,\n\n\n\nTěšíme se na viděnou\nTým Táborové jízdy"); ?></textarea>
+                            <span class="description"><code><?php echo esc_html(self::PLACEHOLDER); ?></code> = jména dětí rodiny <?php echo Registrations::tip('Třeba „' . ($contacts[0]['children'] ?? '') . '“. Logo a patičku s kontakty přidá web sám. Další zástupné texty jsou pod tímto polem.'); // phpcs:ignore WordPress.Security.EscapeOutput ?></span>
+                        </p>
+                        <details class="tj-more">
+                            <summary>Další zástupné texty</summary>
+                            <table class="widefat striped" style="margin-top:.5rem">
+                                <tbody>
+                                    <?php foreach (self::FAMILY_PLACEHOLDERS + Forms\RegistrationEmail::CAMP_PLACEHOLDERS + [Payment::PLACEHOLDER => 'sekce Platba s QR kódem pro každé dítě (napsáním se platba níže zaškrtne sama, smazáním odškrtne)'] as $placeholder => $label) : ?>
+                                        <tr><td style="width:12rem"><code><?php echo esc_html($placeholder); ?></code></td><td><?php echo esc_html($label); ?></td></tr>
+                                    <?php endforeach; ?>
+                                </tbody>
+                            </table>
+                            <p class="description">Prázdný údaj se ukáže jako „-“. Rodné číslo a zdravotní poznámky do hromadného e-mailu nejdou. Náhled ukáže hodnoty první rodiny.</p>
+                        </details>
+                        <p class="tj-pm-files">
+                            <label for="tj-pm-files">Přílohy <?php echo Registrations::tip('Dostane je každá rodina; dohromady nejvýš ' . size_format(min(self::MAX_FILES, wp_max_upload_size())) . '. Velké soubory pošlete jako odkaz.'); // phpcs:ignore WordPress.Security.EscapeOutput ?></label>
+                            <input type="file" multiple id="tj-pm-files" data-limit="<?php echo esc_attr((string) min(self::MAX_FILES, wp_max_upload_size())); ?>">
+                            <span class="tj-unknown" data-files-warning hidden></span>
+                        </p>
+                        <p class="tj-check">
+                            <label><input type="checkbox" id="tj-mail-payment"> <strong>Přidat platbu s QR kódem pro každé dítě</strong></label>
+                            <?php echo Registrations::tip('Sekce přijde místo ' . Payment::PLACEHOLDER . '. Nastavení platby je jen pro tento e-mail, nezávislé na e-mailu po přihlášce.'); // phpcs:ignore WordPress.Security.EscapeOutput ?>
+                        </p>
+                        <details class="tj-more" data-payment hidden open>
+                            <summary>Platba v tomto e-mailu</summary>
+                            <?php Payment::fields($paymentSettings, $camp, 'tj-bulk-payment'); ?>
+                            <p class="description"><?php
+                                $savedAt = Payment::savedAt(Payment::BULK);
+                                echo $savedAt !== null
+                                    ? esc_html('Předvyplněno podle posledního rozesílání s platbou (' . wp_date('j. n. Y', $savedAt) . ').')
+                                    : 'Předvyplněno výchozími hodnotami.';
+                            ?> <button type="button" class="button-link" data-payment-defaults>Vrátit výchozí text platby</button></p>
+                            <script type="application/json" data-payment-default-text><?php echo wp_json_encode(Payment::defaults()['text'], JSON_HEX_TAG | JSON_HEX_AMP); ?></script>
+                        </details>
+                        <p class="tj-check" data-skip-row hidden>
+                            <label><input type="checkbox" id="tj-mail-skip" checked<?php disabled($unpaid === $count); ?>> Vynechat děti, kterým platba už přišla v potvrzení přihlášky</label><br>
+                            <span class="description"><?php echo esc_html($unpaid === $count ? 'Zatím ji v potvrzení nedostal nikdo.' : sprintf('Platbu ještě nemá %d z %d rodin.', $unpaid, $count)); ?></span>
+                        </p>
+
+                        <fieldset class="tj-recipients">
+                            <legend>Komu<?php if ($statuses !== null) : ?> <?php echo Registrations::tip('Nezaplaceno počítá i částečnou platbu; e-mail pak má jména a QR kódy jen za děti z výběru.'); // phpcs:ignore WordPress.Security.EscapeOutput ?><?php endif; ?></legend>
+                            <?php if ($seasonPicker !== null) : ?>
+                                <div class="tj-pm-season"><?php $seasonPicker(); ?></div>
+                            <?php endif; ?>
+                            <div class="tj-chips">
+                                <?php foreach ($recipients as $filter => $label) : ?>
+                                    <label><input type="radio" name="tj-mail-paid" autocomplete="off" value="<?php echo esc_attr($filter); ?>"<?php checked($filter, PaidStatus::ALL); ?>> <span><?php echo esc_html($label); ?> <b class="tj-recipient-count"><?php echo esc_html((string) count(array_filter($families, static fn (array $family): bool => isset($family['sets'][$filter])))); ?></b></span></label>
+                                <?php endforeach; ?>
+                                <?php if ($statuses === null) : ?>
+                                    <?php foreach (['Nezaplaceným', 'Zaplaceným'] as $disabled) : ?>
+                                        <label title="Platby se sledují jen u ročníku, který ještě neskončil."><input type="radio" disabled> <span class="is-disabled"><?php echo esc_html($disabled); ?></span></label>
+                                    <?php endforeach; ?>
+                                <?php endif; ?>
+                                <label><input type="radio" name="tj-mail-paid" value="<?php echo esc_attr(self::CUSTOM); ?>"> <span>Vybraným adresám</span></label>
+                            </div>
+                        </fieldset>
+
+                        <div class="tj-addresses">
+                            <div data-address-field hidden>
+                                <label for="tj-mail-addresses">Adresy</label>
+                                <textarea id="tj-mail-addresses" class="large-text code" rows="3" autocomplete="off" readonly></textarea>
+                                <p class="description" data-custom-help hidden>Oddělte čárkou, středníkem nebo novým řádkem. Adresa rodiny z ročníku dostane své děti a údaje, jiná adresa e-mail bez dětí a bez platby. <button type="button" class="button-link" data-custom-reset>Vrátit všechny rodiny</button></p>
+                            </div>
+                            <p class="tj-unknown" data-unknown role="status" hidden></p>
+                            <details class="tj-more tj-address-list">
+                                <summary data-address-title>Adresy</summary>
+                                <p class="tj-actions">
+                                    <button type="button" class="button button-small" data-copy-all>Kopírovat adresy</button>
+                                    <a class="button button-small" href="<?php echo esc_url($csvUrl); ?>" data-csv>Stáhnout CSV</a>
+                                    <?php echo Registrations::tip('Když posíláte z vlastní pošty, vkládejte adresy jen do Skryté kopie (Bcc), jinak rodiče uvidí adresy ostatních. CSV je pro rozesílací službu.'); // phpcs:ignore WordPress.Security.EscapeOutput ?>
+                                </p>
+                                <table class="widefat striped tj-contacts">
+                                    <thead><tr><th>E-mail</th><th>Telefon</th><th>Kontaktní osoba</th><th>Děti</th></tr></thead>
+                                    <tbody data-address-rows></tbody>
+                                </table>
+                            </details>
+                            <script type="application/json" data-families><?php echo wp_json_encode(array_values($families), JSON_HEX_TAG | JSON_HEX_AMP); ?></script>
+                        </div>
+                        <div class="tj-pm-send">
+                            <button type="button" class="button button-primary" data-start><?php echo esc_html($starts($count)); ?></button>
+                            <button type="button" class="button" data-preview><span class="dashicons dashicons-visibility" aria-hidden="true"></span> Náhled</button>
+                            <?php echo Registrations::tip('Každá rodina dostane vlastní e-mail od ' . Season::current()->contactEmail() . ', ostatní adresy neuvidí. Odpovědi přijdou do Pošty.'); // phpcs:ignore WordPress.Security.EscapeOutput ?>
+                            <details class="tj-pm-test">
+                                <summary class="button-link">Poslat zkoušku</summary>
+                                <div class="tj-test">
+                                    <label class="screen-reader-text" for="tj-mail-test-to">Zkušební e-mail na</label>
+                                    <input type="email" id="tj-mail-test-to" value="<?php echo esc_attr($to); ?>">
+                                    <button type="button" class="button" data-test>Poslat</button>
+                                </div>
+                            </details>
+                        </div>
+                        <p data-test-note role="status" hidden></p>
                     </div>
-                    <p class="description">Každá rodina dostane vlastní e-mail od <?php echo esc_html(Season::current()->contactEmail()); ?> a odpověď přijde tam. Pod zprávou bude: „<?php echo esc_html(self::footer($year)); ?>“</p>
+
+                    <dialog class="tj-preview-dialog" data-preview-dialog aria-label="Náhled e-mailu">
+                        <div class="tj-preview-dialog-head">
+                            <div><strong>Náhled</strong> <span class="description" data-preview-note role="status"></span></div>
+                            <button type="button" class="tj-preview-close" data-preview-close aria-label="Zavřít náhled"><span class="dashicons dashicons-no-alt"></span></button>
+                        </div>
+                        <iframe title="Náhled e-mailu" data-frame sandbox="allow-same-origin"></iframe>
+                        <p class="description tj-preview-foot">Pro první adresu z výběru Komu. Pod zprávou bude: „<?php echo esc_html(self::footer($year)); ?>“</p>
+                    </dialog>
                 </div>
             <?php endif; ?>
             <p data-status role="status" style="font-weight:600"><?php
@@ -328,6 +368,14 @@ final class ParentMail
                 const body = $('#tj-mail-body');
                 const payment = $('#tj-mail-payment');
                 const skip = $('#tj-mail-skip');
+                const files = $('#tj-pm-files');
+                const filesWarning = $('[data-files-warning]');
+                const chosenFiles = () => Array.from(files?.files ?? []);
+                const tooBig = () => chosenFiles().reduce((sum, file) => sum + file.size, 0) > Number(files?.dataset.limit ?? 0);
+                files?.addEventListener('change', () => {
+                    filesWarning.hidden = !tooBig();
+                    filesWarning.textContent = 'Přílohy jsou dohromady moc velké. Velké soubory pošlete jako odkaz (např. Google Disk).';
+                });
                 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
                 let running = false;
                 let stopping = false;
@@ -370,7 +418,8 @@ final class ParentMail
                     const start = $('[data-start]');
                     if (start) start.textContent = `Rozeslat ${list.length} ${list.length === 1 ? 'rodiči' : 'rodičům'}`;
                     if (!own) addresses.value = list.map((family) => family.email).join(', ');
-                    $('[data-address-title]').textContent = `Adresy: ${list.length} ${plural(list.length, 'adresa', 'adresy', 'adres')}`;
+                    $('[data-address-title]').textContent = `Zobrazit adresy (${list.length})`;
+                    $('[data-address-field]').hidden = !own;
                     const csv = $('[data-csv]');
                     csv.hidden = own;
                     const url = new URL(csv.href);
@@ -509,11 +558,12 @@ final class ParentMail
                     where.style.color = error ? '#b32d2e' : '';
                     where.style.fontWeight = '600';
                 };
-                const call = async (step, fields = {}) => {
+                const call = async (step, fields = {}, withFiles = false) => {
                     const data = new FormData();
                     data.append('action', `tj_parent_mail_${step}`);
                     data.append('_ajax_nonce', nonce);
                     Object.entries(fields).forEach(([key, value]) => data.append(key, value));
+                    if (withFiles) chosenFiles().forEach((file) => data.append('prilohy[]', file));
                     const response = await fetch(ajax, { method: 'POST', body: data, credentials: 'same-origin' });
                     const json = await response.json().catch(() => null);
                     if (!json?.success) throw new Error(json?.data?.message ?? 'Server neodpověděl.');
@@ -530,9 +580,14 @@ final class ParentMail
                     const failed = state.failed.length ? `, nepodařilo se ${state.failed.length}: ${state.failed.join(', ')}` : '';
                     say(`Odesláno ${state.sent} z ${state.total}${failed}.`, state.failed.length > 0);
                 };
-                const busy = (on) => root.querySelectorAll('button').forEach((button) => {
-                    if (!button.matches('[data-cancel]')) button.disabled = on;
-                });
+                const busy = (on, button = null) => {
+                    root.querySelectorAll('button').forEach((other) => {
+                        if (!other.matches('[data-cancel]')) other.disabled = on;
+                    });
+                    root.querySelectorAll('.is-busy').forEach((other) => other.classList.remove('is-busy'));
+                    if (on && button) button.classList.add('is-busy');
+                    root.setAttribute('aria-busy', String(on));
+                };
 
                 const run = async () => {
                     running = true;
@@ -590,6 +645,8 @@ final class ParentMail
                 const preview = async () => {
                     const note = $('[data-preview-note]');
                     const ticket = ++previewing;
+                    $('[data-frame]').classList.add('is-loading');
+                    say('Načítám…', false, note);
                     try {
                         const result = await call('preview', draft());
                         if (ticket !== previewing) return;
@@ -598,21 +655,23 @@ final class ParentMail
                     } catch (error) {
                         if (ticket === previewing) say(error.message, true, note);
                     }
+                    if (ticket === previewing) $('[data-frame]').classList.remove('is-loading');
                 };
+                // The preview opens on request in a dialog and always shows what is filled in now.
+                const dialog = $('[data-preview-dialog]');
                 let timer;
                 const refresh = (delay = 0) => {
-                    if (!$('[data-frame]')) return;
+                    if (!dialog?.open) return;
                     clearTimeout(timer);
                     timer = setTimeout(preview, delay);
                 };
-                $('[data-preview]')?.addEventListener('click', () => refresh());
-                subject?.addEventListener('input', () => refresh(800));
-                body?.addEventListener('input', () => refresh(800));
-                addresses?.addEventListener('input', () => refresh(800));
-                payment?.addEventListener('change', () => refresh());
-                skip?.addEventListener('change', () => refresh());
-                $('[data-payment]')?.addEventListener('input', () => refresh(800));
-                refresh();
+                $('[data-preview]')?.addEventListener('click', () => {
+                    $('[data-frame]').srcdoc = '';
+                    dialog.showModal();
+                    refresh();
+                });
+                $('[data-preview-close]')?.addEventListener('click', () => dialog.close());
+                dialog?.addEventListener('click', (event) => { if (event.target === dialog) dialog.close(); });
                 $('[data-test]')?.addEventListener('click', async () => {
                     const note = $('[data-test-note]');
                     if (!subject.value.trim() || !body.value.trim()) {
@@ -620,10 +679,14 @@ final class ParentMail
                         subject.focus();
                         return;
                     }
-                    busy(true);
+                    if (tooBig()) {
+                        filesWarning.hidden = false;
+                        return;
+                    }
+                    busy(true, $('[data-test]'));
                     say('Odesílám zkušební e-mail…', false, note);
                     try {
-                        say((await call('test', { ...draft(), test_to: $('#tj-mail-test-to').value.trim() })).message, false, note);
+                        say((await call('test', { ...draft(), test_to: $('#tj-mail-test-to').value.trim() }, true)).message, false, note);
                     } catch (error) {
                         say(error.message, true, note);
                     }
@@ -636,15 +699,22 @@ final class ParentMail
                         subject.focus();
                         return;
                     }
+                    if (tooBig()) {
+                        filesWarning.hidden = false;
+                        files.focus();
+                        return;
+                    }
                     const withPayment = values.payment ? '\nS platbou a QR kódem.' : '';
+                    const attached = chosenFiles().length ? `\nPřílohy: ${chosenFiles().map((file) => file.name).join(', ')}` : '';
                     const chosen = root.querySelector('input[name="tj-mail-paid"]:checked');
-                    const who = chosen && chosen.value !== 'vse' ? `\nKomu: ${chosen.parentElement.textContent.replace(/\s*\(\d+\)\s*$/, '').trim()}` : '';
+                    const who = chosen && chosen.value !== 'vse' ? `\nKomu: ${chosen.nextElementSibling.firstChild.textContent.trim()}` : '';
                     const unknown = unknownAddresses();
                     const outside = unknown.length ? `\n\nPozor, mimo tabulku rodin (bez dětí a bez platby): ${unknown.join(', ')}` : '';
-                    if (!confirm(`Rozeslat „${values.subject}“?${who}\nPočet adres: ${values.count}${withPayment}${outside}\n\nOdeslané e-maily nejde vzít zpět.`)) return;
-                    busy(true);
+                    if (!confirm(`Rozeslat „${values.subject}“?${who}\nPočet adres: ${values.count}${withPayment}${attached}${outside}\n\nOdeslané e-maily nejde vzít zpět.`)) return;
+                    busy(true, $('[data-start]'));
+                    say('Připravuji rozesílání…');
                     try {
-                        show(await call('start', values));
+                        show(await call('start', values, true));
                         $('[data-compose]').hidden = true;
                         $('[data-job]').hidden = false;
                         await run();
@@ -934,6 +1004,7 @@ final class ParentMail
     private function finish(array $job, string $status): void
     {
         delete_option(self::JOB);
+        self::removeFiles($job['files'] ?? []);
         $state = self::status($job);
         $log = get_option(self::LOG, []);
         array_unshift($log, [
@@ -950,6 +1021,9 @@ final class ParentMail
         ];
         if ($job['failed'] !== []) {
             $lines[] = 'Nepodařilo se odeslat na: ' . implode(', ', $job['failed']);
+        }
+        if (($job['files'] ?? []) !== []) {
+            $lines[] = 'Přílohy: ' . implode(', ', array_column($job['files'], 'name'));
         }
         $lines[] = "\nPředmět: " . $job['subject'] . "\n\n" . $job['body'];
         $contactEmail = Season::current()->contactEmail();
@@ -997,6 +1071,88 @@ final class ParentMail
     {
         global $wpdb;
         $wpdb->delete($wpdb->options, ['option_name' => self::LOCK]);
+    }
+
+    /**
+     * The attachments of the request. A test e-mail keeps them in the temp folder; a run keeps them
+     * in uploads (closed to the web) until it ends, because every batch is a new request.
+     *
+     * @return list<array{name: string, path: string}>
+     */
+    private function uploads(bool $forRun): array
+    {
+        $upload = $_FILES['prilohy'] ?? null;
+        if (! is_array($upload) || ! is_array($upload['name'] ?? null)) {
+            return [];
+        }
+        $files = [];
+        $total = 0;
+        $folder = '';
+        foreach ($upload['name'] as $index => $name) {
+            $error = (int) ($upload['error'][$index] ?? UPLOAD_ERR_NO_FILE);
+            if ($error === UPLOAD_ERR_NO_FILE) {
+                continue;
+            }
+            $total += (int) ($upload['size'][$index] ?? 0);
+            if ($error !== UPLOAD_ERR_OK || ! is_uploaded_file((string) $upload['tmp_name'][$index]) || $total > self::MAX_FILES) {
+                self::removeFiles($files);
+                $this->fail($total > self::MAX_FILES
+                    ? 'Přílohy jsou dohromady větší než ' . size_format(self::MAX_FILES) . '. Velké soubory pošlete jako odkaz (např. Google Disk).'
+                    : 'Přílohu ' . sanitize_file_name((string) $name) . ' se nepodařilo nahrát.');
+            }
+            if ($folder === '') {
+                $folder = self::filesFolder($forRun);
+            }
+            $safe = sanitize_file_name(wp_unslash((string) $name)) ?: 'priloha';
+            $path = $folder . '/' . $safe;
+            for ($i = 2; file_exists($path); ++$i) {
+                $path = $folder . '/' . $i . '-' . $safe;
+            }
+            if (! move_uploaded_file((string) $upload['tmp_name'][$index], $path)) {
+                self::removeFiles($files);
+                $this->fail('Přílohu ' . $safe . ' se nepodařilo připravit.');
+            }
+            $files[] = ['name' => basename($path), 'path' => $path];
+        }
+
+        return $files;
+    }
+
+    private static function filesFolder(bool $forRun): string
+    {
+        if (! $forRun) {
+            $folder = trailingslashit(get_temp_dir()) . 'tj-parent-mail-' . wp_generate_password(16, false);
+            wp_mkdir_p($folder);
+
+            return $folder;
+        }
+        $base = trailingslashit(wp_upload_dir()['basedir']) . self::FILES_DIR;
+        wp_mkdir_p($base);
+        if (! file_exists($base . '/.htaccess')) {
+            file_put_contents($base . '/.htaccess', "Require all denied
+Deny from all
+");
+            file_put_contents($base . '/index.php', "<?php
+// Silence.
+");
+        }
+        $folder = $base . '/' . wp_generate_password(24, false);
+        wp_mkdir_p($folder);
+
+        return $folder;
+    }
+
+    /** @param list<array{name: string, path: string}> $files */
+    private static function removeFiles(array $files): void
+    {
+        $folders = [];
+        foreach ($files as $file) {
+            @unlink($file['path']);
+            $folders[dirname($file['path'])] = true;
+        }
+        foreach (array_keys($folders) as $folder) {
+            @rmdir($folder);
+        }
     }
 
     private function authorize(): void

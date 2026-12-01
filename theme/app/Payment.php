@@ -422,6 +422,10 @@ HTML,
                 'toolbar1' => 'formatselect,bold,italic,underline,forecolor,bullist,numlist,link,unlink,alignleft,aligncenter,removeformat,undo,redo',
                 'toolbar2' => '',
                 'block_formats' => 'Odstavec=p;Nadpis=h2;Menší nadpis=h3',
+                // The editor grows with its text, so the whole e-mail is visible without scrolling inside it.
+                'wp_autoresize_on' => true,
+                'autoresize_min_height' => max(120, $rows * 22),
+                'autoresize_bottom_margin' => 24,
             ],
             'quicktags' => true,
         ];

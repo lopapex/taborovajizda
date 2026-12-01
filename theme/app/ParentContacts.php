@@ -25,18 +25,41 @@ final class ParentContacts
 
     public function addPage(): void
     {
-        // A tab of Pošta (Mailbox::TABS); its menu entry is hidden.
-        add_submenu_page(Registrations::MENU, 'Pošta – všem rodičům', 'Všem rodičům', 'manage_options', self::PAGE, [$this, 'render']);
+        // Všem rodičům is now part of Pošta → Napsat e-mail; the old page (and its bookmarks) lead there.
+        $hook = add_submenu_page(Registrations::MENU, 'Pošta – všem rodičům', 'Všem rodičům', 'manage_options', self::PAGE, [$this, 'render']);
+        if (is_string($hook)) {
+            add_action('load-' . $hook, [self::class, 'redirectToMailbox']);
+        }
+    }
+
+    public static function redirectToMailbox(): never
+    {
+        $args = ['page' => Mailbox::PAGE, 'napsat' => 'rodice'];
+        if (isset($_GET['tabor'])) {
+            $args['tabor'] = sanitize_key(wp_unslash((string) $_GET['tabor']));
+        }
+        wp_safe_redirect(add_query_arg($args, admin_url('admin.php')));
+        exit;
     }
 
     public function render(): void
+    {
+        echo '<div class="wrap">';
+        self::renderBody(self::PAGE);
+        echo '</div>';
+    }
+
+    /**
+     * The season, the e-mail to its families and their addresses; Pošta shows it as Napsat e-mail → Všem rodičům.
+     *
+     * @param array<string, string> $args Query arguments the season picker keeps (e.g. napsat=rodice).
+     */
+    public static function renderBody(string $page, array $args = []): void
     {
         if (! current_user_can('manage_options')) {
             wp_die('Nemáte oprávnění zobrazit kontakty rodičů.');
         }
 
-        echo '<div class="wrap">';
-        Mailbox::renderTabs('rodice');
         try {
             $registrations = new Registrations();
             $seasons = $registrations->seasons();
@@ -45,22 +68,24 @@ final class ParentContacts
         } catch (\Throwable $error) {
             error_log('[taborovajizda] Parent contacts unavailable: ' . $error->getMessage());
             Registrations::unavailableNotice();
-            echo '</div>';
             return;
         }
 
-        Registrations::renderSeasonPicker(self::PAGE, $seasons, $selected, true);
-        $listed = ParentMail::render($seasons, $selected, $contacts);
+        $picker = static fn () => Registrations::renderSeasonPicker($page, $seasons, $selected, true, $args);
+        // With the form the season is chosen in its Komu, next to the families; otherwise on top.
+        $inForm = ParentMail::composes($selected, $contacts);
+        if (! $inForm) {
+            $picker();
+        }
+        $listed = ParentMail::render($seasons, $selected, $contacts, $inForm ? $picker : null);
         if ($contacts === []) {
-            echo '<p>Na tento ročník zatím nikdo není přihlášený.</p>';
+            echo '<p class="tj-empty">Na tento ročník zatím nikdo není přihlášený.</p>';
             ParentMail::renderHistory();
-            echo '</div>';
             return;
         }
-        // With the e-mail form the addresses are in its step 3, following Komu.
+        // With the e-mail form the addresses are part of its Komu.
         if ($listed) {
             ParentMail::renderHistory();
-            echo '</div>';
             return;
         }
 
@@ -146,7 +171,6 @@ final class ParentContacts
             })();
         </script>
         <?php ParentMail::renderHistory(); ?>
-        </div>
         <?php
     }
 

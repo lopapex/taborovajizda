@@ -246,9 +246,7 @@ final class ChildrenList
                 $changed
             )));
         }
-        if ($season !== null) {
-            self::renderRetention((int) $selected, $season);
-        }
+        $retention = $season !== null ? self::renderRetention((int) $selected, $season) : null;
         $cancelled = array_values(array_filter($children, static fn (array $child): bool => $child['unregistered'] !== null));
         $children = array_values(array_filter($children, static fn (array $child): bool => $child['unregistered'] === null));
         $form = self::actionForm(...);
@@ -294,8 +292,16 @@ final class ChildrenList
         $partial = count(array_filter($children, static fn (array $child): bool => $state($child) === 'partial'));
         $percent = $count === 0 ? 0 : (int) round($paid / $count * 100);
         $csvUrl = wp_nonce_url(add_query_arg(['action' => self::CSV_ACTION, 'tabor' => $selected], admin_url('admin-post.php')), self::CSV_ACTION);
+        $writeNonce = wp_create_nonce(Mailbox::WRITE_TO);
         self::styles();
         ?>
+        <p class="tj-page-actions">
+            <a class="button button-primary" href="<?php echo esc_url(admin_url('admin.php?page=' . Mailbox::PAGE . '&napsat=rodice&tabor=' . (int) $selected)); ?>"><span class="dashicons dashicons-groups" aria-hidden="true"></span> Napsat rodičům ročníku</a>
+            <a class="button" href="<?php echo esc_url($csvUrl); ?>" data-csv-warning title="Obsahuje rodná čísla a zdravotní údaje: ukládejte jen do zabezpečeného úložiště a po táboře smažte."><span class="dashicons dashicons-download" aria-hidden="true"></span> Stáhnout CSV</a>
+            <?php if ($retention !== null) : ?>
+                <?php echo Registrations::tip($retention, 'Uchování údajů'); // phpcs:ignore WordPress.Security.EscapeOutput -- escaped in tip() ?>
+            <?php endif; ?>
+        </p>
         <div class="tj-overview">
             <div class="tj-stat">
                 <span class="tj-stat-label">Přihlášené děti</span>
@@ -323,23 +329,17 @@ final class ChildrenList
             <?php if ($tracked) : ?>
                 <?php PaidStatus::renderFilter(self::PAGE, $selected, $filter, $counts); ?>
             <?php else : ?>
-                <p class="description">Platby se sledují jen u ročníku, který ještě neskončil.</p>
+                <?php echo Registrations::tip('Platby se sledují jen u ročníku, který ještě neskončil.', 'Platby se nesledují'); // phpcs:ignore WordPress.Security.EscapeOutput ?>
             <?php endif; ?>
             <span class="tj-find">
                 <label class="screen-reader-text" for="tj-find">Hledat dítě nebo rodiče</label>
                 <input type="search" id="tj-find" placeholder="Hledat jméno nebo e-mail" autocomplete="off">
                 <span class="tj-find-count" aria-live="polite"></span>
             </span>
-            <a class="button" href="<?php echo esc_url($csvUrl); ?>" data-csv-warning>Stáhnout CSV se všemi údaji</a>
-        </div>
-        <div class="tj-csv-warning">
-            <strong>CSV obsahuje rodná čísla a zdravotní údaje dětí.</strong>
-            Ukládejte ho jen do zaheslovaného nebo šifrovaného úložiště, neposílejte ho e-mailem ani do chatu a po táboře ho smažte.
         </div>
         <p class="description">
-            Věk k prvnímu dni tábora<?php echo $start ? esc_html(' (' . $start->format('j. n. Y') . ')') : ''; ?>, pohlaví podle rodného čísla. Řadit jde kliknutím na název sloupce.
+            <?php // The explanations are tooltips of the column headers. ?>
             <?php if ($tracked) : ?>
-                Platba se načítá z banky podle variabilního symbolu (číslo přihlášky); platbu v hotovosti označte ručně.
             <?php endif; ?>
         </p>
         <script>
@@ -354,13 +354,18 @@ final class ChildrenList
                         <th scope="col" style="width:2.5rem">#</th>
                         <?php
                         $columns = ['name' => ['Dítě', 'text'], 'age' => ['Věk', 'number'], 'gender' => ['Holka / kluk', 'text'], 'arrival' => ['Nástup', 'text'], 'departure' => ['Výstup', 'text'],
-                            'roommate' => ['Ve stanu s', 'text'], 'note' => ['Zdraví a poznámky', 'text'], 'contact' => ['Rodič', 'text']];
+                            'contact' => ['Rodič', 'text'], 'roommate' => ['Ve stanu s', 'text'], 'note' => ['Zdraví a poznámky', 'text']];
                         if ($tracked) {
                             $columns['paid'] = ['Zaplaceno', 'number'];
                         }
+                        $hints = [
+                            'age' => 'Věk k prvnímu dni tábora' . ($start ? ' (' . $start->format('j. n. Y') . ')' : '') . '.',
+                            'gender' => 'Podle rodného čísla.',
+                            'paid' => 'Načítá se z banky podle variabilního symbolu (číslo přihlášky); platbu v hotovosti označte ručně.',
+                        ];
                         foreach ($columns as $key => [$label, $type]) :
                             ?>
-                            <th scope="col"><button type="button" class="button-link tj-sort" data-type="<?php echo esc_attr($type); ?>"><?php echo esc_html($label); ?> <span aria-hidden="true"></span></button></th>
+                            <th scope="col"><button type="button" class="button-link tj-sort" data-type="<?php echo esc_attr($type); ?>" title="<?php echo esc_attr(trim(($hints[$key] ?? '') . ' Kliknutím seřadíte.')); ?>"><?php echo esc_html($label); ?><?php echo isset($hints[$key]) ? ' <span class="dashicons dashicons-info-outline tj-th-info" aria-hidden="true"></span>' : ''; ?> <span aria-hidden="true"></span></button></th>
                         <?php endforeach; ?>
                         <th scope="col"><span class="screen-reader-text">Akce</span></th>
                     </tr>
@@ -379,17 +384,22 @@ final class ChildrenList
                             <td data-sort="<?php echo esc_attr($child['gender'] ?? ''); ?>"><?php echo $child['gender'] === null ? '<span title="Nelze určit z rodného čísla">?</span>' : esc_html($child['gender']); ?></td>
                             <td><?php echo esc_html(self::PLACES[$child['arrival']] ?? $child['arrival']); ?></td>
                             <td><?php echo esc_html(self::PLACES[$child['departure']] ?? $child['departure']); ?></td>
-                            <td><?php echo esc_html($child['roommate']); ?></td>
-                            <td class="tj-note"><?php echo esc_html($child['note']); ?></td>
                             <td data-sort="<?php echo esc_attr($child['contactName']); ?>">
                                 <?php echo esc_html($child['contactName']); ?>
                                 <?php if ($child['contactPhone'] !== '') : ?>
                                     <br><a class="tj-phone" href="<?php echo esc_url('tel:' . preg_replace('/[^\d+]/', '', $child['contactPhone'])); ?>"><?php echo esc_html($child['contactPhone']); ?></a>
                                 <?php endif; ?>
                                 <?php if (is_email($child['email'])) : ?>
-                                    <br><a class="tj-email" href="<?php echo esc_url('mailto:' . $child['email']); ?>"><?php echo esc_html($child['email']); ?></a>
+                                    <?php // Napsat opens Pošta with the address filled in; it goes by POST, so it never sits in a URL. ?>
+                                    <form method="post" class="tj-write" action="<?php echo esc_url(admin_url('admin.php?page=' . Mailbox::PAGE . '&napsat=1')); ?>">
+                                        <input type="hidden" name="komu" value="<?php echo esc_attr($child['email']); ?>">
+                                        <input type="hidden" name="_tj_to" value="<?php echo esc_attr($writeNonce); ?>">
+                                        <button class="button-link" title="Napsat e-mail z Pošty"><span class="dashicons dashicons-email" aria-hidden="true"></span><span class="tj-email"><?php echo esc_html($child['email']); ?></span></button>
+                                    </form>
                                 <?php endif; ?>
                             </td>
+                            <td><?php echo esc_html($child['roommate']); ?></td>
+                            <td class="tj-note"><?php echo esc_html($child['note']); ?></td>
                             <?php if ($tracked) : ?>
                                 <?php $status = $statuses[$child['id']] ?? ['state' => 'unpaid', 'expected' => null, 'received' => 0, 'sibling' => false, 'manual' => null]; ?>
                                 <td data-sort="<?php echo esc_attr((string) ['unpaid' => 0, 'partial' => 1, 'paid' => 2][$status['state']]); ?>">
@@ -411,8 +421,7 @@ final class ChildrenList
             </table>
         </div>
         <?php if ($cancelled !== []) : ?>
-            <h2>Odhlášené děti (<?php echo esc_html((string) count($cancelled)); ?>)</h2>
-            <p class="description">Nejsou v seznamu, počtech ani kontaktech a nedostávají hromadné e-maily. V CSV jsou se stavem „odhlášen(a)“. Jejich přihláška zůstává v databázi přihlášek, takže je jde vrátit.</p>
+            <h2>Odhlášené děti (<?php echo esc_html((string) count($cancelled)); ?>) <?php echo Registrations::tip('Nejsou v seznamu, počtech ani kontaktech a nedostávají hromadné e-maily. V CSV jsou se stavem „odhlášen(a)“. Přihláška zůstává v databázi, takže je jde vrátit.'); // phpcs:ignore WordPress.Security.EscapeOutput ?></h2>
             <table class="widefat striped" style="max-width:60rem">
                 <thead><tr><th>Dítě</th><th>Kontakt</th><th>Odhlášen(a)</th><th><span class="screen-reader-text">Akce</span></th></tr></thead>
                 <tbody>
@@ -503,21 +512,27 @@ final class ChildrenList
 
     /** A one-button form posting to admin-post.php, with a confirmation. */
     /** The retention step that is due for an ended season, with its button; nothing for a running one. */
-    private static function renderRetention(int $campId, array $season): void
+    private static function renderRetention(int $campId, array $season): ?string
     {
         $ended = Retention::ended($season);
         if ($ended === null || $ended >= new \DateTimeImmutable('today')) {
-            return;
+            return null;
         }
         try {
             $database = new ExternalDatabase();
             $left = Retention::sensitiveLeft($database->connection(), $campId);
         } catch (\Throwable) {
-            return;
+            return null;
         }
         $all = Retention::due($season, Retention::ALL);
         $sensitive = $left > 0 && Retention::due($season, Retention::SENSITIVE);
         $date = static fn (string $step): string => Retention::dueDate($season, $step)?->format('j. n. Y') ?? '';
+        // Nothing to do yet: only an explanation behind ⓘ.
+        if (! $all && ! $sensitive) {
+            return $left > 0
+                ? 'Citlivé údaje (rodná čísla, adresy, zdraví, telefony) půjde smazat od ' . $date(Retention::SENSITIVE) . ', celý ročník od ' . $date(Retention::ALL) . '.'
+                : 'Citlivé údaje jsou smazané; celý ročník půjde smazat od ' . $date(Retention::ALL) . '.';
+        }
         $button = static function (string $step, string $label, string $question) use ($campId): void {
             ?>
             <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" style="display:inline" onsubmit="return confirm(<?php echo esc_attr(wp_json_encode($question)); ?>)">
@@ -538,13 +553,11 @@ final class ChildrenList
             <?php elseif ($sensitive) : ?>
                 Půl roku po táboře: smažte rodná čísla, adresy, zdravotní poznámky, spolubydlící a telefony (<?php echo esc_html((string) $left); ?> přihlášek je ještě má). Jména, narození a e-maily zůstanou do <?php echo esc_html($date(Retention::ALL)); ?>.
                 <?php $button(Retention::SENSITIVE, 'Smazat citlivé údaje', 'Smazat rodná čísla, adresy, zdravotní poznámky, spolubydlící a telefony všech dětí tohoto ročníku? Nejde to vrátit.'); ?>
-            <?php elseif ($left > 0) : ?>
-                Citlivé údaje (rodná čísla, adresy, zdraví, telefony) půjde smazat od <?php echo esc_html($date(Retention::SENSITIVE)); ?>, celý ročník od <?php echo esc_html($date(Retention::ALL)); ?>.
-            <?php else : ?>
-                Citlivé údaje jsou smazané; celý ročník půjde smazat od <?php echo esc_html($date(Retention::ALL)); ?>.
             <?php endif; ?>
         </div>
         <?php
+
+        return null;
     }
 
     private static function actionForm(string $action, int $id, string $do, string $label, string $class, string $question): void
@@ -586,6 +599,25 @@ final class ChildrenList
             .tj-retention { border-left: 4px solid #8c8f94; background: #fff; padding: 8px 12px; margin: .75rem 0; max-width: 60rem; }
             .tj-retention.is-due { border-left-color: #d63638; }
             .tj-retention form { margin-left: .5rem; }
+            .tj-page-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 1rem; }
+            .tj-page-actions { align-items: center; }
+            .tj-page-actions .button { display: inline-flex; align-items: center; gap: 6px; border-radius: 8px; min-height: 34px; line-height: 1; padding: 0 12px; }
+            .tj-page-actions .dashicons, .tj-write .dashicons { display: inline-flex; align-items: center; justify-content: center; line-height: 1; vertical-align: middle; }
+            .tj-page-actions .dashicons { font-size: 16px; width: 16px; height: 16px; }
+            .tj-page-actions .dashicons::before, .tj-write .dashicons::before { line-height: 1; }
+            .tj-write { margin: 2px 0 0; }
+            .tj-write .button-link { display: inline-flex; align-items: center; gap: 4px; text-align: left; text-decoration: none; }
+            .tj-write .dashicons { flex: none; font-size: 14px; width: 14px; height: 14px; }
+            #tj-children .tj-email { word-break: normal; white-space: nowrap; }
+            #tj-children .tj-th-info { font-size: 14px; width: 14px; height: 14px; color: #8c8f94; vertical-align: -2px; }
+            .tj-page-actions .tj-tip { margin-left: 4px; }
+            .tj-stat { border-color: #e3e5e8 !important; border-radius: 12px !important; box-shadow: 0 1px 2px rgba(16, 24, 40, .04); }
+            .tj-table-wrap { border: 1px solid #e3e5e8; border-radius: 12px; background: #fff; }
+            .tj-table-wrap #tj-children { border: 0; }
+            #tj-children thead th { position: sticky; top: 0; background: #f5f6f8; }
+            #tj-children tbody tr:hover td { background: #f7f9fc; }
+            .tj-retention { border-radius: 0 8px 8px 0; }
+            .tj-find input { border-radius: 999px; }
             .tj-csv-warning { border-left: 4px solid #dba617; background: #fcf9e8; padding: 8px 12px; margin: .5rem 0; max-width: 60rem; }
             .tj-badge { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 12px; font-weight: 600; white-space: nowrap; }
             .tj-badge-paid { background: #edfaef; color: #00450c; }
