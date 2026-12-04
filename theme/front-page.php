@@ -200,13 +200,8 @@ $newsSection = static function () use ($part, $year, $pinned, $plain): void {
 			<p class="tj-lead">Představení týmu brzy doplníme.</p>
 		<?php endif; ?>
 		<?php if ($kitchen = Home::kitchen(linked: true)) : ?>
-			<?php // The cooks continue the people grid: same portraits in the same columns, the text takes the rest of the row. ?>
-			<div class="tj-flow tj:mt-12 tj:grid tj:items-center tj:gap-x-12 tj:gap-y-8 tj:border-t tj:border-ink/14 tj:pt-12 tj:lg:grid-cols-[minmax(17rem,1fr)_auto]">
-				<div>
-					<h3 class="tj-h3 tj:text-[clamp(1.6rem,2.8vw,2.4rem)] tj:leading-[1.1]"><?php echo esc_html($kitchen['title']); ?></h3>
-					<p class="tj:mt-4 tj:mb-0 tj:max-w-152 tj:leading-[1.55] tj:text-muted"><?php echo esc_html($kitchen['intro']); ?></p>
-					<a class="tj-btn tj-btn-quiet tj:mt-6" href="<?php echo esc_url($kitchen['url']); ?>" data-sequence-title="<?php echo esc_attr($kitchen['title']); ?>">Poznat kuchaře</a>
-				</div>
+			<div class="tj-flow tj:mt-12">
+				<h3 class="tj-h3 tj:mb-6 tj:text-[1.5rem]"><?php echo esc_html($kitchen['title']); ?></h3>
 				<?php echo $kitchen['cooks']; // phpcs:ignore WordPress.Security.EscapeOutput -- escaped in Home::cooks ?>
 			</div>
 		<?php endif; ?>
