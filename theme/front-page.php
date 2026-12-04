@@ -175,35 +175,33 @@ $newsSection = static function () use ($part, $year, $pinned, $plain): void {
 		<?php $part('section-heading', ['anchor' => 'lide', 'id' => 'people-heading', 'title' => 'Lidé, kteří tábor tvoří', 'lead' => 'Vedoucí, kteří sami začínali jako táborové děti. Klikněte na kohokoli a přečtěte si, kdo to je.']); ?>
 		<?php if ($people = Home::people()) : ?>
 			<ul class="tj-flow tj-tilt tj:m-0 tj:mt-10 tj:grid tj:list-none tj:grid-cols-3 tj:gap-x-3 tj:gap-y-6 tj:p-0 tj:max-sm:text-[.85rem] tj:sm:gap-x-5 tj:sm:gap-y-8 tj:md:grid-cols-4 tj:lg:grid-cols-6" data-dialog-sequence>
-				<?php foreach ($people as $post) :
+				<?php
+				$tile = static function (string $url, string $title, string $picture, string $name, string $role): void { ?>
+					<li class="tj:min-w-0">
+						<a class="tj:group tj:block tj:text-inherit tj:no-underline" href="<?php echo esc_url($url); ?>" data-sequence-title="<?php echo esc_attr($title); ?>">
+							<span class="tj-frame tj:grid tj:aspect-4/5 tj:place-items-center"><?php echo $picture; // phpcs:ignore WordPress.Security.EscapeOutput -- core image markup or escaped initials ?></span>
+							<span class="tj:mt-[.6rem] tj:block tj:leading-[1.25] tj:font-bold tj:transition-colors tj:duration-150 tj:group-hover:text-link"><?php echo esc_html($name); ?></span>
+							<?php if ($role) : ?><span class="tj:block tj:text-[.9rem] tj:leading-[1.35] tj:text-muted"><?php echo esc_html($role); ?></span><?php endif; ?>
+						</a>
+					</li>
+				<?php };
+				foreach ($people as $post) :
 					$person = Home::person($post);
 					if ($person['initials'] === null) : ?>
 						<li class="tj:grid tj:min-w-0 tj:place-items-center tj:rounded-2xl tj:border tj:border-dashed tj:border-ink/25 tj:p-3 tj:text-center tj:font-semibold tj:text-muted"><?php echo esc_html($person['name']); ?></li>
 						<?php continue;
-					endif; ?>
-					<li class="tj:min-w-0">
-						<a class="tj:group tj:block tj:text-inherit tj:no-underline" href="<?php echo esc_url(get_permalink($post)); ?>" data-sequence-title="<?php echo esc_attr($person['name']); ?>">
-							<span class="tj-frame tj:grid tj:aspect-4/5 tj:place-items-center">
-								<?php if (has_post_thumbnail($post)) : ?>
-									<?php echo get_the_post_thumbnail($post, 'medium', ['loading' => 'lazy', 'alt' => '']); ?>
-								<?php else : ?>
-									<span class="tj:font-heading tj:text-[2rem] tj:font-extrabold tj:text-muted" aria-hidden="true"><?php echo esc_html($person['initials']); ?></span>
-								<?php endif; ?>
-							</span>
-							<span class="tj:mt-[.6rem] tj:block tj:leading-[1.25] tj:font-bold tj:transition-colors tj:duration-150 tj:group-hover:text-link"><?php echo esc_html($person['name']); ?></span>
-							<?php if ($person['role']) : ?><span class="tj:block tj:text-[.9rem] tj:leading-[1.35] tj:text-muted"><?php echo esc_html($person['role']); ?></span><?php endif; ?>
-						</a>
-					</li>
-				<?php endforeach; ?>
-				<?php if ($kitchen = Home::kitchen()) : ?>
-					<?php // The cooks always close the grid: one frame, one link and one hover for all of them; as wide as their number of columns. ?>
-					<li class="tj:relative tj:col-span-full tj:rotate-0 <?php echo [3 => 'tj:lg:col-span-3', 4 => 'tj:lg:col-span-4', 5 => 'tj:lg:col-span-5'][$kitchen['count']] ?? ''; ?>">
-						<h3 class="tj:pointer-events-none tj:absolute tj:-top-2.5 tj:left-3 tj:z-1 tj:m-0 tj:bg-paper tj:px-2 tj:text-[.9rem] tj:leading-5 tj:font-semibold tj:text-muted"><?php echo esc_html($kitchen['title']); ?></h3>
-						<div class="tj:h-full tj:rounded-2xl tj:border tj:border-ink/14 tj:transition-colors tj:duration-200 tj:hover:border-ink/40">
-							<a class="tj:block tj:h-full tj:p-4 tj:pt-6 tj:text-inherit tj:no-underline tj:[&_.tj-frame_img]:transform-none" href="<?php echo esc_url($kitchen['url']); ?>" data-sequence-title="<?php echo esc_attr($kitchen['title']); ?>"><?php echo $kitchen['cooks']; // phpcs:ignore WordPress.Security.EscapeOutput -- escaped in Home::cooks ?></a>
-						</div>
-					</li>
-				<?php endif; ?>
+					endif;
+					$picture = has_post_thumbnail($post)
+						? get_the_post_thumbnail($post, 'medium', ['loading' => 'lazy', 'alt' => ''])
+						: '<span class="tj:font-heading tj:text-[2rem] tj:font-extrabold tj:text-muted" aria-hidden="true">' . esc_html($person['initials']) . '</span>';
+					$tile(get_permalink($post), $person['name'], $picture, $person['name'], $person['role']);
+				endforeach;
+				// The cooks close the list as people like any other; all of them open the one page about the kitchen.
+				$kitchen = Home::kitchen();
+				foreach ($kitchen['cooks'] ?? [] as [$photo, $name, $role]) {
+					$tile($kitchen['url'], $kitchen['title'], wp_get_attachment_image($photo, 'medium', false, ['loading' => 'lazy', 'alt' => '']), $name, $role);
+				}
+				?>
 			</ul>
 		<?php else : ?>
 			<p class="tj-lead">Představení týmu brzy doplníme.</p>
