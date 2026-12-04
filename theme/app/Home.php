@@ -280,11 +280,10 @@ final class Home
      * The kitchen crew lives on the page `kuchyne`: the photos of its gallery
      * are the cooks (caption "Name (role)"), as many as the gallery has.
      * Null without the page.
-     * On the homepage (`$linked`) the portraits hang crooked and open the page, like the people grid.
      *
-     * @return array{title: string, cooks: string, text: string}|null
+     * @return array{title: string, url: string, count: int, cooks: string, text: string}|null
      */
-    public static function kitchen(bool $linked = false): ?array
+    public static function kitchen(): ?array
     {
         $page = get_page_by_path(self::KITCHEN);
         if (! $page instanceof WP_Post || $page->post_status !== 'publish') {
@@ -305,30 +304,28 @@ final class Home
 
         return [
             'title' => html_entity_decode(wp_strip_all_tags(get_the_title($page)), ENT_QUOTES | ENT_HTML5, 'UTF-8'),
-            'cooks' => self::cooks($cooks, $linked ? $page : null),
+            'url' => (string) get_permalink($page),
+            'count' => count($cooks),
+            'cooks' => self::cooks($cooks),
             'text' => apply_filters('the_content', serialize_blocks($text)),
         ];
     }
 
     /**
-     * Portraits in the same frames as the people grid, on the homepage also in its columns; on phones two or three columns so that no cook stays alone.
+     * Portraits in the same frames as the people grid: one row, on phones two or three columns so that no cook stays alone.
      *
      * @param array<int, array{int, string, string}> $cooks Photo ID, name and role.
      */
-    private static function cooks(array $cooks, ?WP_Post $link): string
+    private static function cooks(array $cooks): string
     {
-        [$open, $close] = $link
-            ? ['<a class="tj:group tj:block tj:text-inherit tj:no-underline" href="' . esc_url((string) get_permalink($link)) . '" data-sequence-title="' . esc_attr(wp_strip_all_tags(get_the_title($link))) . '">', '</a>']
-            : ['', ''];
         $items = '';
         foreach ($cooks as [$photo, $name, $role]) {
-            $items .= '<li class="tj:min-w-0">' . $open . '<span class="tj-frame tj:aspect-4/5">' . wp_get_attachment_image($photo, 'medium_large', false, ['loading' => 'lazy', 'alt' => $name, 'sizes' => '(max-width: 35rem) 45vw, 12rem']) . '</span>'
-                . '<span class="tj:mt-[.6rem] tj:block tj:leading-[1.25] tj:font-bold tj:transition-colors tj:duration-150 tj:group-hover:text-link">' . esc_html($name) . '</span>'
-                . ($role !== '' ? '<span class="tj:block tj:text-[.9rem] tj:leading-[1.35] tj:text-muted">' . esc_html($role) . '</span>' : '') . $close . '</li>';
+            $items .= '<li class="tj:min-w-0"><span class="tj-frame tj:aspect-4/5">' . wp_get_attachment_image($photo, 'medium_large', false, ['loading' => 'lazy', 'alt' => $name, 'sizes' => '(max-width: 35rem) 45vw, 12rem']) . '</span>'
+                . '<span class="tj:mt-[.6rem] tj:block tj:leading-[1.25] tj:font-bold">' . esc_html($name) . '</span>'
+                . ($role !== '' ? '<span class="tj:block tj:text-[.9rem] tj:leading-[1.35] tj:text-muted">' . esc_html($role) . '</span>' : '') . '</li>';
         }
 
-        return $items === '' ? '' : '<ul class="' . ($link ? 'tj-tilt ' : '') . 'tj:m-0 tj:grid tj:list-none tj:gap-x-3 tj:gap-y-6 tj:p-0 tj:sm:gap-x-5 '
-            . ($link ? 'tj:sm:grid-cols-4 tj:lg:grid-cols-6 ' : 'tj:sm:auto-cols-[minmax(0,11.625rem)] tj:sm:grid-flow-col tj:sm:grid-cols-none ')
+        return $items === '' ? '' : '<ul class="tj:m-0 tj:grid tj:list-none tj:gap-x-3 tj:gap-y-6 tj:p-0 tj:sm:auto-cols-[minmax(0,11.625rem)] tj:sm:grid-flow-col tj:sm:grid-cols-none tj:sm:gap-x-4 '
             . (count($cooks) % 3 === 1 ? 'tj:grid-cols-2' : 'tj:grid-cols-3') . '">' . $items . '</ul>';
     }
 
