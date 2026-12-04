@@ -199,7 +199,7 @@ $newsSection = static function () use ($part, $year, $pinned, $plain): void {
 		<?php else : ?>
 			<p class="tj-lead">Představení týmu brzy doplníme.</p>
 		<?php endif; ?>
-		<?php if ($kitchen = Home::kitchen()) : ?>
+		<?php if ($kitchen = Home::kitchen(tilted: true)) : ?>
 			<?php // The kitchen as a serving hatch: the cooks look out under an awning in the four logo colours. ?>
 			<div class="tj-flow tj:mt-16">
 				<article class="tj-card tj:group/kitchen tj:relative tj:border-0 tj:bg-night tj:text-on-night tj:[&_:focus-visible]:outline-sun tj:[--tj-color-muted:var(--tj-color-on-night-muted)] tj:[--wp--preset--color--muted:var(--tj-color-on-night-muted)]">

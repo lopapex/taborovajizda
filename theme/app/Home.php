@@ -280,10 +280,11 @@ final class Home
      * The kitchen crew lives on the page `kuchyne`: the photos of its gallery
      * are the cooks (caption "Name (role)"), as many as the gallery has, and the
      * first paragraph introduces them on the homepage. Null without the page.
+     * Only the homepage card hangs the portraits crooked (`$tilted`).
      *
      * @return array{title: string, url: string, intro: string, cooks: string, text: string}|null
      */
-    public static function kitchen(): ?array
+    public static function kitchen(bool $tilted = false): ?array
     {
         $page = get_page_by_path(self::KITCHEN);
         if (! $page instanceof WP_Post || $page->post_status !== 'publish') {
@@ -307,7 +308,7 @@ final class Home
             'title' => html_entity_decode(wp_strip_all_tags(get_the_title($page)), ENT_QUOTES | ENT_HTML5, 'UTF-8'),
             'url' => (string) get_permalink($page),
             'intro' => preg_match('/<p\b[^>]*>(.*?)<\/p>/s', $html, $intro) ? wp_strip_all_tags($intro[1]) : '',
-            'cooks' => self::cooks($cooks),
+            'cooks' => self::cooks($cooks, $tilted),
             'text' => $html,
         ];
     }
@@ -317,7 +318,7 @@ final class Home
      *
      * @param array<int, array{int, string, string}> $cooks Photo ID, name and role.
      */
-    private static function cooks(array $cooks): string
+    private static function cooks(array $cooks, bool $tilted): string
     {
         $items = '';
         foreach ($cooks as [$photo, $name, $role]) {
@@ -326,7 +327,7 @@ final class Home
                 . ($role !== '' ? '<span class="tj:block tj:text-[.9rem] tj:leading-[1.35] tj:text-muted">' . esc_html($role) . '</span>' : '') . '</li>';
         }
 
-        return $items === '' ? '' : '<ul class="tj-tilt tj:m-0 tj:grid tj:list-none tj:gap-x-3 tj:gap-y-6 tj:p-0 tj:sm:auto-cols-[minmax(0,12rem)] tj:sm:grid-flow-col tj:sm:grid-cols-none tj:sm:gap-x-5 '
+        return $items === '' ? '' : '<ul class="' . ($tilted ? 'tj-tilt ' : '') . 'tj:m-0 tj:grid tj:list-none tj:gap-x-3 tj:gap-y-6 tj:p-0 tj:sm:auto-cols-[minmax(0,12rem)] tj:sm:grid-flow-col tj:sm:grid-cols-none tj:sm:gap-x-5 '
             . (count($cooks) % 3 === 1 ? 'tj:grid-cols-2' : 'tj:grid-cols-3') . '">' . $items . '</ul>';
     }
 
