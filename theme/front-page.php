@@ -207,7 +207,7 @@ $newsSection = static function () use ($part, $year, $pinned, $plain): void {
 								</span>
 							</span>
 							<span class="tj:mt-[.6rem] tj:block tj:leading-[1.25] tj:font-bold tj:transition-colors tj:duration-150 tj:group-hover:text-link"><?php echo esc_html($kitchen['title']); ?></span>
-							<span class="tj:block tj:text-[.9rem] tj:leading-[1.35] tj:text-muted">kuchaři</span>
+							<span class="tj:block tj:text-[.9rem] tj:leading-[1.35] tj:text-muted">kdo nám vaří</span>
 						</a>
 					</li>
 				<?php endif; ?>
