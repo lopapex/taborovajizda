@@ -201,20 +201,28 @@ $newsSection = static function () use ($part, $year, $pinned, $plain): void {
 				<?php endforeach; ?>
 			</ul>
 			<?php if (($kitchen = Home::kitchen()) && $kitchen['cooks']) : ?>
-				<?php // The cooks share one page, so they are one link: all portraits answer the pointer together and one line below says what opens. Only the portraits (and the gaps between them) and that line are active, not the empty rest of the row. On phones no cook stays alone in a row. ?>
+				<?php // The cooks share one page, so they are one picture: portraits side by side in one frame that straightens and lifts as a whole. The link itself stays still, so the hover never flickers at its edges. Each portrait keeps the size of a leader's. ?>
 				<h3 class="<?php echo $groupHeading; ?> tj:mt-14"><?php echo esc_html($kitchen['title']); ?></h3>
-				<a class="tj-flow tj:group/cooks tj:pointer-events-none tj:mt-7 tj:block tj:rounded-2xl tj:text-inherit tj:no-underline tj:[&_.tj-frame_img]:transform-none" href="<?php echo esc_url($kitchen['url']); ?>" data-sequence-title="<?php echo esc_attr($kitchen['title']); ?>">
-					<ul class="tj-tilt tj:m-0 tj:grid tj:list-none <?php echo count($kitchen['cooks']) % 3 === 1 ? 'tj:grid-cols-2' : 'tj:grid-cols-3'; ?> tj:gap-x-3 tj:gap-y-6 tj:p-0 tj:sm:grid-cols-4 tj:sm:gap-x-5 tj:sm:gap-y-8 tj:lg:grid-cols-6">
-						<?php foreach ($kitchen['cooks'] as [$photo, $name, $role]) : ?>
-							<li class="tj:pointer-events-auto tj:relative tj:min-w-0 tj:after:absolute tj:after:-inset-x-3 tj:after:inset-y-0 tj:group-hover/cooks:rotate-0 tj:motion-safe:group-hover/cooks:-translate-y-[.3rem]">
-								<span class="tj-frame tj:aspect-4/5"><?php echo wp_get_attachment_image($photo, 'medium_large', false, ['loading' => 'lazy', 'alt' => '', 'sizes' => '(max-width: 35rem) 45vw, 12rem']); ?></span>
-								<span class="tj:mt-[.6rem] tj:block tj:leading-[1.25] tj:font-bold tj:transition-colors tj:duration-150 tj:group-hover/cooks:text-link"><?php echo esc_html($name); ?></span>
-								<?php if ($role) : ?><span class="tj:block tj:text-[.9rem] tj:leading-[1.35] tj:text-muted"><?php echo esc_html($role); ?></span><?php endif; ?>
-							</li>
-						<?php endforeach; ?>
-					</ul>
-					<span class="tj:pointer-events-auto tj:mt-6 tj:inline-flex tj:items-center tj:gap-2 tj:font-bold tj:text-link">Přečíst, kdo nám vaří<svg class="tj:size-5 tj:transition-transform tj:duration-200 tj:ease-(--tj-ease-out) tj:motion-safe:group-hover/cooks:translate-x-1.5" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M4 10h11m-4.5-4.5L15 10l-4.5 4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-				</a>
+				<div class="tj-flow tj:mt-7" style="--cooks:<?php echo count($kitchen['cooks']); ?>">
+					<a class="tj:group tj:block tj:max-w-full tj:rounded-2xl tj:text-inherit tj:no-underline tj:md:w-[calc((100%-3.75rem)/4*var(--cooks))] tj:lg:w-[calc((100%-6.25rem)/6*var(--cooks))]" href="<?php echo esc_url($kitchen['url']); ?>" data-sequence-title="<?php echo esc_attr($kitchen['title']); ?>">
+						<span class="tj:block tj:-rotate-[.7deg] tj:transition-[rotate,translate] tj:duration-350 tj:ease-(--tj-ease-out) tj:group-hover:rotate-0 tj:group-focus-visible:rotate-0 tj:motion-safe:group-hover:-translate-y-[.3rem]">
+							<span class="tj-frame tj:grid! tj:grid-cols-[repeat(var(--cooks),minmax(0,1fr))] tj:[&_img]:aspect-4/5 tj:[&_img]:transform-none!">
+								<?php foreach ($kitchen['cooks'] as [$photo]) {
+									echo wp_get_attachment_image($photo, 'medium_large', false, ['loading' => 'lazy', 'alt' => '', 'sizes' => '(max-width: 48rem) 25vw, 13rem']);
+								} ?>
+							</span>
+							<span class="tj:mt-[.6rem] tj:grid tj:grid-cols-[repeat(var(--cooks),minmax(0,1fr))] tj:max-sm:text-[.8rem]">
+								<?php foreach ($kitchen['cooks'] as [, $name, $role]) : ?>
+									<span class="tj:min-w-0 tj:pr-2">
+										<span class="tj:block tj:leading-[1.25] tj:font-bold tj:transition-colors tj:duration-150 tj:group-hover:text-link"><?php echo esc_html($name); ?></span>
+										<?php if ($role) : ?><span class="tj:block tj:text-[.9em] tj:leading-[1.35] tj:text-muted"><?php echo esc_html($role); ?></span><?php endif; ?>
+									</span>
+								<?php endforeach; ?>
+							</span>
+						</span>
+						<span class="tj:mt-5 tj:inline-flex tj:items-center tj:gap-2 tj:font-bold tj:text-link">Přečíst, kdo nám vaří<svg class="tj:size-5 tj:transition-transform tj:duration-200 tj:ease-(--tj-ease-out) tj:motion-safe:group-hover:translate-x-1.5" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M4 10h11m-4.5-4.5L15 10l-4.5 4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+					</a>
+				</div>
 			<?php endif; ?>
 			</div>
 		<?php else : ?>
