@@ -162,7 +162,7 @@ The capital "Vás/Vám/Vaše" for parents stays (feedback of 12. 11. 2026); the 
 
 The kitchen tile at the end of the people grid (`Home::kitchen()`) shows only when the page `kuchyne` is published, so the theme can go live before its content. Content to apply on stage and production, after the theme:
 
-- new page "Táborová kuchyně", slug `kuchyne` (local ID 5794): one core gallery whose photos are the cooks (caption "Name (role)"), then the text. The four photos are test portraits (Adam has Lopaťák's photo, Michal and Libor tiny ones from the old theme) until the user sends the real ones; production only with the real ones;
+- new page "Táborová kuchyně", slug `kuchyne` (local ID 5794): one core gallery whose photos are the cooks (caption "Name (role)"), then the text. The four photos are test portraits (Adam has Michal's photo, Michal and Libor tiny ones from the old theme) until the user sends the real ones; production only with the real ones;
 - post 239 Lukáš Trenkler: `private` (he is a cook, not a leader);
 - post 829 "...a další": `private`;
 - page 289: in "Jak je to s jídlem" the words "sehraný tým pod vedením Adama Tobišky" link to `/kuchyne/`.
