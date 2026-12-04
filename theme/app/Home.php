@@ -281,7 +281,7 @@ final class Home
      * are the cooks (caption "Name (role)"), as many as the gallery has.
      * Null without the page.
      *
-     * @return array{title: string, url: string, count: int, cooks: string, text: string}|null
+     * @return array{title: string, url: string, cooks: array<int, array{int, string, string}>, text: string}|null Cooks: photo ID, name and role.
      */
     public static function kitchen(): ?array
     {
@@ -305,14 +305,13 @@ final class Home
         return [
             'title' => html_entity_decode(wp_strip_all_tags(get_the_title($page)), ENT_QUOTES | ENT_HTML5, 'UTF-8'),
             'url' => (string) get_permalink($page),
-            'count' => count($cooks),
-            'cooks' => self::cooks($cooks),
+            'cooks' => $cooks,
             'text' => apply_filters('the_content', serialize_blocks($text)),
         ];
     }
 
     /**
-     * Portraits in the same frames as the people grid: one row, on phones two or three columns so that no cook stays alone.
+     * Portraits above the text of the kitchen page: one row, on phones two or three columns so that no cook stays alone.
      *
      * @param array<int, array{int, string, string}> $cooks Photo ID, name and role.
      */
@@ -376,7 +375,7 @@ final class Home
         }
 
         if ($post->post_type === 'page' && $post->post_name === self::KITCHEN && ($kitchen = self::kitchen())) {
-            return ['title' => $title, 'meta' => 'Náš tým', 'html' => '<div data-zoom>' . $kitchen['cooks'] . '</div><div class="tj-prose tj:mt-8">' . $kitchen['text'] . '</div>'];
+            return ['title' => $title, 'meta' => 'Náš tým', 'html' => '<div data-zoom>' . self::cooks($kitchen['cooks']) . '</div><div class="tj-prose tj:mt-8">' . $kitchen['text'] . '</div>'];
         }
 
         $lead = has_post_thumbnail($post) && ! str_contains($content, '<img')
