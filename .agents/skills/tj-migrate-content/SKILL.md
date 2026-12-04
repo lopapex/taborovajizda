@@ -160,7 +160,7 @@ The capital "Vás/Vám/Vaše" for parents stays (feedback of 12. 11. 2026); the 
 
 ## Kitchen (4. 12. 2026, local only)
 
-The card under the people grid (`Home::kitchen()`) shows only when the page `kuchyne` is published, so the theme can go live before its content. Content to apply on stage and production, after the theme:
+The cooks under the people grid (`Home::kitchen()`) shows only when the page `kuchyne` is published, so the theme can go live before its content. Content to apply on stage and production, after the theme:
 
 - new page "Táborová kuchyně", slug `kuchyne` (local ID 5794): one core gallery whose photos are the cooks (caption "Name (role)"), then the text. The four photos are test portraits until the user sends the real ones; production only with the real ones;
 - post 239 Lukáš Trenkler: `private` (he is a cook, not a leader);
