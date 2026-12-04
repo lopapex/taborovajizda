@@ -199,24 +199,15 @@ $newsSection = static function () use ($part, $year, $pinned, $plain): void {
 		<?php else : ?>
 			<p class="tj-lead">Představení týmu brzy doplníme.</p>
 		<?php endif; ?>
-		<?php if ($kitchen = Home::kitchen(tilted: true)) : ?>
-			<?php // The kitchen as a serving hatch: the cooks look out under an awning in the four logo colours. ?>
-			<div class="tj-flow tj:mt-16">
-				<article class="tj-card tj:group/kitchen tj:relative tj:border-0 tj:bg-night tj:text-on-night tj:[&_:focus-visible]:outline-sun tj:[--tj-color-muted:var(--tj-color-on-night-muted)] tj:[--wp--preset--color--muted:var(--tj-color-on-night-muted)]">
-					<div class="tj:flex tj:h-9 tj:sm:h-17" aria-hidden="true">
-						<?php foreach (range(0, 15) as $stripe) : ?>
-							<span class="tj:flex-1 tj:rounded-b-full <?php echo ['tj:bg-sun', 'tj:bg-ember', 'tj:bg-sky', 'tj:bg-grass'][$stripe % 4]; ?>"></span>
-						<?php endforeach; ?>
-					</div>
-					<div class="tj:grid tj:items-center tj:gap-x-12 tj:gap-y-8 tj:p-[clamp(1.25rem,3vw,2.5rem)] tj:lg:grid-cols-[minmax(17rem,1fr)_auto]">
-						<div>
-							<h3 class="tj-h3 tj:text-[clamp(1.6rem,2.8vw,2.4rem)] tj:leading-[1.1]"><a class="tj:text-inherit tj:no-underline tj:transition-colors tj:duration-200 tj:after:absolute tj:after:inset-0 tj:after:z-1 tj:group-hover/kitchen:text-sun" href="<?php echo esc_url($kitchen['url']); ?>"><?php echo esc_html($kitchen['title']); ?></a></h3>
-							<p class="tj:mt-4 tj:mb-0 tj:max-w-152 tj:leading-[1.55] tj:text-muted"><?php echo esc_html($kitchen['intro']); ?></p>
-							<span class="tj:mt-5 tj:inline-flex tj:items-center tj:gap-2 tj:font-bold tj:text-sun" aria-hidden="true">Poznat kuchaře<svg class="tj:size-5 tj:transition-transform tj:duration-200 tj:ease-(--tj-ease-out) tj:motion-safe:group-hover/kitchen:translate-x-1.5" viewBox="0 0 20 20" fill="none"><path d="M4 10h11m-4.5-4.5L15 10l-4.5 4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-						</div>
-						<?php echo $kitchen['cooks']; // phpcs:ignore WordPress.Security.EscapeOutput -- escaped in Home::cooks ?>
-					</div>
-				</article>
+		<?php if ($kitchen = Home::kitchen(linked: true)) : ?>
+			<?php // The cooks continue the people grid: same portraits in the same columns, the text takes the rest of the row. ?>
+			<div class="tj-flow tj:mt-12 tj:grid tj:items-center tj:gap-x-12 tj:gap-y-8 tj:border-t tj:border-ink/14 tj:pt-12 tj:lg:grid-cols-[minmax(17rem,1fr)_auto]">
+				<div>
+					<h3 class="tj-h3 tj:text-[clamp(1.6rem,2.8vw,2.4rem)] tj:leading-[1.1]"><?php echo esc_html($kitchen['title']); ?></h3>
+					<p class="tj:mt-4 tj:mb-0 tj:max-w-152 tj:leading-[1.55] tj:text-muted"><?php echo esc_html($kitchen['intro']); ?></p>
+					<a class="tj-btn tj-btn-quiet tj:mt-6" href="<?php echo esc_url($kitchen['url']); ?>" data-sequence-title="<?php echo esc_attr($kitchen['title']); ?>">Poznat kuchaře</a>
+				</div>
+				<?php echo $kitchen['cooks']; // phpcs:ignore WordPress.Security.EscapeOutput -- escaped in Home::cooks ?>
 			</div>
 		<?php endif; ?>
 	</section>
