@@ -198,8 +198,8 @@ $newsSection = static function () use ($part, $year, $pinned, $plain): void {
 				<?php if ($kitchen = Home::kitchen()) : ?>
 					<?php // The cooks always close the grid: one frame, one link and one hover for all of them; as wide as their number of columns. ?>
 					<li class="tj:relative tj:col-span-full tj:rotate-0 <?php echo [3 => 'tj:lg:col-span-3', 4 => 'tj:lg:col-span-4', 5 => 'tj:lg:col-span-5'][$kitchen['count']] ?? ''; ?>">
-						<h3 class="tj:pointer-events-none tj:absolute tj:-top-3 tj:left-4 tj:z-1 tj:m-0 tj:rounded-full tj:bg-ink tj:px-3 tj:py-1 tj:text-[.85rem] tj:leading-tight tj:font-bold tj:text-paper"><?php echo esc_html($kitchen['title']); ?></h3>
-						<div class="tj-card tj:h-full">
+						<h3 class="tj:pointer-events-none tj:absolute tj:-top-2.5 tj:left-3 tj:z-1 tj:m-0 tj:bg-paper tj:px-2 tj:text-[.9rem] tj:leading-5 tj:font-semibold tj:text-muted"><?php echo esc_html($kitchen['title']); ?></h3>
+						<div class="tj:h-full tj:rounded-2xl tj:border tj:border-ink/14 tj:transition-colors tj:duration-200 tj:hover:border-ink/40">
 							<a class="tj:block tj:h-full tj:p-4 tj:pt-6 tj:text-inherit tj:no-underline tj:[&_.tj-frame_img]:transform-none" href="<?php echo esc_url($kitchen['url']); ?>" data-sequence-title="<?php echo esc_attr($kitchen['title']); ?>"><?php echo $kitchen['cooks']; // phpcs:ignore WordPress.Security.EscapeOutput -- escaped in Home::cooks ?></a>
 						</div>
 					</li>

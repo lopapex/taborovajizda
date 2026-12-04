@@ -164,6 +164,7 @@ The cooks under the people grid (`Home::kitchen()`) shows only when the page `ku
 
 - new page "Táborová kuchyně", slug `kuchyne` (local ID 5794): one core gallery whose photos are the cooks (caption "Name (role)"), then the text. The four photos are test portraits until the user sends the real ones; production only with the real ones;
 - post 239 Lukáš Trenkler: `private` (he is a cook, not a leader);
+- post 829 "...a další": `private`;
 - page 289: in "Jak je to s jídlem" the words "sehraný tým pod vedením Adama Tobišky" link to `/kuchyne/`.
 
 Local backup before the change: `pre-kitchen-20261204-123937.sql`.
