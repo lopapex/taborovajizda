@@ -174,7 +174,9 @@ $newsSection = static function () use ($part, $year, $pinned, $plain): void {
 	<section class="tj-section" aria-labelledby="people-heading">
 		<?php $part('section-heading', ['anchor' => 'lide', 'id' => 'people-heading', 'title' => 'Lidé, kteří tábor tvoří', 'lead' => 'Vedoucí, kteří sami začínali jako táborové děti. Klikněte na kohokoli a přečtěte si, kdo to je.']); ?>
 		<?php if ($people = Home::people()) : ?>
-			<ul class="tj-flow tj-tilt tj:m-0 tj:mt-10 tj:grid tj:list-none tj:grid-cols-3 tj:gap-x-3 tj:gap-y-6 tj:p-0 tj:max-sm:text-[.85rem] tj:sm:gap-x-5 tj:sm:gap-y-8 tj:md:grid-cols-4 tj:lg:grid-cols-6" data-dialog-sequence>
+			<?php // One sequence for the leaders and the cooks: the dialog arrows step through both. ?>
+			<div data-dialog-sequence>
+			<ul class="tj-flow tj-tilt tj:m-0 tj:mt-10 tj:grid tj:list-none tj:grid-cols-3 tj:gap-x-3 tj:gap-y-6 tj:p-0 tj:max-sm:text-[.85rem] tj:sm:gap-x-5 tj:sm:gap-y-8 tj:md:grid-cols-4 tj:lg:grid-cols-6">
 				<?php
 				$tile = static function (string $url, string $title, string $picture, string $name, string $role): void { ?>
 					<li class="tj:min-w-0">
@@ -196,13 +198,18 @@ $newsSection = static function () use ($part, $year, $pinned, $plain): void {
 						: '<span class="tj:font-heading tj:text-[2rem] tj:font-extrabold tj:text-muted" aria-hidden="true">' . esc_html($person['initials']) . '</span>';
 					$tile(get_permalink($post), $person['name'], $picture, $person['name'], $person['role']);
 				endforeach;
-				// The cooks close the list as people like any other; all of them open the one page about the kitchen.
-				$kitchen = Home::kitchen();
-				foreach ($kitchen['cooks'] ?? [] as [$photo, $name, $role]) {
-					$tile($kitchen['url'], $kitchen['title'], wp_get_attachment_image($photo, 'medium', false, ['loading' => 'lazy', 'alt' => '']), $name, $role);
-				}
 				?>
 			</ul>
+			<?php if (($kitchen = Home::kitchen()) && $kitchen['cooks']) : ?>
+				<?php // The cooks: their own row under a ruled heading, in the columns of the grid above; on phones no cook stays alone in a row. All of them open the one page about the kitchen. ?>
+				<h3 class="tj-h3 tj:mt-14 tj:flex tj:items-center tj:gap-5 tj:text-[clamp(1.6rem,2.8vw,2.1rem)] tj:after:h-px tj:after:flex-1 tj:after:bg-ink/20"><?php echo esc_html($kitchen['title']); ?></h3>
+				<ul class="tj-flow tj-tilt tj:m-0 tj:mt-7 tj:grid tj:list-none <?php echo count($kitchen['cooks']) % 3 === 1 ? 'tj:grid-cols-2' : 'tj:grid-cols-3'; ?> tj:gap-x-3 tj:gap-y-6 tj:p-0 tj:sm:grid-cols-4 tj:sm:gap-x-5 tj:sm:gap-y-8 tj:lg:grid-cols-6">
+					<?php foreach ($kitchen['cooks'] as [$photo, $name, $role]) {
+						$tile($kitchen['url'], $kitchen['title'], wp_get_attachment_image($photo, 'medium_large', false, ['loading' => 'lazy', 'alt' => '', 'sizes' => '(max-width: 35rem) 45vw, 12rem']), $name, $role);
+					} ?>
+				</ul>
+			<?php endif; ?>
+			</div>
 		<?php else : ?>
 			<p class="tj-lead">Představení týmu brzy doplníme.</p>
 		<?php endif; ?>
