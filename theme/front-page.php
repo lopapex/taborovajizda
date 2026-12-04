@@ -172,11 +172,13 @@ $newsSection = static function () use ($part, $year, $pinned, $plain): void {
 	</section>
 
 	<section class="tj-section" aria-labelledby="people-heading">
-		<?php $part('section-heading', ['anchor' => 'lide', 'id' => 'people-heading', 'title' => 'Lidé, kteří tábor tvoří', 'lead' => 'Vedoucí, kteří sami začínali jako táborové děti. Klikněte na kohokoli a přečtěte si, kdo to je.']); ?>
+		<?php $part('section-heading', ['anchor' => 'lide', 'id' => 'people-heading', 'title' => 'Lidé, kteří tábor tvoří', 'lead' => 'Mnozí z nás sem kdysi jezdili jako děti. Dnes tábor vedeme, fotíme a vaříme na něm. Klikněte na kohokoli a přečtěte si o něm víc.']); ?>
 		<?php if ($people = Home::people()) : ?>
 			<?php // One sequence for the leaders and the cooks: the dialog arrows step through both. ?>
+			<?php $groupHeading = 'tj-h3 tj:flex tj:items-center tj:gap-5 tj:text-[clamp(1.6rem,2.8vw,2.1rem)] tj:after:h-px tj:after:flex-1 tj:after:bg-ink/20'; ?>
 			<div data-dialog-sequence>
-			<ul class="tj-flow tj-tilt tj:m-0 tj:mt-10 tj:grid tj:list-none tj:grid-cols-3 tj:gap-x-3 tj:gap-y-6 tj:p-0 tj:max-sm:text-[.85rem] tj:sm:gap-x-5 tj:sm:gap-y-8 tj:md:grid-cols-4 tj:lg:grid-cols-6">
+			<h3 class="<?php echo $groupHeading; ?> tj:mt-10">Vedoucí a fotografové</h3>
+			<ul class="tj-flow tj-tilt tj:m-0 tj:mt-7 tj:grid tj:list-none tj:grid-cols-3 tj:gap-x-3 tj:gap-y-6 tj:p-0 tj:max-sm:text-[.85rem] tj:sm:gap-x-5 tj:sm:gap-y-8 tj:md:grid-cols-4 tj:lg:grid-cols-5">
 				<?php
 				$tile = static function (string $url, string $title, string $picture, string $name, string $role): void { ?>
 					<li class="tj:min-w-0">
@@ -202,8 +204,8 @@ $newsSection = static function () use ($part, $year, $pinned, $plain): void {
 			</ul>
 			<?php if (($kitchen = Home::kitchen()) && $kitchen['cooks']) : ?>
 				<?php // The cooks: their own row under a ruled heading, in the columns of the grid above; on phones no cook stays alone in a row. All of them open the one page about the kitchen. ?>
-				<h3 class="tj-h3 tj:mt-14 tj:flex tj:items-center tj:gap-5 tj:text-[clamp(1.6rem,2.8vw,2.1rem)] tj:after:h-px tj:after:flex-1 tj:after:bg-ink/20"><?php echo esc_html($kitchen['title']); ?></h3>
-				<ul class="tj-flow tj-tilt tj:m-0 tj:mt-7 tj:grid tj:list-none <?php echo count($kitchen['cooks']) % 3 === 1 ? 'tj:grid-cols-2' : 'tj:grid-cols-3'; ?> tj:gap-x-3 tj:gap-y-6 tj:p-0 tj:sm:grid-cols-4 tj:sm:gap-x-5 tj:sm:gap-y-8 tj:lg:grid-cols-6">
+				<h3 class="<?php echo $groupHeading; ?> tj:mt-14"><?php echo esc_html($kitchen['title']); ?></h3>
+				<ul class="tj-flow tj-tilt tj:m-0 tj:mt-7 tj:grid tj:list-none <?php echo count($kitchen['cooks']) % 3 === 1 ? 'tj:grid-cols-2' : 'tj:grid-cols-3'; ?> tj:gap-x-3 tj:gap-y-6 tj:p-0 tj:sm:grid-cols-4 tj:sm:gap-x-5 tj:sm:gap-y-8 tj:lg:grid-cols-5">
 					<?php foreach ($kitchen['cooks'] as [$photo, $name, $role]) {
 						$tile($kitchen['url'], $kitchen['title'], wp_get_attachment_image($photo, 'medium_large', false, ['loading' => 'lazy', 'alt' => '', 'sizes' => '(max-width: 35rem) 45vw, 12rem']), $name, $role);
 					} ?>
