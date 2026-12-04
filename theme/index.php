@@ -18,7 +18,7 @@ $title = match (true) {
 };
 /** Where "back" leads: the homepage section the post belongs to. */
 $back = match (true) {
-	is_singular('post') && has_category('lide') => ['lide', 'Všichni lidé z tábora'],
+	(is_singular('post') && has_category('lide')) || is_page('kuchyne') => ['lide', 'Všichni lidé z tábora'],
 	is_singular('post') && has_category('taborove_aktivity') => ['program', 'Celý program tábora'],
 	is_singular('post') || is_category('aktuality') => ['aktuality', 'Aktuality na hlavní stránce'],
 	is_page(['informace-pro-rodice', 'dokumenty']) => ['pro-rodice', 'Vše pro rodiče'],

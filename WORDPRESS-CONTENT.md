@@ -20,6 +20,7 @@ WordPress má nastavenou statickou homepage: stránka ID `432`, slug `vitejte-na
 | 20 | Dokumenty | `/dokumenty/` | Stránky → Dokumenty | `index.php` |
 | 28 | Elektronická přihláška na tábor | `/e-prihlaska/` | Pevný formulář a text v Gitu; stav ročníku v `season.json` | `page-e-prihlaska.php` |
 | 289 | Informace pro rodiče | `/informace-pro-rodice/` | Stránky → Informace pro rodiče | `index.php` |
+| 5794 (lokál) | Táborová kuchyně | `/kuchyne/` | Stránky → Táborová kuchyně: fotky v galerii jsou kuchaři, popisek „Jméno (role)“; první odstavec je na homepage | `index.php` |
 | 4372 | Obsah táborového kufru | `/obsah-taboroveho-kufru/` | Stránky → Obsah táborového kufru | `index.php` |
 | 3 | Zásady ochrany osobních údajů | `/ochrana-osobnich-udaju/` | Stránky → Zásady ochrany osobních údajů | `index.php` |
 
