@@ -195,16 +195,19 @@ $newsSection = static function () use ($part, $year, $pinned, $plain): void {
 						</a>
 					</li>
 				<?php endforeach; ?>
-				<?php // The cooks share one page, so they are one wide tile at the end: their portraits side by side in one frame, as tall as the leaders' photos. Their names are in the dialog. ?>
+				<?php // The cooks share one page, so they are one ordinary tile at the end: their portraits fill its frame two by two (an odd count gives the first one a whole row) and zoom as one picture. Their names are in the dialog. ?>
 				<?php if (($kitchen = Home::kitchen()) && $kitchen['cooks']) : ?>
-					<li class="tj:@container tj:col-span-full tj:min-w-0 tj:not-hover:not-focus-within:-rotate-[.6deg] tj:lg:col-span-[var(--cooks)]" style="--cooks:<?php echo count($kitchen['cooks']); ?>">
+					<li class="tj:min-w-0">
 						<a class="tj:group tj:block tj:text-inherit tj:no-underline" href="<?php echo esc_url($kitchen['url']); ?>" data-sequence-title="<?php echo esc_attr($kitchen['title']); ?>">
-							<span class="tj-frame tj:grid! tj:grid-cols-[repeat(var(--cooks),minmax(0,1fr))] tj:lg:h-[calc((100cqw-(var(--cooks)-1)*1.25rem)/var(--cooks)*1.25)] tj:[&_img]:transform-none! tj:max-lg:[&_img]:aspect-4/5">
-								<?php foreach ($kitchen['cooks'] as [$photo]) {
-									echo wp_get_attachment_image($photo, 'medium_large', false, ['loading' => 'lazy', 'alt' => '', 'sizes' => '(max-width: 64rem) 25vw, 14rem']);
-								} ?>
+							<span class="tj-frame tj:relative tj:aspect-4/5">
+								<span class="tj:absolute tj:inset-0 tj:grid tj:auto-rows-[minmax(0,1fr)] tj:grid-cols-2 tj:transition-transform tj:duration-450 tj:ease-(--tj-ease-out) tj:group-hover:scale-[1.04] tj:[&_img]:transform-none! <?php echo count($kitchen['cooks']) % 2 ? 'tj:[&_img:first-child]:col-span-2' : ''; ?>">
+									<?php foreach ($kitchen['cooks'] as [$photo]) {
+										echo wp_get_attachment_image($photo, 'medium', false, ['loading' => 'lazy', 'alt' => '']);
+									} ?>
+								</span>
 							</span>
 							<span class="tj:mt-[.6rem] tj:block tj:leading-[1.25] tj:font-bold tj:transition-colors tj:duration-150 tj:group-hover:text-link"><?php echo esc_html($kitchen['title']); ?></span>
+							<span class="tj:block tj:text-[.9rem] tj:leading-[1.35] tj:text-muted">kuchaři</span>
 						</a>
 					</li>
 				<?php endif; ?>
