@@ -174,11 +174,7 @@ $newsSection = static function () use ($part, $year, $pinned, $plain): void {
 	<section class="tj-section" aria-labelledby="people-heading">
 		<?php $part('section-heading', ['anchor' => 'lide', 'id' => 'people-heading', 'title' => 'Lidé, kteří tábor tvoří', 'lead' => 'Mnozí z nás sem kdysi jezdili jako děti. Dnes tábor vedeme, fotíme a vaříme na něm. Klikněte na kohokoli a přečtěte si o něm víc.']); ?>
 		<?php if ($people = Home::people()) : ?>
-			<?php // One sequence for the leaders and the cooks: the dialog arrows step through both. ?>
-			<?php $groupHeading = 'tj-h3 tj:flex tj:items-center tj:gap-5 tj:text-[clamp(1.6rem,2.8vw,2.1rem)] tj:after:h-px tj:after:flex-1 tj:after:bg-ink/20'; ?>
-			<div data-dialog-sequence>
-			<h3 class="<?php echo $groupHeading; ?> tj:mt-10">Vedoucí</h3>
-			<ul class="tj-flow tj-tilt tj:m-0 tj:mt-7 tj:grid tj:list-none tj:grid-cols-3 tj:gap-x-3 tj:gap-y-6 tj:p-0 tj:max-sm:text-[.85rem] tj:sm:gap-x-5 tj:sm:gap-y-8 tj:md:grid-cols-4 tj:lg:grid-cols-6">
+			<ul class="tj-flow tj-tilt tj:m-0 tj:mt-10 tj:grid tj:list-none tj:grid-cols-3 tj:gap-x-3 tj:gap-y-6 tj:p-0 tj:max-sm:text-[.85rem] tj:sm:gap-x-5 tj:sm:gap-y-8 tj:md:grid-cols-4 tj:lg:grid-cols-6" data-dialog-sequence>
 				<?php foreach ($people as $post) :
 					$person = Home::person($post);
 					if ($person['initials'] === null) : ?>
@@ -199,32 +195,20 @@ $newsSection = static function () use ($part, $year, $pinned, $plain): void {
 						</a>
 					</li>
 				<?php endforeach; ?>
-			</ul>
-			<?php if (($kitchen = Home::kitchen()) && $kitchen['cooks']) : ?>
-				<?php // The cooks share one page, so they are one picture: portraits side by side in one frame that straightens and lifts as a whole. The link itself stays still, so the hover never flickers at its edges. Each portrait keeps the size of a leader's. ?>
-				<h3 class="<?php echo $groupHeading; ?> tj:mt-14"><?php echo esc_html($kitchen['title']); ?></h3>
-				<div class="tj-flow tj:mt-7" style="--cooks:<?php echo count($kitchen['cooks']); ?>">
-					<a class="tj:group tj:block tj:max-w-full tj:rounded-2xl tj:text-inherit tj:no-underline tj:md:w-[calc((100%-3.75rem)/4*var(--cooks))] tj:lg:w-[calc((100%-6.25rem)/6*var(--cooks))]" href="<?php echo esc_url($kitchen['url']); ?>" data-sequence-title="<?php echo esc_attr($kitchen['title']); ?>">
-						<span class="tj:block tj:-rotate-[.7deg] tj:transition-[rotate,translate] tj:duration-350 tj:ease-(--tj-ease-out) tj:group-hover:rotate-0 tj:group-focus-visible:rotate-0 tj:motion-safe:group-hover:-translate-y-[.3rem]">
-							<span class="tj-frame tj:grid! tj:grid-cols-[repeat(var(--cooks),minmax(0,1fr))] tj:[&_img]:aspect-4/5 tj:[&_img]:transform-none!">
+				<?php // The cooks share one page, so they are one wide tile at the end: their portraits side by side in one frame, as tall as the leaders' photos. Their names are in the dialog. ?>
+				<?php if (($kitchen = Home::kitchen()) && $kitchen['cooks']) : ?>
+					<li class="tj:@container tj:col-span-full tj:min-w-0 tj:not-hover:not-focus-within:-rotate-[.6deg] tj:lg:col-span-[var(--cooks)]" style="--cooks:<?php echo count($kitchen['cooks']); ?>">
+						<a class="tj:group tj:block tj:text-inherit tj:no-underline" href="<?php echo esc_url($kitchen['url']); ?>" data-sequence-title="<?php echo esc_attr($kitchen['title']); ?>">
+							<span class="tj-frame tj:grid! tj:grid-cols-[repeat(var(--cooks),minmax(0,1fr))] tj:lg:h-[calc((100cqw-(var(--cooks)-1)*1.25rem)/var(--cooks)*1.25)] tj:[&_img]:transform-none! tj:max-lg:[&_img]:aspect-4/5">
 								<?php foreach ($kitchen['cooks'] as [$photo]) {
-									echo wp_get_attachment_image($photo, 'medium_large', false, ['loading' => 'lazy', 'alt' => '', 'sizes' => '(max-width: 48rem) 25vw, 13rem']);
+									echo wp_get_attachment_image($photo, 'medium_large', false, ['loading' => 'lazy', 'alt' => '', 'sizes' => '(max-width: 64rem) 25vw, 14rem']);
 								} ?>
 							</span>
-							<span class="tj:mt-[.6rem] tj:grid tj:grid-cols-[repeat(var(--cooks),minmax(0,1fr))] tj:max-sm:text-[.8rem]">
-								<?php foreach ($kitchen['cooks'] as [, $name, $role]) : ?>
-									<span class="tj:min-w-0 tj:pr-2">
-										<span class="tj:block tj:leading-[1.25] tj:font-bold tj:transition-colors tj:duration-150 tj:group-hover:text-link"><?php echo esc_html($name); ?></span>
-										<?php if ($role) : ?><span class="tj:block tj:text-[.9em] tj:leading-[1.35] tj:text-muted"><?php echo esc_html($role); ?></span><?php endif; ?>
-									</span>
-								<?php endforeach; ?>
-							</span>
-						</span>
-						<span class="tj:mt-5 tj:inline-flex tj:items-center tj:gap-2 tj:font-bold tj:text-link">Přečíst, kdo nám vaří<svg class="tj:size-5 tj:transition-transform tj:duration-200 tj:ease-(--tj-ease-out) tj:motion-safe:group-hover:translate-x-1.5" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M4 10h11m-4.5-4.5L15 10l-4.5 4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-					</a>
-				</div>
-			<?php endif; ?>
-			</div>
+							<span class="tj:mt-[.6rem] tj:block tj:leading-[1.25] tj:font-bold tj:transition-colors tj:duration-150 tj:group-hover:text-link"><?php echo esc_html($kitchen['title']); ?></span>
+						</a>
+					</li>
+				<?php endif; ?>
+			</ul>
 		<?php else : ?>
 			<p class="tj-lead">Představení týmu brzy doplníme.</p>
 		<?php endif; ?>
