@@ -195,7 +195,7 @@ $newsSection = static function () use ($part, $year, $pinned, $plain): void {
 						</a>
 					</li>
 				<?php endforeach; ?>
-				<?php // The cooks share one page, so they are one ordinary tile at the end: their portraits fill its frame two by two (an odd count gives the first one a whole row) and zoom as one picture. The line below the title names the first cook (the chef); the others are in the dialog. ?>
+				<?php // The cooks share one page, so they are one ordinary tile at the end: their portraits fill its frame two by two (an odd count gives the first one a whole row) and zoom as one picture. The line below the title names the chef; everyone is in the dialog. ?>
 				<?php if (($kitchen = Home::kitchen()) && $kitchen['cooks']) : ?>
 					<li class="tj:min-w-0">
 						<a class="tj:group tj:block tj:text-inherit tj:no-underline" href="<?php echo esc_url($kitchen['url']); ?>" data-sequence-title="<?php echo esc_attr($kitchen['title']); ?>">
@@ -207,7 +207,7 @@ $newsSection = static function () use ($part, $year, $pinned, $plain): void {
 								</span>
 							</span>
 							<span class="tj:mt-[.6rem] tj:block tj:leading-[1.25] tj:font-bold tj:transition-colors tj:duration-150 tj:group-hover:text-link"><?php echo esc_html($kitchen['title']); ?></span>
-							<span class="tj:block tj:text-[.9rem] tj:leading-[1.35] tj:text-muted"><?php echo esc_html(strtok($kitchen['cooks'][0][1], ' ') . ' a parta'); ?></span>
+							<span class="tj:block tj:text-[.9rem] tj:leading-[1.35] tj:text-muted">Áda a spol.</span>
 						</a>
 					</li>
 				<?php endif; ?>
