@@ -157,3 +157,13 @@ Together with the theme redesign (branch `change/2026-11-13-redesign`), two edit
 - 39 post titles: the spaced em dash " — " became a spaced en dash " – " (Egypt 2021, Strážci Galaxie 2022, Tábor 2023–2026, La Puerta 2024, post 4690). Slugs and content are unchanged.
 
 The capital "Vás/Vám/Vaše" for parents stays (feedback of 12. 11. 2026); the theme's own texts follow it.
+
+## Kitchen (4. 12. 2026, local only)
+
+The card under the people grid (`Home::kitchen()`) shows only when the page `kuchyne` is published, so the theme can go live before its content. Content to apply on stage and production, after the theme:
+
+- new page "Táborová kuchyně", slug `kuchyne` (local ID 5794): one core gallery whose photos are the cooks (caption "Name (role)"), then the text. The four photos are test portraits until the user sends the real ones; production only with the real ones;
+- post 239 Lukáš Trenkler: `private` (he is a cook, not a leader);
+- page 289: in "Jak je to s jídlem" the words "sehraný tým pod vedením Adama Tobišky" link to `/kuchyne/`.
+
+Local backup before the change: `pre-kitchen-20261204-123937.sql`.

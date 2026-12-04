@@ -19,6 +19,9 @@ final class Home
     public const PHONE_URI = 'tel:+420776173997';
     public const ADDRESS = 'Pionýrů 1332<br>564 01 Žamberk';
 
+    /** Slug of the page that introduces the cooks. */
+    private const KITCHEN = 'kuchyne';
+
     /** Activity posts grouped by slug; unknown slugs fall into "Další aktivity". */
     private const ACTIVITY_GROUPS = [
         'program-a-hra' => ['Program a hra', ['program', 'celotaborova-hra', 'taborova-klasika']],
@@ -255,11 +258,7 @@ final class Home
      */
     public static function person(WP_Post $post): array
     {
-        $name = html_entity_decode(wp_strip_all_tags(get_the_title($post)), ENT_QUOTES | ENT_HTML5, 'UTF-8');
-        $role = '';
-        if (preg_match('/^(.*?)\s*\(([^)]+)\)\s*$/u', $name, $parts)) {
-            [, $name, $role] = $parts;
-        }
+        [$name, $role] = self::nameAndRole(get_the_title($post));
         $words = array_slice(preg_split('/\s+/u', trim(preg_replace('/[„“"].*?[„“"]/u', '', $name))), 0, 2);
 
         return [
@@ -267,6 +266,68 @@ final class Home
             'role' => $role,
             'initials' => preg_match('/^\p{L}/u', $name) ? mb_strtoupper(implode('', array_map(static fn (string $word): string => mb_substr($word, 0, 1), $words))) : null,
         ];
+    }
+
+    /** @return array{string, string} "Name (role)" of a people post or a kitchen caption. */
+    private static function nameAndRole(string $html): array
+    {
+        $name = trim(html_entity_decode(wp_strip_all_tags($html), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+
+        return preg_match('/^(.*?)\s*\(([^)]+)\)\s*$/u', $name, $parts) ? [$parts[1], $parts[2]] : [$name, ''];
+    }
+
+    /**
+     * The kitchen crew lives on the page `kuchyne`: the photos of its gallery
+     * are the cooks (caption "Name (role)"), as many as the gallery has, and the
+     * first paragraph introduces them on the homepage. Null without the page.
+     *
+     * @return array{title: string, url: string, intro: string, cooks: string, text: string}|null
+     */
+    public static function kitchen(): ?array
+    {
+        $page = get_page_by_path(self::KITCHEN);
+        if (! $page instanceof WP_Post || $page->post_status !== 'publish') {
+            return null;
+        }
+
+        $cooks = [];
+        $text = [];
+        foreach (parse_blocks($page->post_content) as $block) {
+            if ($block['blockName'] !== 'core/gallery') {
+                $text[] = $block;
+                continue;
+            }
+            foreach ($block['innerBlocks'] as $photo) {
+                $cooks[] = [(int) ($photo['attrs']['id'] ?? 0), ...self::nameAndRole($photo['innerHTML'])];
+            }
+        }
+        $html = apply_filters('the_content', serialize_blocks($text));
+
+        return [
+            'title' => html_entity_decode(wp_strip_all_tags(get_the_title($page)), ENT_QUOTES | ENT_HTML5, 'UTF-8'),
+            'url' => (string) get_permalink($page),
+            'intro' => preg_match('/<p\b[^>]*>(.*?)<\/p>/s', $html, $intro) ? wp_strip_all_tags($intro[1]) : '',
+            'cooks' => self::cooks($cooks),
+            'text' => $html,
+        ];
+    }
+
+    /**
+     * Portraits in the same frames as the people grid: one row, on phones two or three columns so that no cook stays alone.
+     *
+     * @param array<int, array{int, string, string}> $cooks Photo ID, name and role.
+     */
+    private static function cooks(array $cooks): string
+    {
+        $items = '';
+        foreach ($cooks as [$photo, $name, $role]) {
+            $items .= '<li class="tj:min-w-0"><span class="tj-frame tj:aspect-4/5">' . wp_get_attachment_image($photo, 'medium_large', false, ['loading' => 'lazy', 'alt' => $name, 'sizes' => '(max-width: 35rem) 45vw, 12rem']) . '</span>'
+                . '<span class="tj:mt-[.6rem] tj:block tj:leading-[1.25] tj:font-bold">' . esc_html($name) . '</span>'
+                . ($role !== '' ? '<span class="tj:block tj:text-[.9rem] tj:leading-[1.35] tj:text-muted">' . esc_html($role) . '</span>' : '') . '</li>';
+        }
+
+        return $items === '' ? '' : '<ul class="tj-tilt tj:m-0 tj:grid tj:list-none tj:gap-x-3 tj:gap-y-6 tj:p-0 tj:sm:auto-cols-[minmax(0,12rem)] tj:sm:grid-flow-col tj:sm:grid-cols-none tj:sm:gap-x-5 '
+            . (count($cooks) % 3 === 1 ? 'tj:grid-cols-2' : 'tj:grid-cols-3') . '">' . $items . '</ul>';
     }
 
     /** Profile text without its embedded portrait: the dialog shows the featured image instead. */
@@ -313,6 +374,10 @@ final class Home
                 'html' => '<div class="tj:grid tj:items-start tj:gap-6 tj:sm:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] tj:[&>:only-child]:col-span-full">' . $portrait
                     . '<div class="tj-prose tj-person">' . self::personContent($post) . '</div></div>',
             ];
+        }
+
+        if ($post->post_type === 'page' && $post->post_name === self::KITCHEN && ($kitchen = self::kitchen())) {
+            return ['title' => $title, 'meta' => 'Náš tým', 'html' => '<div data-zoom>' . $kitchen['cooks'] . '</div><div class="tj-prose tj:mt-8">' . $kitchen['text'] . '</div>'];
         }
 
         $lead = has_post_thumbnail($post) && ! str_contains($content, '<img')
