@@ -309,26 +309,42 @@ $newsSection = static function () use ($part, $year, $pinned, $plain): void {
 
 	<section class="tj-section tj-vivid tj:[--tj-band:var(--tj-color-band-grass)]" aria-labelledby="contact-heading">
 		<?php $part('section-heading', ['anchor' => 'kontakt', 'id' => 'contact-heading', 'title' => 'Kontakt', 'lead' => 'Ptejte se na cokoli kolem tábora, rádi poradíme.']); ?>
-		<?php // Two answers only: whom to call and where the camp is. The organiser's address and the social links are in the footer just below. ?>
-		<div class="tj-flow tj:mt-10 tj:grid tj:items-center tj:gap-[clamp(2rem,5vw,4rem)] tj:md:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] tj:[&_p]:m-0">
-			<div class="tj:min-w-0">
-				<p class="tj:font-heading tj:text-[1.5rem] tj:leading-tight tj:font-extrabold">Matěj Vašek</p>
-				<p class="tj:text-muted">hlavní vedoucí</p>
-				<p class="tj:mt-5! tj:grid tj:justify-items-start tj:gap-2 tj:font-heading tj:text-[clamp(1.35rem,2.6vw,1.9rem)] tj:leading-tight tj:font-bold">
-					<a class="tj-link tj:[overflow-wrap:anywhere]" href="<?php echo esc_attr(Home::PHONE_URI); ?>"><?php echo esc_html(Home::PHONE); ?></a>
-					<a class="tj-link tj:[overflow-wrap:anywhere]" href="mailto:<?php echo esc_attr($season->contactEmail()); ?>"><?php echo esc_html($season->contactEmail()); ?></a>
-				</p>
-			</div>
-			<div class="tj:min-w-0">
-				<p class="tj:mb-3!"><strong>Tábořiště</strong> <span class="tj:text-muted">Plátěná osada, Splzov u Železného Brodu</span></p>
-				<?php if ($map['embed']) : ?>
-					<iframe class="tj:block tj:h-72 tj:w-full tj:rounded-2xl tj:border tj:border-ink/10" src="<?php echo esc_url($map['embed']); ?>" title="<?php echo esc_attr('Mapa tábora: ' . ($season->location() ?? 'Táborová jízda')); ?>" loading="lazy" referrerpolicy="no-referrer"></iframe>
-					<p class="tj:mt-3! tj:flex tj:flex-wrap tj:gap-x-6 tj:gap-y-1">
-						<a class="tj-link" href="<?php echo esc_url($map['google']); ?>" target="_blank" rel="noopener noreferrer">Otevřít v Google Mapách<span class="tj:sr-only"> (nové okno)</span></a>
-						<a class="tj-link" href="<?php echo esc_url($map['mapy']); ?>" target="_blank" rel="noopener noreferrer">Otevřít na Mapy.cz<span class="tj:sr-only"> (nové okno)</span></a>
-					</p>
-				<?php endif; ?>
-			</div>
+		<?php // One panel, a shade darker than the band (a white one glared): the facts as ruled rows on the left, the map filling the right half to the panel's edges, so nothing is left empty. The organiser's address and the social links are in the footer just below. ?>
+		<?php $label = 'tj:text-[.85rem] tj:font-semibold tj:text-muted'; ?>
+		<div class="tj-flow tj:mt-10 tj:grid tj:overflow-hidden tj:rounded-2xl tj:bg-night/8 tj:lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
+			<dl class="tj:m-0 tj:grid tj:content-center tj:divide-y tj:divide-night/12 tj:px-5 tj:py-2 tj:sm:px-7 tj:[&_dd]:m-0 tj:[&>div]:grid tj:[&>div]:gap-0.5 tj:[&>div]:py-4">
+				<div>
+					<dt class="<?php echo $label; ?>">Hlavní vedoucí</dt>
+					<dd class="tj:font-heading tj:text-[1.3rem] tj:leading-tight tj:font-extrabold">Matěj Vašek</dd>
+				</div>
+				<div class="tj:grid-cols-[auto_minmax(0,1fr)] tj:gap-x-10! tj:max-xl:grid-cols-1!">
+					<div class="tj:grid tj:gap-0.5">
+					<dt class="<?php echo $label; ?>">Telefon</dt>
+					<dd class="tj:font-heading tj:text-[clamp(1.05rem,5vw,1.3rem)] tj:leading-tight tj:font-bold"><a class="tj-link tj:whitespace-nowrap" href="<?php echo esc_attr(Home::PHONE_URI); ?>"><?php echo esc_html(Home::PHONE); ?></a></dd>
+					</div>
+					<div class="tj:grid tj:gap-0.5 tj:max-xl:mt-3">
+					<dt class="<?php echo $label; ?>">E-mail</dt>
+					<dd class="tj:font-heading tj:text-[clamp(1.05rem,5vw,1.3rem)] tj:leading-tight tj:font-bold"><a class="tj-link tj:whitespace-nowrap" href="mailto:<?php echo esc_attr($season->contactEmail()); ?>"><?php echo esc_html($season->contactEmail()); ?></a></dd>
+					</div>
+				</div>
+				<div>
+					<dt class="<?php echo $label; ?>">Tábořiště</dt>
+					<dd class="tj:font-semibold">Plátěná osada, Splzov u Železného Brodu</dd>
+					<?php if ($map['embed']) : ?>
+						<dd class="tj:mt-1 tj:flex tj:flex-wrap tj:gap-x-5 tj:gap-y-1 tj:text-[.95rem]">
+							<a class="tj-link" href="<?php echo esc_url($map['google']); ?>" target="_blank" rel="noopener noreferrer">Google Mapy<span class="tj:sr-only"> (nové okno)</span></a>
+							<a class="tj-link" href="<?php echo esc_url($map['mapy']); ?>" target="_blank" rel="noopener noreferrer">Mapy.cz<span class="tj:sr-only"> (nové okno)</span></a>
+						</dd>
+					<?php endif; ?>
+				</div>
+			</dl>
+			<?php if ($map['embed']) : ?>
+				<?php // The embed's own link bar ("Report a problem | …") is cropped off below the frame; the OpenStreetMap credit the licence asks for stays in the corner. ?>
+				<div class="tj:relative tj:min-h-64 tj:overflow-hidden">
+					<iframe class="tj:absolute tj:inset-x-0 tj:top-0 tj:block tj:h-[calc(100%+1.6rem)] tj:w-full tj:border-0" src="<?php echo esc_url($map['embed']); ?>" title="<?php echo esc_attr('Mapa tábora: ' . ($season->location() ?? 'Táborová jízda')); ?>" loading="lazy" referrerpolicy="no-referrer"></iframe>
+					<a class="tj:absolute tj:right-0 tj:bottom-0 tj:rounded-tl-lg tj:bg-surface/85 tj:px-2 tj:py-0.5 tj:text-[.7rem] tj:text-muted tj:no-underline tj:hover:underline" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap<span class="tj:sr-only"> (nové okno)</span></a>
+				</div>
+			<?php endif; ?>
 		</div>
 	</section>
 	<?php // Links to other pages of the site open here instead of leaving the homepage (initialisePageDialog). ?>
