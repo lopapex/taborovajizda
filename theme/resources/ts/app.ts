@@ -594,7 +594,7 @@ function initialiseDialogs(): void {
     if (!notice) return;
     notice.remove();
     const url = new URL(window.location.href);
-    ['success', 'error'].forEach((key) => url.searchParams.delete(key));
+    ['success', 'chyba'].forEach((key) => url.searchParams.delete(key));
     window.history.replaceState(window.history.state, '', url);
   });
 

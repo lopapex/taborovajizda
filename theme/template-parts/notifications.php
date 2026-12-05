@@ -1,6 +1,6 @@
 <?php
 /**
- * Result of a form submission (?success= / ?error=, see app/Forms): a banner
+ * Result of a form submission (?success= / ?chyba=, see app/Forms/FormResponse): a banner
  * under the header that says what happened and what to do next.
  */
 $contactEmail = taborovajizda_season()->contactEmail();
@@ -25,7 +25,8 @@ $errorMessages = [
 	102 => 'Požadavek se nepodařilo zpracovat.',
 ];
 $success = isset($_GET['success']) ? absint($_GET['success']) : 0;
-$error = isset($_GET['error']) ? absint($_GET['error']) : 0;
+$errorParam = \TaborovaJizda\Theme\Forms\FormResponse::ERROR_PARAM;
+$error = isset($_GET[$errorParam]) ? absint($_GET[$errorParam]) : 0;
 [$title, $message] = $successMessages[$success] ?? (isset($errorMessages[$error]) ? ['Odeslání se nepovedlo', $errorMessages[$error]] : ['', '']);
 if ($message === '') {
 	return;
