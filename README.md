@@ -161,7 +161,7 @@ Skript bez `-Apply` nic nemění. Nevymýšlej nepotvrzené datum, cenu, databá
 
 ## Formuláře a lokální prostředí
 
-Přihláška a kontakt používají stejné namespaced WordPress handlery a nonce jako `admin-post.php`, ale formuláře odesílají na `/odeslat-dotaz/`. Produkční bezpečnostní plugin blokuje anonymní přístup do `/wp-admin/`; kompatibilní veřejný endpoint proto požadavek předá stejnému handleru.
+Přihláška používá namespaced WordPress handler a nonce jako `admin-post.php`, ale formulář odesílá na `/odeslat-dotaz/` (dotazový formulář v kontaktu je zrušený). Produkční bezpečnostní plugin blokuje anonymní přístup do `/wp-admin/`; kompatibilní veřejný endpoint proto požadavek předá stejnému handleru.
 
 Mimo prostředí `production` šablona neposílá skutečné formulářové e-maily ani nezapisuje formuláře do externí databáze. Po úspěšné validaci lokální výsledek zapíše do PHP logu a vrátí simulovaný úspěch; chybné vstupy vrací stejné chybové kódy jako produkce.
 

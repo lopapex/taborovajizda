@@ -8,7 +8,7 @@ Soubor `theme/config/season.json` určuje aktivní ročník a obsahuje také:
 
 - `registration.externalSeasonKey` — ID odpovídajícího řádku v externí tabulce `tabory`;
 - `location`, `ageRange`, `mapCoordinates` — místo, věk a bod na mapě zobrazené v hero a kontaktu (formuláře je nepoužívají);
-- `contactEmail` — provozní adresa použitá jako odesílatel a interní příjemce formulářových zpráv;
+- `contactEmail` — provozní adresa použitá jako odesílatel a příjemce kopií přihlášek (dotazový formulář je od 5. 12. 2026 zrušený);
 - `price.amount` a `price.siblingDiscount` — cena tábora a o kolik méně platí každý další sourozenec (bez hodnoty 500 Kč); obě jdou přepsat v nastavení platby každého e-mailu (rozbalovací část Platba).
 
 Na produkci má být `externalSeasonKey` nastaven explicitně. Hodnota `null` použije poslední řádek tabulky `tabory`, což je pouze nouzová zpětná kompatibilita.

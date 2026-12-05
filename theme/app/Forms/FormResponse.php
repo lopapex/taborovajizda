@@ -26,7 +26,7 @@ final class FormResponse
         };
         $payload = $redact($_POST);
         error_log('[taborovajizda] Local form simulation: ' . wp_json_encode(['type' => $type, 'payload' => $payload]));
-        $this->redirect('success', $type === 'contact' ? 2 : 1);
+        $this->redirect('success', 1);
     }
 
     public function redirect(string $kind, int $code, array $extra = []): never

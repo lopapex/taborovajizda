@@ -10,18 +10,15 @@ final class Forms
 {
     private const ACTIONS = [
         'tj_registration_submit' => 'registration',
-        'tj_contact_submit' => 'contact',
     ];
 
     private FormResponse $response;
     private RegistrationHandler $registration;
-    private ContactHandler $contact;
 
     public function __construct()
     {
         $this->response = new FormResponse();
         $this->registration = new RegistrationHandler($this->response, new PersonalIdValidator());
-        $this->contact = new ContactHandler($this->response);
     }
 
     public function register(): void
@@ -56,7 +53,6 @@ final class Forms
         try {
             match ($type) {
                 'registration' => $this->registration->handle(),
-                'contact' => $this->contact->handle(),
                 default => $this->response->redirect('error', 102),
             };
         } catch (\Throwable $error) {
