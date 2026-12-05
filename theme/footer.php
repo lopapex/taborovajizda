@@ -4,38 +4,21 @@ declare(strict_types=1);
 use TaborovaJizda\Theme\Home;
 
 $season = taborovajizda_season();
-$links = array_filter([
-    'Přihláška' => $season->acceptsRegistrations() ? home_url('/e-prihlaska/') : null,
-    'Pro rodiče' => Home::anchor('pro-rodice'),
-    'Dokumenty ke stažení' => Home::anchor('dokumenty'),
-    'Aktuality' => Home::anchor('aktuality'),
-    'Minulé ročníky' => Home::anchor('minule-rocniky'),
-]);
-$heading = 'tj:m-0 tj:mb-3 tj:font-heading tj:text-[1.1rem] tj:font-bold tj:text-on-night';
 ?>
-<footer class="tj:relative tj:z-1 tj:-mt-[clamp(1.5rem,4vw,3.25rem)] tj:rounded-t-[clamp(1.5rem,4vw,3.25rem)] tj:bg-night tj:text-on-night-muted tj:[&_a]:text-on-night tj:[&_a]:decoration-on-night/40 tj:[&_a]:underline-offset-[.2em] tj:[&_a:hover]:text-sun tj:[&_p]:m-0 tj:[&_p]:leading-[1.6] tj:[&_p+p]:mt-3">
-	<div class="tj-container tj:grid tj:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)] tj:gap-x-[clamp(1.5rem,4vw,3rem)] tj:gap-y-8 tj:pt-[clamp(2.5rem,6vw,4rem)] tj:pb-8 tj:max-md:grid-cols-2 tj:max-md:items-start tj:max-sm:grid-cols-1">
-		<div class="tj:grid tj:content-start tj:gap-4 tj:max-md:col-span-full">
-			<a class="tj:block tj:w-28" href="<?php echo esc_url(home_url('/')); ?>" aria-label="Táborová jízda, domů">
-				<img class="tj:block tj:h-auto tj:w-full" src="<?php echo esc_url(get_theme_file_uri('/web_images/logo_color_320.png')); ?>" alt="Táborová jízda" width="320" height="226" loading="lazy">
-			</a>
-			<p class="tj:max-w-120">Letní tábory pro děti od roku 2014. Hry, výpravy a kamarádství v Plátěné osadě u Jizery.</p>
-			<?php get_template_part('template-parts/social-links', null, ['attributes' => ' aria-label="Sociální sítě"']); ?>
-		</div>
-		<nav aria-labelledby="footer-nav-heading">
-			<h2 id="footer-nav-heading" class="<?php echo $heading; ?>">Rychlé odkazy</h2>
-			<ul class="tj:m-0 tj:grid tj:list-none tj:gap-[.15rem] tj:p-0">
-				<?php foreach ($links as $label => $url) : ?><li><a class="tj:inline-flex tj:min-h-8 tj:items-center tj:no-underline tj:hover:underline" href="<?php echo esc_url($url); ?>"><?php echo esc_html($label); ?></a></li><?php endforeach; ?>
-			</ul>
-		</nav>
-		<div>
-			<h2 class="<?php echo $heading; ?>">Kontakt</h2>
+<footer class="tj:relative tj:z-1 tj:-mt-[clamp(1.5rem,4vw,3.25rem)] tj:rounded-t-[clamp(1.5rem,4vw,3.25rem)] tj:bg-night tj:text-on-night-muted tj:[&_a]:text-on-night tj:[&_a]:decoration-on-night/40 tj:[&_a]:underline-offset-[.2em] tj:[&_a:hover]:text-sun tj:[&_p]:m-0 tj:[&_p]:leading-[1.6]">
+	<?php // A slim footer: the brand, the networks and the legal line. The menu at the top already links every section, so it is not repeated here; on the home page the contact section sits just above, so the phone and e-mail appear only on the other pages. ?>
+	<div class="tj-container tj:flex tj:flex-wrap tj:items-center tj:gap-x-[clamp(1.5rem,4vw,3rem)] tj:gap-y-6 tj:pt-[clamp(2.5rem,6vw,3.5rem)] tj:pb-8">
+		<a class="tj:block tj:w-24 tj:flex-none" href="<?php echo esc_url(home_url('/')); ?>" aria-label="Táborová jízda, domů">
+			<img class="tj:block tj:h-auto tj:w-full" src="<?php echo esc_url(get_theme_file_uri('/web_images/logo_color_320.png')); ?>" alt="Táborová jízda" width="320" height="226" loading="lazy">
+		</a>
+		<p class="tj:max-w-100 tj:min-w-60 tj:flex-1">Letní tábory pro děti od roku 2014. Hry, výpravy a kamarádství v Plátěné osadě u Jizery.</p>
+		<?php if (! is_front_page()) : ?>
 			<p><a class="tj:whitespace-nowrap" href="<?php echo esc_attr(Home::PHONE_URI); ?>"><?php echo esc_html(str_replace(' ', "\u{00A0}", Home::PHONE)); ?></a><br><a class="tj:whitespace-nowrap" href="mailto:<?php echo esc_attr($season->contactEmail()); ?>"><?php echo esc_html($season->contactEmail()); ?></a></p>
-			<p><?php echo Home::ADDRESS; // phpcs:ignore WordPress.Security.EscapeOutput -- constant markup ?></p>
-		</div>
+		<?php endif; ?>
+		<?php get_template_part('template-parts/social-links', null, ['class' => 'tj:sm:ml-auto', 'attributes' => ' aria-label="Sociální sítě"']); ?>
 	</div>
 	<div class="tj-container tj:flex tj:flex-wrap tj:justify-between tj:gap-x-6 tj:gap-y-2 tj:border-t tj:border-on-night/15 tj:pt-5 tj:pr-16 tj:pb-6 tj:text-[.9rem]">
-		<p>© Táborová jízda Žamberk <?php echo esc_html((string) gmdate('Y')); ?></p>
+		<p>© <?php echo esc_html((string) gmdate('Y')); ?> Táborová jízda Žamberk, <?php echo esc_html(str_replace('<br>', ', ', Home::ADDRESS)); ?></p>
 		<p class="tj:flex tj:flex-wrap tj:gap-x-6 tj:gap-y-2"><a href="<?php echo esc_url(home_url('/podminky-prihlasky/')); ?>">Podmínky přihlášky</a><a href="<?php echo esc_url(home_url('/ochrana-osobnich-udaju/')); ?>">Ochrana osobních údajů</a></p>
 	</div>
 </footer>

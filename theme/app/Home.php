@@ -109,6 +109,21 @@ final class Home
         return ['google' => $google, 'mapy' => 'https://mapy.cz/zakladni?x=' . $lon . '&y=' . $lat . '&z=16&source=coor&id=' . rawurlencode($lon . ',' . $lat)];
     }
 
+    /**
+     * The campsite's map as a still image centred on it (scripts/static-map.php), when one was made
+     * for the season's coordinates. Without it the contact section falls back to the live embed.
+     *
+     * @return array{url: string, width: int, height: int}|null
+     */
+    public static function staticMap(Season $season): ?array
+    {
+        $coordinates = $season->mapCoordinates();
+        $path = $coordinates ? sprintf('/web_images/mapa-%.4f-%.4f.webp', $coordinates['lat'], $coordinates['lon']) : null;
+        $size = $path && is_file(get_theme_file_path($path)) ? getimagesize(get_theme_file_path($path)) : false;
+
+        return $size ? ['url' => get_theme_file_uri($path), 'width' => $size[0], 'height' => $size[1]] : null;
+    }
+
     /** @return array{google: ?string, mapy: ?string, embed: ?string} */
     public static function map(Season $season): array
     {
