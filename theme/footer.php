@@ -36,7 +36,7 @@ $heading = 'tj:m-0 tj:mb-3 tj:font-heading tj:text-[1.1rem] tj:font-bold tj:text
 	</div>
 	<div class="tj-container tj:flex tj:flex-wrap tj:justify-between tj:gap-x-6 tj:gap-y-2 tj:border-t tj:border-on-night/15 tj:pt-5 tj:pr-16 tj:pb-6 tj:text-[.9rem]">
 		<p>© Táborová jízda Žamberk <?php echo esc_html((string) gmdate('Y')); ?></p>
-		<a href="<?php echo esc_url(home_url('/ochrana-osobnich-udaju/')); ?>">Ochrana osobních údajů</a>
+		<p class="tj:flex tj:flex-wrap tj:gap-x-6 tj:gap-y-2"><a href="<?php echo esc_url(home_url('/podminky-prihlasky/')); ?>">Podmínky přihlášky</a><a href="<?php echo esc_url(home_url('/ochrana-osobnich-udaju/')); ?>">Ochrana osobních údajů</a></p>
 	</div>
 </footer>
 <?php
