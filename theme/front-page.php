@@ -308,27 +308,33 @@ $newsSection = static function () use ($part, $year, $pinned, $plain): void {
 	<?php endif; ?>
 
 	<section class="tj-section tj-vivid tj:[--tj-band:var(--tj-color-band-grass)]" aria-labelledby="contact-heading">
-		<?php $part('section-heading', ['anchor' => 'kontakt', 'id' => 'contact-heading', 'title' => 'Napište nám', 'lead' => 'Zeptejte se na cokoli kolem tábora. Odpověď pošleme na Váš e-mail.']); ?>
-		<div class="tj-flow tj:mt-10 tj:grid tj:items-stretch tj:gap-[clamp(2rem,5vw,4rem)] tj:md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
-			<?php $part('question-form', ['heading' => 'Pošlete nám dotaz', 'form_id' => 'home-question']); ?>
-			<div class="tj:flex tj:min-w-0 tj:flex-col tj:gap-6">
-				<div class="tj:grid tj:grid-cols-2 tj:gap-x-6 tj:gap-y-5 tj:leading-[1.55] tj:text-muted tj:max-[26rem]:grid-cols-1 tj:[&_a]:font-bold tj:[&_p]:m-0 tj:[&_strong]:text-[1.15rem] tj:[&_strong]:text-ink">
-					<p><strong>Matěj Vašek</strong><br>hlavní vedoucí</p>
-					<p><a class="tj-link" href="<?php echo esc_attr(Home::PHONE_URI); ?>"><?php echo esc_html(Home::PHONE); ?></a><br><a class="tj-link" href="mailto:<?php echo esc_attr($season->contactEmail()); ?>"><?php echo esc_html($season->contactEmail()); ?></a></p>
-					<p><strong>Táborová jízda Žamberk</strong><br><?php echo Home::ADDRESS; // phpcs:ignore WordPress.Security.EscapeOutput -- constant markup ?></p>
+		<?php $part('section-heading', ['anchor' => 'kontakt', 'id' => 'contact-heading', 'title' => 'Kontakt', 'lead' => 'Ptejte se na cokoli kolem tábora. Nejrychleji nás zastihnete na telefonu nebo e-mailu.']); ?>
+		<?php // Contacts only: the head leader's phone and e-mail come first and large, then the organiser, the campsite and the map. ?>
+		<div class="tj-flow tj:mt-10 tj:grid tj:items-stretch tj:gap-[clamp(2rem,5vw,4rem)] tj:md:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+			<div class="tj:flex tj:min-w-0 tj:flex-col tj:gap-8 tj:[&_p]:m-0">
+				<div>
+					<p class="tj:font-heading tj:text-[1.5rem] tj:leading-tight tj:font-extrabold">Matěj Vašek</p>
+					<p class="tj:text-muted">hlavní vedoucí</p>
+					<p class="tj:mt-5! tj:grid tj:justify-items-start tj:gap-2 tj:font-heading tj:text-[clamp(1.35rem,2.6vw,1.9rem)] tj:leading-tight tj:font-bold">
+						<a class="tj-link tj:[overflow-wrap:anywhere]" href="<?php echo esc_attr(Home::PHONE_URI); ?>"><?php echo esc_html(Home::PHONE); ?></a>
+						<a class="tj-link tj:[overflow-wrap:anywhere]" href="mailto:<?php echo esc_attr($season->contactEmail()); ?>"><?php echo esc_html($season->contactEmail()); ?></a>
+					</p>
+				</div>
+				<div class="tj:grid tj:grid-cols-2 tj:gap-x-6 tj:gap-y-5 tj:border-t tj:border-ink/14 tj:pt-6 tj:leading-[1.55] tj:text-muted tj:max-[26rem]:grid-cols-1 tj:[&_strong]:text-ink">
+					<p><strong>Pořadatel</strong><br>Táborová jízda Žamberk<br><?php echo Home::ADDRESS; // phpcs:ignore WordPress.Security.EscapeOutput -- constant markup ?></p>
 					<p><strong>Tábořiště</strong><br>Plátěná osada<br>Splzov, Železný Brod</p>
 				</div>
 				<?php $part('social-links', ['class' => 'tj:flex-wrap', 'attributes' => ' aria-label="Sociální sítě"']); ?>
-				<?php if ($map['embed']) : ?>
-					<div class="tj:flex tj:flex-1 tj:flex-col">
-						<iframe class="tj:block tj:min-h-64 tj:w-full tj:flex-1 tj:rounded-2xl tj:border tj:border-ink/10" src="<?php echo esc_url($map['embed']); ?>" title="<?php echo esc_attr('Mapa tábora: ' . ($season->location() ?? 'Táborová jízda')); ?>" loading="lazy" referrerpolicy="no-referrer"></iframe>
-						<p class="tj:mt-3 tj:mb-0 tj:flex tj:flex-wrap tj:gap-x-6 tj:gap-y-1">
-							<a class="tj-link" href="<?php echo esc_url($map['google']); ?>" target="_blank" rel="noopener noreferrer">Otevřít v Google Mapách<span class="tj:sr-only"> (nové okno)</span></a>
-							<a class="tj-link" href="<?php echo esc_url($map['mapy']); ?>" target="_blank" rel="noopener noreferrer">Otevřít na Mapy.cz<span class="tj:sr-only"> (nové okno)</span></a>
-						</p>
-					</div>
-				<?php endif; ?>
 			</div>
+			<?php if ($map['embed']) : ?>
+				<div class="tj:flex tj:min-w-0 tj:flex-col">
+					<iframe class="tj:block tj:min-h-72 tj:w-full tj:flex-1 tj:rounded-2xl tj:border tj:border-ink/10" src="<?php echo esc_url($map['embed']); ?>" title="<?php echo esc_attr('Mapa tábora: ' . ($season->location() ?? 'Táborová jízda')); ?>" loading="lazy" referrerpolicy="no-referrer"></iframe>
+					<p class="tj:mt-3 tj:mb-0 tj:flex tj:flex-wrap tj:gap-x-6 tj:gap-y-1">
+						<a class="tj-link" href="<?php echo esc_url($map['google']); ?>" target="_blank" rel="noopener noreferrer">Otevřít v Google Mapách<span class="tj:sr-only"> (nové okno)</span></a>
+						<a class="tj-link" href="<?php echo esc_url($map['mapy']); ?>" target="_blank" rel="noopener noreferrer">Otevřít na Mapy.cz<span class="tj:sr-only"> (nové okno)</span></a>
+					</p>
+				</div>
+			<?php endif; ?>
 		</div>
 	</section>
 	<?php // Links to other pages of the site open here instead of leaving the homepage (initialisePageDialog). ?>

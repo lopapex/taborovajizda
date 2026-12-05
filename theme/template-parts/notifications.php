@@ -6,7 +6,6 @@
 $contactEmail = taborovajizda_season()->contactEmail();
 $successMessages = [
 	1 => ['Přihláška je přijatá', (\TaborovaJizda\Theme\Forms\RegistrationEmail::reservation() ? 'Místo máte závazně rezervované, pokyny k platbě pošleme později. ' : '') . 'Na Váš e-mail jsme poslali potvrzení. Pokud zpráva do několika minut nedorazí, podívejte se do spamu nebo nám napište.'],
-	2 => ['Dotaz je odeslaný', 'Odpověď pošleme na e-mail, který jste uvedli.'],
 ];
 $errorMessages = [
 	1 => 'E-mailová adresa není platná. Opravte ji prosím a odešlete formulář znovu.',

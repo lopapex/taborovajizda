@@ -75,7 +75,7 @@ Ověř existenci `theme/public/build/manifest.json`. Build je ignorovaný; `pack
 - `resources/css/content.css`: písma (Figtree pro text, Bricolage Grotesque pro nadpisy, obě variabilní z `fonts/`, licence OFL) a dynamický WordPress/plugin markup;
 - `resources/css/season.css`: pouze aktivní roční vzhled: ilustrace hera, razítko s názvem ročníku (`.tj-stamp`) a roční písmo, které se používá jen pro názvy ročníků;
 - `resources/ts`: TypeScript bez Reactu;
-- `template-parts/`: pouze skutečně sdílené části (dialog, nadpis sekce, fakta, sociální sítě, formulář dotazu, notifikace formulářů); jednorázový markup zůstává ve WordPress entrypointu;
+- `template-parts/`: pouze skutečně sdílené části (dialog, nadpis sekce, fakta, sociální sítě, notifikace formulářů); jednorázový markup zůstává ve WordPress entrypointu;
 - obsah příspěvku (aktualita, člověk, aktivita, stránka) vykresluje `Home::article()` stejně na vlastní stránce (`index.php`) i v dialogu homepage; dialog má vždy vlastní adresu (skutečná URL příspěvku, nebo `#rocnik-2025`, `#trailer`, `#pribeh`) a zavírá ho tlačítko Zpět. Dialog stojí u horního okraje (obsah načtený nebo rozbalený později ho jen prodlouží dolů). Seznamy s `data-dialog-sequence` (aktuality, program, lidé, minulé ročníky; `data-sequence-title` dává název, když text odkazu obsahuje víc) se v dialogu listují šipkami v hlavičce, klávesami ← → a na dotyku swipem do strany (obsah `[data-dialog-slide]` odjede a další přijede, hlavička stojí), bez zavření a bez nových záznamů historie;
 - pohyb: nic nečeká na scroll skriptem. Hero vstoupí jednou, bloky s `.tj-flow` najíždějí přes CSS `animation-timeline: view()`, hover efekty jsou jen pro myš, při omezeném pohybu zůstává jen prolínání. Karusely ani scroll reveal přes JavaScript nevracej;
 - `theme.json`: společné design tokeny;
@@ -93,11 +93,11 @@ Zachovej URL, slugy, navigaci, názvy a pořadí formulářových polí, logo a 
 
 Lokální formulářové testy nesmí zapisovat do externí produkční databáze ani posílat skutečné e-maily.
 
-Newsletter je zrušený. Homepage používá sdílený dotazový formulář; jeho příjemce je `contactEmail` ze `season.json`.
+Newsletter je zrušený. Dotazový formulář je zrušený (5. 12. 2026); sekce Kontakt ukazuje jen kontakty a mapu.
 
 ## Roční změna
 
-Git je zdroj pravdy pro aktivní rok, název, datum, cenu, kontaktní e-mail, stav registrace a explicitní externí season key. Nepotvrzené hodnoty nech `null`; nevymýšlej je. `contactEmail` je povinná platná adresa a používá se jako provozní odesílatel a interní příjemce formulářových zpráv.
+Git je zdroj pravdy pro aktivní rok, název, datum, cenu, kontaktní e-mail, stav registrace a explicitní externí season key. Nepotvrzené hodnoty nech `null`; nevymýšlej je. `contactEmail` je povinná platná adresa a používá se jako provozní odesílatel e-mailů.
 
 Použij `$tj-new-season` nebo nejdřív spusť `scripts/new-season.ps1` bez `-Apply`. Nevytvářej kopii celého ročního stylesheetu. Provozní data měň v `season.json`; `registration.remainingPlaces` je ručně spravovaný počet volných míst a `null` jej skryje. Nahraď pevně pojmenované `resources/assets/season/hero.jpg`, design tokeny měň v `theme.json` a roční efekty v `resources/css/season.css`. Sémantickou CSS komponentu vytvářej pouze pro vzor použitý alespoň třikrát; nepoužívej `@apply`.
 
