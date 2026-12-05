@@ -124,6 +124,7 @@ V prostředích `local` a `staging` je přihláška vidět i při uzavřeném ro
 - Potvrzení přihlášky neposílá zdravotní údaje; rodné číslo ani adresu výchozí texty neobsahují.
 - Seznam dětí: CSV se všemi údaji (rodná čísla, zdraví) stahuje až po potvrzení varování; ukládat jen do zabezpečeného úložiště a po táboře smazat.
 - Přihláška má v kroku Zdraví povinné nezaškrtnuté políčko `souhlas_zdravi` (výslovný souhlas zákonného zástupce se zdravotními údaji, čl. 9 GDPR); bez něj handler vrátí chybu 18. Věta pod formulářem souhlas nenahrazuje, jen odkazuje na zásady.
+- V kroku Kontrola je povinné nezaškrtnuté políčko `souhlas_podminky` („Jsem srozuměn/a s podmínkami přihlášky“, odkaz na `/podminky-prihlasky/` v novém okně, aby vyplněná přihláška zůstala); bez něj handler vrátí chybu 19.
 - Uchování (`app/Retention.php`): půl roku po konci tábora nabídne Seznam dětí „Smazat citlivé údaje“ (rodné číslo, adresa, zdravotní poznámky, spolubydlící, telefon se vyprázdní), tři roky po konci „Smazat ročník“ (přihlášky se smažou, platby v `platby` zůstanou bez odkazu na přihlášku). Nic se nemaže samo; tlačítko se objeví, až je krok na řadě, a ptá se na potvrzení. Databázový uživatel webu potřebuje práva UPDATE a DELETE na `prihlasky`.
 - Text zásad ochrany osobních údajů odpovídající těmto nástrojům je v `ZASADY-OCHRANY-OSOBNICH-UDAJU.md` (návrh ke kontrole správcem, pak na stránku `/ochrana-osobnich-udaju/`).
 - Po SMTP na produkci nemá zapnuté protokolování e-mailů (ukládalo celé texty včetně údajů o dětech); nezapínat ho natrvalo.

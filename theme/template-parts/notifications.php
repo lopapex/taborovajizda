@@ -19,6 +19,7 @@ $errorMessages = [
 	16 => 'Dvě děti v přihlášce mají stejné rodné číslo. Opravte ho prosím a odešlete přihlášku znovu.',
 	17 => 'Najednou jde přihlásit nejvýš 10 dětí. Další přihlaste prosím v nové přihlášce.',
 	18 => 'V kroku Zdraví chybí zaškrtnutý souhlas se zdravotními údaji. Zaškrtněte ho prosím a odešlete přihlášku znovu.',
+	19 => 'Chybí zaškrtnutý souhlas s podmínkami přihlášky. Zaškrtněte ho prosím v posledním kroku a odešlete přihlášku znovu.',
 	100 => 'Formulář dorazil bez údajů. Vyplňte ho prosím znovu.',
 	101 => 'Nepodařilo se spojit s databází.',
 	102 => 'Požadavek se nepodařilo zpracovat.',

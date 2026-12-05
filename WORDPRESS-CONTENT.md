@@ -23,6 +23,7 @@ WordPress má nastavenou statickou homepage: stránka ID `432`, slug `vitejte-na
 | 5794 (lokál) | Táborová kuchyně | `/kuchyne/` | Stránky → Táborová kuchyně: fotky v galerii jsou kuchaři, popisek „Jméno (role)“ | `index.php` |
 | 4372 | Obsah táborového kufru | `/obsah-taboroveho-kufru/` | Stránky → Obsah táborového kufru | `index.php` |
 | 3 | Zásady ochrany osobních údajů | `/ochrana-osobnich-udaju/` | Stránky → Zásady ochrany osobních údajů | `index.php` |
+| 5808 (lokál) | Podmínky přihlášky | `/podminky-prihlasky/` | Stránky → Podmínky přihlášky: platba, storno, zdravotní stav; přihláška na ni odkazuje povinným políčkem | `index.php` |
 
 Stránky, kam se z redesignu 2027 nedá dostat (4917 Kontakt, 803 Přihlašování uzavřeno, 43 Minulé ročníky, 2123, 2459, 2473 a 2589 z let 2020–2021), a 26 starých aktualit z let 2018–2022 byly 12. 11. 2026 přesunuty do koše na lokálu a na stage; postup je v `.agents/skills/tj-migrate-content/SKILL.md`.
 
