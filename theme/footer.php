@@ -14,7 +14,7 @@ $links = array_filter([
 $heading = 'tj:m-0 tj:mb-3 tj:font-heading tj:text-[1.1rem] tj:font-bold tj:text-on-night';
 ?>
 <footer class="tj:relative tj:z-1 tj:-mt-[clamp(1.5rem,4vw,3.25rem)] tj:rounded-t-[clamp(1.5rem,4vw,3.25rem)] tj:bg-night tj:text-on-night-muted tj:[&_a]:text-on-night tj:[&_a]:decoration-on-night/40 tj:[&_a]:underline-offset-[.2em] tj:[&_a:hover]:text-sun tj:[&_p]:m-0 tj:[&_p]:leading-[1.6] tj:[&_p+p]:mt-3">
-	<div class="tj-container tj:grid tj:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)] tj:gap-x-[clamp(1.5rem,4vw,3rem)] tj:gap-y-8 tj:pt-[clamp(2.5rem,6vw,4rem)] tj:pb-8 tj:max-md:grid-cols-2 tj:max-md:items-start">
+	<div class="tj-container tj:grid tj:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)] tj:gap-x-[clamp(1.5rem,4vw,3rem)] tj:gap-y-8 tj:pt-[clamp(2.5rem,6vw,4rem)] tj:pb-8 tj:max-md:grid-cols-2 tj:max-md:items-start tj:max-sm:grid-cols-1">
 		<div class="tj:grid tj:content-start tj:gap-4 tj:max-md:col-span-full">
 			<a class="tj:block tj:w-28" href="<?php echo esc_url(home_url('/')); ?>" aria-label="Táborová jízda, domů">
 				<img class="tj:block tj:h-auto tj:w-full" src="<?php echo esc_url(get_theme_file_uri('/web_images/logo_color_320.png')); ?>" alt="Táborová jízda" width="320" height="226" loading="lazy">
@@ -30,7 +30,7 @@ $heading = 'tj:m-0 tj:mb-3 tj:font-heading tj:text-[1.1rem] tj:font-bold tj:text
 		</nav>
 		<div>
 			<h2 class="<?php echo $heading; ?>">Kontakt</h2>
-			<p><a href="<?php echo esc_attr(Home::PHONE_URI); ?>"><?php echo esc_html(str_replace(' ', "\u{00A0}", Home::PHONE)); ?></a><br><a href="mailto:<?php echo esc_attr($season->contactEmail()); ?>"><?php echo esc_html($season->contactEmail()); ?></a></p>
+			<p><a class="tj:whitespace-nowrap" href="<?php echo esc_attr(Home::PHONE_URI); ?>"><?php echo esc_html(str_replace(' ', "\u{00A0}", Home::PHONE)); ?></a><br><a class="tj:whitespace-nowrap" href="mailto:<?php echo esc_attr($season->contactEmail()); ?>"><?php echo esc_html($season->contactEmail()); ?></a></p>
 			<p><?php echo Home::ADDRESS; // phpcs:ignore WordPress.Security.EscapeOutput -- constant markup ?></p>
 		</div>
 	</div>
