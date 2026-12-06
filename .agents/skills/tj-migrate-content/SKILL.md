@@ -116,7 +116,7 @@ Photonic galleries from Google Photos (51 posts, 2019–2026) are gone for good:
 
 The season font `theme/fonts/third-man.otf` originally drew "Ě/ě" exactly like "É/é" (homepage showed "SPOLEČNÉ"). Its Ecaron/ecaron glyphs were rebuilt from E/e plus the caron of Č/č; the change ships with the theme release, no content migration is needed.
 
-For production, run steps 2–7 for this set against production: compare with the production state, map URLs to `https://taborovajizda.cz`, then apply after confirmation.
+Production has this set too (checked 6. 12. 2026: homepage intro, no em-dash titles).
 
 ## Unreachable content cleanup (12. 11. 2026)
 
@@ -147,11 +147,13 @@ Not possible without database access, so still on stage: 575 revisions (REST ans
 
 All In One Login "Change Login URL" is switched off on stage: its custom slug (the production `65e43gerg534e`) is not a real file under `/test/`, so nginx sent it, and every login link of WP Staging, to the production site. Stage login is now `/test/wp-login.php`, still behind the WP Staging login. Production keeps the custom slug; do not switch it off there.
 
-Production is untouched. Do the same there only on a separate request, after a backup, together with the production theme release. Check every table and option prefix against the installed plugins of that environment first.
+Stage testers (6. 12. 2026): the theme adds the stage-only role "Tester" (`app/StageTesters.php`), which passes the WP Staging login wall and has only `read`. Account `tester` (stage user 6) has it; the user sets its password. A fresh WP Staging clone copies the production users over the stage ones, so the account is lost then (the role comes back with the theme): create it again in Uživatelé → Přidat uživatele with role Tester.
+
+Production got the same cleanup with the launch (checked 6. 12. 2026: the pages above are gone, no widgets or menus, none of the removed plugins installed). Old plugin tables and options there were not checked; that needs database access.
 
 ## Redesign copy round (13. 11. 2026, local and stage)
 
-Together with the theme redesign (branch `change/2026-11-13-redesign`), two editorial changes were made in LocalWP (backup `pre-redesign-copy-20261113-*.sql`). Stage got both on 13. 11. 2026 as exact old → new replacements (page 432 and all 39 titles matched and were read back). Production does not have them yet; apply them there the same way after confirmation:
+Together with the theme redesign (branch `change/2026-11-13-redesign`), two editorial changes were made in LocalWP (backup `pre-redesign-copy-20261113-*.sql`). Stage got both on 13. 11. 2026 as exact old → new replacements (page 432 and all 39 titles matched and were read back); production has them as well (checked 6. 12. 2026):
 
 - Page 432 homepage, first sentence: "Doputovali jste na stránky Táborové jízdy. Již od roku 2014 pořádáme tradiční letní tábory pro děti." → "Táborová jízda pořádá letní tábory pro děti už od roku 2014." (still inside `<em>`, the rest of the paragraph unchanged).
 - 39 post titles: the spaced em dash " — " became a spaced en dash " – " (Egypt 2021, Strážci Galaxie 2022, Tábor 2023–2026, La Puerta 2024, post 4690). Slugs and content are unchanged.
