@@ -237,7 +237,8 @@ $newsSection = static function () use ($part, $year, $pinned, $plain): void {
 							<div class="tj-prose tj:mt-5 tj:text-[.95rem] tj:[&>p]:mt-0 tj:[&>p]:mb-3 tj:[&>p]:leading-[1.5] tj:[&>p:last-child]:mb-0"><?php echo $documents['notes']; // phpcs:ignore WordPress.Security.EscapeOutput -- the_content output ?></div>
 						<?php endif; ?>
 					<?php else : ?>
-						<div class="tj-prose"><?php echo $documents['html']; // phpcs:ignore WordPress.Security.EscapeOutput -- the_content output ?></div>
+						<?php // No downloads on the page (for example while the forms are being reworked): its text as a note in the same tinted panel as the contact. ?>
+						<div class="tj-prose tj:rounded-2xl tj:bg-night/8 tj:px-5 tj:py-4 tj:text-[.95rem] tj:sm:px-6 tj:[&>p]:my-0 tj:[&>p]:leading-[1.5] tj:[&>p+p]:mt-3 tj:[&_.zvyraznit]:text-ink"><?php echo $documents['html']; // phpcs:ignore WordPress.Security.EscapeOutput -- the_content output ?></div>
 					<?php endif; ?>
 				</section>
 			<?php endif; ?>

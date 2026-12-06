@@ -64,9 +64,9 @@ final class Payment
 <li>Zaplaťte nejpozději do <strong>{splatnost}</strong>.</li>
 </ul>
 <p>{qr}</p>
-<p>Fakturu pro zaměstnavatele (příspěvek z FKSP) nebo potvrzení pro pojišťovnu rádi vystavíme, stačí odpovědět na tento e-mail. Storno podmínky najdete v <a href="https://taborovajizda.cz/informace-pro-rodice/">informacích pro rodiče</a>.</p>
+<p>Fakturu pro zaměstnavatele (příspěvek z FKSP) nebo potvrzení pro pojišťovnu rádi vystavíme, stačí odpovědět na tento e-mail. Do kdy zaplatit a jak funguje storno, najdete v <a href="https://taborovajizda.cz/podminky-prihlasky/">podmínkách přihlášky</a>.</p>
 HTML,
-            'off' => '<h3>Platba</h3><p>Pokyny k platbě s QR kódem vám pošleme e-mailem, až budou připravené. Zatím prosím nic neplaťte.</p>',
+            'off' => '<h3>Platba</h3><p>Pokyny k platbě s QR kódem vám pošleme e-mailem, až budou připravené. Zatím prosím nic neplaťte. Do kdy zaplatit a jak funguje storno, najdete v <a href="https://taborovajizda.cz/podminky-prihlasky/">podmínkách přihlášky</a>.</p>',
         ];
     }
 
@@ -100,10 +100,10 @@ HTML,
         return [$price, $sibling];
     }
 
-    /** The set due date, else the end of June of the season. */
+    /** The set due date, else the end of May of the season (Podmínky přihlášky). */
     public static function due(array $settings): DateTimeImmutable
     {
-        return date_create_immutable_from_format('!Y-m-d', $settings['due']) ?: new DateTimeImmutable(Season::current()->year() . '-06-30');
+        return date_create_immutable_from_format('!Y-m-d', $settings['due']) ?: new DateTimeImmutable(Season::current()->year() . '-05-31');
     }
 
     /** What is missing before the section can go out, or null. */
