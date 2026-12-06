@@ -50,6 +50,7 @@ final class Theme
         (new IndexPermalinks())->register();
         (new GoogleGalleries())->register();
         (new PaymentQr())->register();
+        (new StageTesters())->register();
         if (is_admin()) {
             (new AdminMenu())->register();
             (new ChildrenList())->register();
