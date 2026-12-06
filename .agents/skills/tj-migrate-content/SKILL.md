@@ -175,4 +175,29 @@ New people post "Miluše „Miluška“ Košková (zdravotnice)", slug `miluse-m
 
 ## Podmínky přihlášky (5. 12. 2026, local only)
 
-The registration form requires the box `souhlas_podminky`, which links to `/podminky-prihlasky/`, so this page must exist on stage and production before (or with) the theme that has the box. New page "Podmínky přihlášky", slug `podminky-prihlasky` (local ID 5808): an intro paragraph, then headings Platba (deadline end of June, this year's "závazná rezervace" note until the association is registered, FKSP invoices), Odhlášení a storno poplatky (a list: 14+ days 0 %, 7–13 days 50 %, under 7 days 75 %, no-show 100 %) and Zdravotní stav dítěte (no refund when health data were knowingly concealed or distorted and the child cannot stay). Copy the content from the local page. The "Letos přihláška slouží jako závazná rezervace" paragraph goes away once the registration in the register is done, together with the same sentence in the parents' FAQ (page 289).
+The registration form requires the box `souhlas_podminky`, which links to `/podminky-prihlasky/`, so this page must exist on stage and production before (or with) the theme that has the box. New page "Podmínky přihlášky", slug `podminky-prihlasky` (local ID 5808): an intro paragraph, then headings Platba (deadline end of May, this year's "závazná rezervace" note until the association is registered, FKSP invoices), Odhlášení a storno poplatky (a list: 21+ days 0 %, 7–20 days 50 %, under 7 days 75 %, no-show 100 %; changed 6. 12. 2026 from 14 / 7–13 days and end of June) and Zdravotní stav dítěte (no refund when health data were knowingly concealed or distorted and the child cannot stay). Copy the content from the local page. The "Letos přihláška slouží jako závazná rezervace" paragraph goes away once the registration in the register is done, together with the same sentence in the parents' FAQ (page 289).
+
+## Documents frozen until the association's forms (6. 12. 2026, local only)
+
+The parents' forms will need the association's official letterhead, so they are off the web until the new versions exist. Content only, so it can go to stage and production at once, without waiting for a theme release; the theme's tinted note panel for a Dokumenty page without downloads (`front-page.php`) comes with the next release, before it the note shows as plain text.
+
+Apply on the target:
+
+1. Page `dokumenty` (local ID 20): replace the whole content with the local one: the `zvyraznit` paragraph "**Formuláře teď upravujeme pro spolek.** Jakmile budou hotové, zveřejníme je tady a dáme Vám vědět e-mailem." and the Obsah táborového kufru paragraph, with the target's own URLs. WordPress keeps the old content as a revision; the PDFs stay in the media library.
+2. FAQ page 289:
+   - "Všechny potřebné písemnosti naleznete v sekci dokumenty." becomes "Formuláře teď upravujeme pro spolek. Jakmile budou hotové, najdete je v sekci dokumenty a dáme Vám vědět e-mailem." (the link stays);
+   - the payment answer says "do konce května";
+   - the storno answer is rewritten to 21 days / 7–20 days 50 % / under a week 75 % / no-show 100 %, with a link to the Podmínky přihlášky page.
+   Copy the paragraphs from the local page.
+3. Přihlášky → E-mail po přihlášce on that environment (its saved text does not follow the code defaults):
+   - in the body, "Formuláře jsou ke stažení v dokumentech." becomes "Formuláře teď upravujeme pro spolek. Jakmile budou hotové, najdete je v dokumentech na webu a dáme Vám vědět e-mailem." (the link stays);
+   - in Platba: due date 31. 5. 2027; the last sentence of the payment text is "Do kdy zaplatit a jak funguje storno, najdete v podmínkách přihlášky." linking `https://taborovajizda.cz/podminky-prihlasky/` (instead of storno in informace pro rodiče); the text for switched-off payment gets the same sentence after "Zatím prosím nic neplaťte.";
+   - Uložit, then send a test e-mail.
+4. The Podmínky přihlášky page needs the May deadline and the 21-day storno too (section above).
+
+Undo, once the forms with the letterhead are ready:
+
+- upload the new PDFs (the user does it, section 4) and rebuild the Dokumenty page as a list of links like the revision before 6. 12. 2026 (labels with "(pdf)" and the "– odevzdat v den odjezdu" hint; the 24-hour and two-year notes below);
+- put back "naleznete v sekci dokumenty" in FAQ 289 and "Formuláře jsou ke stažení v dokumentech." in the saved e-mail on each environment and in the code default (`app/Forms/RegistrationEmail.php`);
+- check the list "Co dítě odevzdá v den odjezdu" in the e-mail still matches the new forms;
+- then delete this section.
