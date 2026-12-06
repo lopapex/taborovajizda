@@ -1,51 +1,112 @@
-/* The season face: only the season name in the hero stamp uses it. */
+/* The season face: only the active season's name uses it (the arrow in the hero). */
 @font-face {
   font-family: themed-font;
-  /* fonts/third-man.otf is the edited source of this file; only the woff2 ships. */
-  src: url("../../fonts/third-man.woff2") format("woff2");
+  /* Banana Super (Asd Studio). fonts/banana-super.ttf is the edited source of this file: the Czech letters it lacked
+     (Č Ď Ě Ň Ř Ť Ž Ů and their lower case) are composed from its own letters, caron, ring and apostrophe. */
+  src: url("../../fonts/banana-super.woff2") format("woff2");
   font-display: swap;
 }
 
-/* Colour of the season stamp. */
+/*
+ * 2027 "Za tajemstvím Rychlých šípů": the club pennant (red, yellow, black ink) on comic paper, the boys' blue
+ * shirt and a scout khaki. Only colours change here; the logo stripe keeps the logo's own colours (it is computed on
+ * :root, before this class). Utilities read the theme.json presets, components the tj tokens, so both are set.
+ * Contrast (WCAG): ink on paper 14.5, muted 6.6, link 5.8; night text on the bands 5.3 (red) to 13.6 (yellow).
+ */
 .season-2027 {
-  --tj-season-accent: #ffb703;
+  --tj-season-accent: #ffe14d;
+  --tj-flag-red: #ff0e2e;
+  --tj-flag-deep: #b11f24;
+
+  --wp--preset--color--background: #f4ecd8;
+  --wp--preset--color--surface: #fffaf0;
+  --wp--preset--color--text: #1f1b17;
+  --wp--preset--color--muted: #5b5147;
+  --wp--preset--color--primary: #ffe14d;
+  --wp--preset--color--accent: #d9142e;
+  --wp--preset--color--secondary: #4bb9e3;
+  --wp--preset--color--link: #b11f24;
+  --tj-color-canvas: #f4ecd8;
+  --tj-color-surface: #fffaf0;
+  --tj-color-ink: #1f1b17;
+  --tj-color-muted: #5b5147;
+  --tj-color-sun: #ffe14d;
+  --tj-color-ember: #d9142e;
+  --tj-color-sky: #4bb9e3;
+  --tj-color-link: #b11f24;
+
+  --tj-color-paper: #f4ecd8;
+  --tj-color-sand: #ebdfc4;
+  --tj-color-sun-deep: #e0b400;
+  --tj-color-sun-light: #fff07a;
+  --tj-color-night: #1b1816;
+  --tj-color-dusk: #2e2925;
+  --tj-color-on-night: #f4ecd8;
+  --tj-color-on-night-muted: #c7bba7;
+  /* Bands: news on the pennant's yellow, program on its red, parents on the shirt blue, contact on scout khaki. */
+  --tj-color-band-sun: #ffe14d;
+  --tj-color-band-ember: #ff4b3e;
+  --tj-color-band-sky: #5cc3ea;
+  --tj-color-band-grass: #d6b98a;
+  accent-color: var(--tj-color-ember);
+  caret-color: var(--tj-color-ember);
 }
 
-/* Hero illustration (front-page.php): a wide banner, the whole picture stays visible on desktop. */
+/*
+ * Hero illustration (front-page.php): the designer's pennant banner, 1700 × 768, always whole. hero.jpg is that banner
+ * without its lettering and camp logo (the name is in the arrow below, the logo in the header), its pennant tip drawn on. The stage around it continues
+ * its edges (bright red left of the pennant's top corner, deep red right of it), so a wide screen gets wider flag.
+ * The stage is never taller than the picture; the text below takes the rest of the screen.
+ */
+.tj-hero-stage {
+  max-height: calc(100vw * 768 / 1700);
+  background: linear-gradient(90deg, var(--tj-flag-red) 42.35%, var(--tj-flag-deep) 42.35%);
+}
+
+/* As tall as the stage; the cap above keeps it no wider (a scrollbar's width of plain red is cut off at most). */
 .tj-hero-art {
-  background: var(--tj-color-night) url("../assets/season/hero.jpg") center / cover no-repeat;
+  height: 100%;
+  aspect-ratio: 1700 / 768;
+  background: url("../assets/season/hero.jpg") center / 100% 100% no-repeat;
 }
 
-/* The season name as a rubber stamp over the lower edge of the illustration. */
-.tj-stamp {
-  display: inline-block;
+/* The season name on a yellow arrow (notched tail, point to the right) over the lower edge of the illustration. */
+.tj-season-name {
   margin: 0;
-  border: 3px solid currentColor;
-  border-radius: 0.5rem;
-  padding: 0.35rem 0.9rem 0.25rem;
-  background: var(--tj-color-night);
-  color: var(--tj-season-accent, var(--tj-color-sun));
+  color: #000;
   font-family: var(--tj-font-season);
-  font-size: clamp(1.25rem, 2.6vw, 2rem);
-  line-height: 1.1;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-  rotate: -3deg;
+  /* One line on every screen: an arrow does not wrap. */
+  font-size: clamp(1rem, 4.6vw, 2.15rem);
+  line-height: 1;
+  white-space: nowrap;
+  rotate: -2deg;
+  /* The hard shadow follows the arrow's outline; a box-shadow would be clipped away with the box. */
+  filter: drop-shadow(0.2rem 0.2rem 0 #000);
+}
+
+.tj-season-name > span {
+  display: inline-block;
+  /*
+   * Optically centred. Across: the point counts as a third of its length, the notch not at all. Down: Banana Super's
+   * line box hangs low (its descent is deep), so the room goes on top, where the carons and acutes need it.
+   */
+  padding: 0.29em 1.33em 0.03em 1.25em;
+  background: var(--tj-season-accent, var(--tj-color-sun));
+  clip-path: polygon(0 0, calc(100% - 1.1em) 0, 100% 50%, calc(100% - 1.1em) 100%, 0 100%, 0.65em 50%);
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  /* The one authored moment of the page: the illustration settles, then the stamp lands. */
+  /* The one authored moment of the page: the pennant settles, then the arrow flies in. */
   @keyframes tj-hero-settle {
     from {
       scale: 1.04;
     }
   }
 
-  @keyframes tj-stamp-in {
+  @keyframes tj-arrow-in {
     from {
       opacity: 0;
-      scale: 1.5;
-      rotate: -9deg;
+      transform: translateX(-4rem);
     }
   }
 
@@ -53,7 +114,7 @@
     animation: tj-hero-settle 1.2s var(--tj-ease-out) both;
   }
 
-  .tj-stamp {
-    animation: tj-stamp-in 0.32s cubic-bezier(0.3, 1.3, 0.5, 1) 0.15s both;
+  .tj-season-name {
+    animation: tj-arrow-in 0.38s cubic-bezier(0.2, 1.25, 0.4, 1) 0.15s both;
   }
 }

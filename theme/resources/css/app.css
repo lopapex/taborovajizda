@@ -29,7 +29,7 @@
 @theme static {
   --breakpoint-sm: 35rem;
   --breakpoint-md: 48rem;
-  /* The season face is used only for the season name (hero stamp). */
+  /* The season face is used only for the active season's name in the hero; past seasons keep the heading face. */
   --font-season: themed-font, var(--wp--preset--font-family--heading);
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 

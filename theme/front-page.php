@@ -83,11 +83,12 @@ $newsSection = static function () use ($part, $year, $pinned, $plain): void {
 <main id="main-content">
 	<?php // Fills the first screen (viewport minus the header, plus the part the next band's curve covers); the illustration takes whatever height the text leaves. ?>
 	<section class="tj:flex tj:min-h-[calc(100svh-4.5rem+clamp(1.5rem,4vw,3.25rem))] tj:flex-col tj:bg-night tj:text-on-night" aria-labelledby="hero-title">
-		<div class="tj:flex tj:flex-1 tj:overflow-hidden">
-			<div class="tj-hero-art tj:min-h-[clamp(11rem,26vw,22rem)] tj:flex-1" role="img" aria-label="<?php echo esc_attr(sprintf('Ilustrace ročníku %d: %s', $year, Home::dashes($season->title()))); ?>"></div>
+		<?php // The whole illustration always stays visible: the stage around it takes the colours of its edges, and once it is as tall as the picture the text below takes the rest of the screen. ?>
+		<div class="tj-hero-stage tj:grid tj:min-h-[clamp(10rem,26vw,22rem)] tj:flex-1 tj:place-items-center tj:overflow-hidden">
+			<div class="tj-hero-art" role="img" aria-label="<?php echo esc_attr(sprintf('Ilustrace ročníku %d: %s', $year, Home::dashes($season->title()))); ?>"></div>
 		</div>
-		<div class="tj-container tj:relative tj:grid tj:gap-x-16 tj:gap-y-7 tj:pt-[clamp(2.75rem,5vw,3.75rem)] tj:pb-[clamp(5rem,10vw,8rem)] tj:min-[60rem]:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
-			<p class="tj-stamp tj:absolute tj:top-0 tj:left-0 tj:-translate-y-[62%]"><?php echo esc_html(Home::dashes($season->title()) . ' ' . $year); ?></p>
+		<div class="tj-container tj:relative tj:grid tj:grow-[.001] tj:content-start tj:gap-x-16 tj:gap-y-7 tj:pt-[clamp(2.75rem,5vw,3.75rem)] tj:pb-[clamp(5rem,10vw,8rem)] tj:min-[60rem]:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+			<p class="tj-season-name tj:absolute tj:top-0 tj:left-0 tj:-translate-y-[62%]"><span><?php echo esc_html(Home::dashes($season->title()) . ' ' . $year); ?></span></p>
 			<div class="tj-enter tj:min-w-0">
 				<h1 id="hero-title" class="tj-h1"><?php echo esc_html(Home::heroTitle($season)); ?></h1>
 				<p class="tj:mt-5 tj:mb-0 tj:max-w-136 tj:text-[clamp(1.05rem,1.5vw,1.25rem)] tj:leading-[1.55] tj:text-on-night-muted">
@@ -253,7 +254,7 @@ $newsSection = static function () use ($part, $year, $pinned, $plain): void {
 			<span class="tj:flex tj:gap-[.25rem] tj:in-aria-pressed:hidden" aria-hidden="true"><span class="tj:h-[.9rem] tj:w-[.25rem] tj:rounded-[1px] tj:bg-current"></span><span class="tj:h-[.9rem] tj:w-[.25rem] tj:rounded-[1px] tj:bg-current"></span></span>
 			<svg class="tj:hidden tj:size-[.9rem] tj:in-aria-pressed:block" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 1.2v9.6a.6.6 0 0 0 .92.5l7.5-4.8a.6.6 0 0 0 0-1L2.92.7A.6.6 0 0 0 2 1.2Z" fill="currentColor"/></svg>
 		</button>
-		<div class="tj-ticker tj:font-season tj:text-[clamp(1.4rem,3vw,2.25rem)] tj:leading-none tj:text-sun tj:uppercase" aria-hidden="true">
+		<div class="tj-ticker tj:font-heading tj:text-[clamp(1.4rem,3vw,2.25rem)] tj:leading-none tj:font-extrabold tj:tracking-tight tj:text-sun tj:uppercase" aria-hidden="true">
 			<?php foreach ([0, 1] as $copy) : ?>
 				<ul>
 					<?php foreach ($pastSeasons as $past) : ?>
