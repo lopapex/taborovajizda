@@ -1,12 +1,11 @@
 <?php
 /**
- * Result of a form submission (?success= / ?error=, see app/Forms): a banner
+ * Result of a form submission (?success= / ?chyba=, see app/Forms/FormResponse): a banner
  * under the header that says what happened and what to do next.
  */
 $contactEmail = taborovajizda_season()->contactEmail();
 $successMessages = [
 	1 => ['Přihláška je přijatá', (\TaborovaJizda\Theme\Forms\RegistrationEmail::reservation() ? 'Místo máte závazně rezervované, pokyny k platbě pošleme později. ' : '') . 'Na Váš e-mail jsme poslali potvrzení. Pokud zpráva do několika minut nedorazí, podívejte se do spamu nebo nám napište.'],
-	2 => ['Dotaz je odeslaný', 'Odpověď pošleme na e-mail, který jste uvedli.'],
 ];
 $errorMessages = [
 	1 => 'E-mailová adresa není platná. Opravte ji prosím a odešlete formulář znovu.',
@@ -20,12 +19,14 @@ $errorMessages = [
 	16 => 'Dvě děti v přihlášce mají stejné rodné číslo. Opravte ho prosím a odešlete přihlášku znovu.',
 	17 => 'Najednou jde přihlásit nejvýš 10 dětí. Další přihlaste prosím v nové přihlášce.',
 	18 => 'V kroku Zdraví chybí zaškrtnutý souhlas se zdravotními údaji. Zaškrtněte ho prosím a odešlete přihlášku znovu.',
+	19 => 'Chybí zaškrtnutý souhlas s podmínkami přihlášky. Zaškrtněte ho prosím v posledním kroku a odešlete přihlášku znovu.',
 	100 => 'Formulář dorazil bez údajů. Vyplňte ho prosím znovu.',
 	101 => 'Nepodařilo se spojit s databází.',
 	102 => 'Požadavek se nepodařilo zpracovat.',
 ];
 $success = isset($_GET['success']) ? absint($_GET['success']) : 0;
-$error = isset($_GET['error']) ? absint($_GET['error']) : 0;
+$errorParam = \TaborovaJizda\Theme\Forms\FormResponse::ERROR_PARAM;
+$error = isset($_GET[$errorParam]) ? absint($_GET[$errorParam]) : 0;
 [$title, $message] = $successMessages[$success] ?? (isset($errorMessages[$error]) ? ['Odeslání se nepovedlo', $errorMessages[$error]] : ['', '']);
 if ($message === '') {
 	return;

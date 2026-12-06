@@ -43,7 +43,7 @@ final class RegistrationEmail
         '{cena}' => 'cena tábora v Kč',
         '{cena_sourozenec}' => 'cena za dalšího sourozence (sleva podle ročníku)',
         '{ucet}' => 'číslo účtu z nastavení platby tohoto e-mailu',
-        '{splatnost}' => 'termín platby z nastavení platby tohoto e-mailu, např. 30. 6. 2027',
+        '{splatnost}' => 'termín platby z nastavení platby tohoto e-mailu, např. 31. 5. 2027',
         '{email_tabora}' => 'e-mail tábora',
         '{web}' => 'adresa webu',
     ];
@@ -111,7 +111,7 @@ final class RegistrationEmail
 <li><strong>Zmocnění pro zdravotníka</strong></li>
 <li><strong>Kopii kartičky zdravotní pojišťovny</strong></li>
 </ul>
-<p>Formuláře jsou ke stažení v <a href="https://taborovajizda.cz/dokumenty/">dokumentech</a>. Co zabalit, poradí <a href="https://taborovajizda.cz/obsah-taboroveho-kufru/">obsah táborového kufru</a>. Časy vlaků zveřejníme na webu nejpozději 14 dní před odjezdem.</p>
+<p>Formuláře k odevzdání zveřejníme v <a href="https://taborovajizda.cz/dokumenty/">dokumentech</a> na webu, až bude hotový náš zápis do spolkového rejstříku, a dáme Vám vědět e-mailem. Co zabalit, poradí <a href="https://taborovajizda.cz/obsah-taboroveho-kufru/">obsah táborového kufru</a>. Časy vlaků zveřejníme na webu nejpozději 14 dní před odjezdem.</p>
 <h3>Shrnutí přihlášky</h3>
 <p>{souhrn_deti}</p>
 <p>Kontakt: {kontakt_jmeno}, {kontakt_telefon}, {kontakt_email}</p>

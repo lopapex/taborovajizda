@@ -157,3 +157,53 @@ Together with the theme redesign (branch `change/2026-11-13-redesign`), two edit
 - 39 post titles: the spaced em dash " — " became a spaced en dash " – " (Egypt 2021, Strážci Galaxie 2022, Tábor 2023–2026, La Puerta 2024, post 4690). Slugs and content are unchanged.
 
 The capital "Vás/Vám/Vaše" for parents stays (feedback of 12. 11. 2026); the theme's own texts follow it.
+
+## Kitchen (4. 12. 2026, local only)
+
+The kitchen tile at the end of the people grid (`Home::kitchen()`) shows only when the page `kuchyne` is published, so the theme can go live before its content. Content to apply on stage and production, after the theme:
+
+- new page "Táborová kuchyně", slug `kuchyne` (local ID 5794): one core gallery whose photos are the cooks (caption "Name (role)"), then the text. The photos, in order:
+  - Adam: `2026/12/kuchar-test-adam.jpg` (local attachment 5813), Michal's tiny photo at its own size (171 × 150) with a chef's hat drawn on, small and cocked, its top cut off by the frame;
+  - Michal: `kuchar-test-michal.jpg` (5800), a tiny test photo from the old theme;
+  - Lukáš: his real photo `2026/12/lukas-trenkler-kuchar.jpg` (5812, 6. 12. 2026): the user's photo with a paper cook's cap, a cleaver and a meat mallet, cropped 4:5 with room above the cap, 1200 × 1500, slightly brightened;
+  - Libor: `kuchar-test-libor.jpg` (5801), a tiny test photo from the old theme.
+
+  Upload them to the target media library and use the target IDs in the gallery. Production only once the user approves the photos;
+- post 239 Lukáš Trenkler: `private` (he is a cook, not a leader);
+- post 829 "...a další": `private`;
+- page 289: in "Jak je to s jídlem" the words "sehraný tým pod vedením Adama Tobišky" link to `/kuchyne/`.
+
+Local backup before the change: `pre-kitchen-20261204-123937.sql`.
+
+## Miluška (5. 12. 2026, local only)
+
+New people post "Miluše „Miluška“ Košková (zdravotnice)", slug `miluse-miluska-koskova-zdravotnice` (local ID 5806), category 4 like the other people, date `2018-11-18 13:50:00` so it sits after Elen and before the kitchen tile. Featured image `2026/12/miluse-koskova.jpg` (local attachment 5807): the right-hand woman cropped from the user's photo of two medics, 780 × 975. Text (two paragraphs): "Ahoj! Jsem Miluška a na tábor jezdím jako zdravotnice už skoro dvacet let." / "Jsem máma jednoho puberťáka a dvou amazonek. Všichni tři se mnou na tábor jezdí, odkdy jim byl rok, takže je to u nás rodinná tradice. Tábor je pro mě léto a léto znamená tábor – jedno bez druhého si prostě neumím představit."
+
+## Podmínky přihlášky (5. 12. 2026, local only)
+
+The registration form requires the box `souhlas_podminky`, which links to `/podminky-prihlasky/`, so this page must exist on stage and production before (or with) the theme that has the box. New page "Podmínky přihlášky", slug `podminky-prihlasky` (local ID 5808): an intro paragraph, then headings Platba (deadline end of May, this year's "závazná rezervace" note until the association is registered, FKSP invoices), Odhlášení a storno poplatky (a list: 21+ days 0 %, 7–20 days 50 %, under 7 days 75 %, no-show 100 %; changed 6. 12. 2026 from 14 / 7–13 days and end of June) and Zdravotní stav dítěte (no refund when health data were knowingly concealed or distorted and the child cannot stay). Copy the content from the local page. The "Letos přihláška slouží jako závazná rezervace" paragraph goes away once the registration in the register is done, together with the same sentence in the parents' FAQ (page 289).
+
+## Documents frozen until the association's forms (6. 12. 2026, local only)
+
+The parents' forms will need the association's official letterhead, so they are off the web until the new versions exist. Content only, so it can go to stage and production at once, without waiting for a theme release; the theme's tinted note panel for a Dokumenty page without downloads (`front-page.php`) comes with the next release, before it the note shows as plain text.
+
+Apply on the target:
+
+1. Page `dokumenty` (local ID 20): replace the whole content with the local one: the `zvyraznit` paragraph "**Formuláře k odevzdání zveřejníme, až bude hotový náš zápis do spolkového rejstříku.** Dáme Vám vědět e-mailem." and the Obsah táborového kufru paragraph, with the target's own URLs. WordPress keeps the old content as a revision; the PDFs stay in the media library.
+2. FAQ page 289:
+   - "Všechny potřebné písemnosti naleznete v sekci dokumenty." becomes "Formuláře k odevzdání zveřejníme v sekci dokumenty, až bude hotový náš zápis do spolkového rejstříku. Dáme Vám vědět e-mailem." (the link stays);
+   - the payment answer says "do konce května";
+   - the storno answer is rewritten to 21 days / 7–20 days 50 % / under a week 75 % / no-show 100 %, with a link to the Podmínky přihlášky page.
+   Copy the paragraphs from the local page.
+3. Přihlášky → E-mail po přihlášce on that environment (its saved text does not follow the code defaults):
+   - in the body, "Formuláře jsou ke stažení v dokumentech." becomes "Formuláře k odevzdání zveřejníme v dokumentech na webu, až bude hotový náš zápis do spolkového rejstříku, a dáme Vám vědět e-mailem." (the link stays);
+   - in Platba: due date 31. 5. 2027; the last sentence of the payment text is "Do kdy zaplatit a jak funguje storno, najdete v podmínkách přihlášky." linking `https://taborovajizda.cz/podminky-prihlasky/` (instead of storno in informace pro rodiče); the text for switched-off payment gets the same sentence after "Zatím prosím nic neplaťte.";
+   - Uložit, then send a test e-mail.
+4. The Podmínky přihlášky page needs the May deadline and the 21-day storno too (section above).
+
+Undo, once the forms with the letterhead are ready:
+
+- upload the new PDFs (the user does it, section 4) and rebuild the Dokumenty page as a list of links like the revision before 6. 12. 2026 (labels with "(pdf)" and the "– odevzdat v den odjezdu" hint; the 24-hour and two-year notes below);
+- put back "naleznete v sekci dokumenty" in FAQ 289 and "Formuláře jsou ke stažení v dokumentech." in the saved e-mail on each environment and in the code default (`app/Forms/RegistrationEmail.php`);
+- check the list "Co dítě odevzdá v den odjezdu" in the e-mail still matches the new forms;
+- then delete this section.

@@ -141,6 +141,7 @@ Provozní údaje jsou pouze v `theme/config/season.json`. V templates se rok, n�
 Každý ročník se připraví ve třech oddělených krocích:
 
 1. Aktualizuj data v `config/season.json` (název, termín, cena, `location`, `ageRange`, `mapCoordinates`), včetně `contactEmail` a ručně spravovaného `registration.remainingPlaces`; `null` znamená, že počet nezobrazujeme.
+   Když se změní `mapCoordinates`, vygeneruj novou statickou mapu do kontaktu: `php -d extension_dir=<php>ext -d extension=gd -d extension=curl -d extension=openssl -d curl.cainfo=<ca-bundle> scripts/static-map.php <lat> <lon>` (PHP z LocalWP). Uloží `theme/web_images/mapa-<lat>-<lon>.webp`; dokud pro aktuální souřadnice chybí, kontakt ukazuje živou mapu OpenStreetMap.
 2. Nahraď ilustraci `resources/assets/season/hero.jpg`.
 3. Uprav potvrzené barvy v `theme.json` a pouze roční efekty v `season.css` (včetně třídy `.season-<rok>` s akcentem).
 
@@ -161,7 +162,7 @@ Skript bez `-Apply` nic nemění. Nevymýšlej nepotvrzené datum, cenu, databá
 
 ## Formuláře a lokální prostředí
 
-Přihláška a kontakt používají stejné namespaced WordPress handlery a nonce jako `admin-post.php`, ale formuláře odesílají na `/odeslat-dotaz/`. Produkční bezpečnostní plugin blokuje anonymní přístup do `/wp-admin/`; kompatibilní veřejný endpoint proto požadavek předá stejnému handleru.
+Přihláška používá namespaced WordPress handler a nonce jako `admin-post.php`, ale formulář odesílá na `/odeslat-dotaz/` (dotazový formulář v kontaktu je zrušený). Produkční bezpečnostní plugin blokuje anonymní přístup do `/wp-admin/`; kompatibilní veřejný endpoint proto požadavek předá stejnému handleru.
 
 Mimo prostředí `production` šablona neposílá skutečné formulářové e-maily ani nezapisuje formuláře do externí databáze. Po úspěšné validaci lokální výsledek zapíše do PHP logu a vrátí simulovaný úspěch; chybné vstupy vrací stejné chybové kódy jako produkce.
 

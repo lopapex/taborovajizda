@@ -37,6 +37,10 @@ final class RegistrationHandler
         if (($this->post('souhlas_zdravi')) !== '1') {
             $this->response->redirect('error', 18);
         }
+        // Payment, cancellation and health-data rules of the page /podminky-prihlasky/.
+        if (($this->post('souhlas_podminky')) !== '1') {
+            $this->response->redirect('error', 19);
+        }
         $children = $this->children();
         if (count($children) > self::MAX_CHILDREN) {
             $this->response->redirect('error', 17);

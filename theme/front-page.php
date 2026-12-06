@@ -172,7 +172,7 @@ $newsSection = static function () use ($part, $year, $pinned, $plain): void {
 	</section>
 
 	<section class="tj-section" aria-labelledby="people-heading">
-		<?php $part('section-heading', ['anchor' => 'lide', 'id' => 'people-heading', 'title' => 'Lidé, kteří tábor tvoří', 'lead' => 'Vedoucí, kteří sami začínali jako táborové děti. Klikněte na kohokoli a přečtěte si, kdo to je.']); ?>
+		<?php $part('section-heading', ['anchor' => 'lide', 'id' => 'people-heading', 'title' => 'Lidé, kteří tábor tvoří', 'lead' => 'Mnozí z nás sem kdysi jezdili jako děti. Dnes tábor vedeme, fotíme a vaříme na něm. Klikněte na kohokoli a přečtěte si o něm víc.']); ?>
 		<?php if ($people = Home::people()) : ?>
 			<ul class="tj-flow tj-tilt tj:m-0 tj:mt-10 tj:grid tj:list-none tj:grid-cols-3 tj:gap-x-3 tj:gap-y-6 tj:p-0 tj:max-sm:text-[.85rem] tj:sm:gap-x-5 tj:sm:gap-y-8 tj:md:grid-cols-4 tj:lg:grid-cols-6" data-dialog-sequence>
 				<?php foreach ($people as $post) :
@@ -195,6 +195,22 @@ $newsSection = static function () use ($part, $year, $pinned, $plain): void {
 						</a>
 					</li>
 				<?php endforeach; ?>
+				<?php // The cooks share one page, so they are one ordinary tile at the end: their portraits fill its frame two by two (an odd count gives the first one a whole row) and zoom as one picture. The line below the title names the chef; everyone is in the dialog. ?>
+				<?php if (($kitchen = Home::kitchen()) && $kitchen['cooks']) : ?>
+					<li class="tj:min-w-0">
+						<a class="tj:group tj:block tj:text-inherit tj:no-underline" href="<?php echo esc_url($kitchen['url']); ?>" data-sequence-title="<?php echo esc_attr($kitchen['title']); ?>">
+							<span class="tj-frame tj:relative tj:aspect-4/5">
+								<span class="tj:absolute tj:inset-0 tj:grid tj:auto-rows-[minmax(0,1fr)] tj:grid-cols-2 tj:transition-transform tj:duration-450 tj:ease-(--tj-ease-out) tj:group-hover:scale-[1.04] tj:[&_img]:transform-none! <?php echo count($kitchen['cooks']) % 2 ? 'tj:[&_img:first-child]:col-span-2' : ''; ?>">
+									<?php foreach ($kitchen['cooks'] as [$photo]) {
+										echo wp_get_attachment_image($photo, 'medium', false, ['loading' => 'lazy', 'alt' => '']);
+									} ?>
+								</span>
+							</span>
+							<span class="tj:mt-[.6rem] tj:block tj:leading-[1.25] tj:font-bold tj:transition-colors tj:duration-150 tj:group-hover:text-link"><?php echo esc_html($kitchen['title']); ?></span>
+							<span class="tj:block tj:text-[.9rem] tj:leading-[1.35] tj:text-muted">Áda a spol.</span>
+						</a>
+					</li>
+				<?php endif; ?>
 			</ul>
 		<?php else : ?>
 			<p class="tj-lead">Představení týmu brzy doplníme.</p>
@@ -221,7 +237,8 @@ $newsSection = static function () use ($part, $year, $pinned, $plain): void {
 							<div class="tj-prose tj:mt-5 tj:text-[.95rem] tj:[&>p]:mt-0 tj:[&>p]:mb-3 tj:[&>p]:leading-[1.5] tj:[&>p:last-child]:mb-0"><?php echo $documents['notes']; // phpcs:ignore WordPress.Security.EscapeOutput -- the_content output ?></div>
 						<?php endif; ?>
 					<?php else : ?>
-						<div class="tj-prose"><?php echo $documents['html']; // phpcs:ignore WordPress.Security.EscapeOutput -- the_content output ?></div>
+						<?php // No downloads on the page (for example while the forms are being reworked): its text as a note in the same tinted panel as the contact. ?>
+						<div class="tj-prose tj:rounded-2xl tj:bg-night/8 tj:px-5 tj:py-4 tj:text-[.95rem] tj:sm:px-6 tj:[&>p]:my-0 tj:[&>p]:leading-[1.5] tj:[&>p+p]:mt-3 tj:[&_.zvyraznit]:text-ink"><?php echo $documents['html']; // phpcs:ignore WordPress.Security.EscapeOutput -- the_content output ?></div>
 					<?php endif; ?>
 				</section>
 			<?php endif; ?>
@@ -292,27 +309,76 @@ $newsSection = static function () use ($part, $year, $pinned, $plain): void {
 	<?php endif; ?>
 
 	<section class="tj-section tj-vivid tj:[--tj-band:var(--tj-color-band-grass)]" aria-labelledby="contact-heading">
-		<?php $part('section-heading', ['anchor' => 'kontakt', 'id' => 'contact-heading', 'title' => 'Napište nám', 'lead' => 'Zeptejte se na cokoli kolem tábora. Odpověď pošleme na Váš e-mail.']); ?>
-		<div class="tj-flow tj:mt-10 tj:grid tj:items-stretch tj:gap-[clamp(2rem,5vw,4rem)] tj:md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
-			<?php $part('question-form', ['heading' => 'Pošlete nám dotaz', 'form_id' => 'home-question']); ?>
-			<div class="tj:flex tj:min-w-0 tj:flex-col tj:gap-6">
-				<div class="tj:grid tj:grid-cols-2 tj:gap-x-6 tj:gap-y-5 tj:leading-[1.55] tj:text-muted tj:max-[26rem]:grid-cols-1 tj:[&_a]:font-bold tj:[&_p]:m-0 tj:[&_strong]:text-[1.15rem] tj:[&_strong]:text-ink">
-					<p><strong>Matěj Vašek</strong><br>hlavní vedoucí</p>
-					<p><a class="tj-link" href="<?php echo esc_attr(Home::PHONE_URI); ?>"><?php echo esc_html(Home::PHONE); ?></a><br><a class="tj-link" href="mailto:<?php echo esc_attr($season->contactEmail()); ?>"><?php echo esc_html($season->contactEmail()); ?></a></p>
-					<p><strong>Táborová jízda Žamberk</strong><br><?php echo Home::ADDRESS; // phpcs:ignore WordPress.Security.EscapeOutput -- constant markup ?></p>
-					<p><strong>Tábořiště</strong><br>Plátěná osada<br>Splzov, Železný Brod</p>
+		<?php $part('section-heading', ['anchor' => 'kontakt', 'id' => 'contact-heading', 'title' => 'Kontakt', 'lead' => 'Ptejte se na cokoli kolem tábora, rádi poradíme.']); ?>
+		<?php
+		// One panel, a shade darker than the band (a white one glared). On a wide screen the facts are one ruled strip above a full-width map; narrower they stack as rows. Phones get two wide buttons in place of the phone and e-mail links, easy to hit with a thumb. The head leader's portrait and name come from his people post and open it.
+		// The organiser's address is in the footer's last line; the social links are in the footer just below.
+		$label = 'tj:text-[.85rem] tj:font-semibold tj:text-muted';
+		$value = 'tj:font-heading tj:text-[1.25rem] tj:leading-tight tj:font-bold tj:lg:text-[1.15rem] tj:xl:text-[1.25rem]';
+		$leader = current(array_filter(Home::people(), static fn (WP_Post $post): bool => str_contains($post->post_title, 'hlavní vedoucí'))) ?: null;
+		$leaderName = $leader ? trim(preg_replace('/\s*[„“"][^„“"]*[„“"]/u', '', Home::person($leader)['name'])) : 'Matěj Vašek';
+		$staticMap = Home::staticMap($season);
+		$email = $season->contactEmail();
+		$icon = static fn (string $path): string => '<svg class="tj:size-5 tj:flex-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' . $path . '</svg>';
+		?>
+		<div class="tj-flow tj:mt-10 tj:overflow-hidden tj:rounded-2xl tj:bg-night/8">
+			<dl class="tj:m-0 tj:grid tj:divide-y tj:divide-night/12 tj:px-5 tj:sm:grid-cols-2 tj:sm:gap-x-8 tj:sm:px-7 tj:lg:grid-cols-[auto_auto_auto_minmax(0,1fr)] tj:lg:gap-x-0 tj:lg:divide-x tj:lg:divide-y-0 tj:lg:px-0 tj:lg:py-5 tj:[&_dd]:m-0 tj:[&>div]:grid tj:[&>div]:content-center tj:[&>div]:gap-0.5 tj:[&>div]:py-4 tj:lg:[&>div]:px-5 tj:lg:[&>div]:py-1 tj:xl:[&>div]:px-7">
+				<div class="tj:grid-cols-[auto_minmax(0,1fr)] tj:gap-x-3.5! tj:sm:col-span-full tj:lg:col-span-1">
+					<dt class="<?php echo $label; ?> tj:col-start-2 tj:self-end">Hlavní vedoucí</dt>
+					<dd class="tj:col-start-2 tj:self-start tj:font-heading tj:text-[1.3rem] tj:leading-tight tj:font-extrabold tj:whitespace-nowrap">
+						<?php if ($leader) : ?><a class="tj-link" href="<?php echo esc_url(get_permalink($leader)); ?>"><?php echo esc_html($leaderName); ?></a><?php else : echo esc_html($leaderName); endif; ?>
+					</dd>
+					<?php if ($leader && has_post_thumbnail($leader)) : ?>
+						<dd class="tj:col-start-1 tj:row-span-2 tj:row-start-1 tj:size-14 tj:overflow-hidden tj:rounded-full tj:bg-surface tj:ring-3 tj:ring-surface/70 tj:[&_img]:size-full tj:[&_img]:object-cover"><?php echo get_the_post_thumbnail($leader, 'thumbnail', ['loading' => 'lazy', 'alt' => '']); ?></dd>
+					<?php endif; ?>
 				</div>
-				<?php $part('social-links', ['class' => 'tj:flex-wrap', 'attributes' => ' aria-label="Sociální sítě"']); ?>
-				<?php if ($map['embed']) : ?>
-					<div class="tj:flex tj:flex-1 tj:flex-col">
-						<iframe class="tj:block tj:min-h-64 tj:w-full tj:flex-1 tj:rounded-2xl tj:border tj:border-ink/10" src="<?php echo esc_url($map['embed']); ?>" title="<?php echo esc_attr('Mapa tábora: ' . ($season->location() ?? 'Táborová jízda')); ?>" loading="lazy" referrerpolicy="no-referrer"></iframe>
-						<p class="tj:mt-3 tj:mb-0 tj:flex tj:flex-wrap tj:gap-x-6 tj:gap-y-1">
-							<a class="tj-link" href="<?php echo esc_url($map['google']); ?>" target="_blank" rel="noopener noreferrer">Otevřít v Google Mapách<span class="tj:sr-only"> (nové okno)</span></a>
-							<a class="tj-link" href="<?php echo esc_url($map['mapy']); ?>" target="_blank" rel="noopener noreferrer">Otevřít na Mapy.cz<span class="tj:sr-only"> (nové okno)</span></a>
-						</p>
-					</div>
-				<?php endif; ?>
-			</div>
+				<div class="tj:max-sm:hidden!">
+					<dt class="<?php echo $label; ?>">Telefon</dt>
+					<dd class="<?php echo $value; ?>"><a class="tj-link tj:whitespace-nowrap" href="<?php echo esc_attr(Home::PHONE_URI); ?>"><?php echo esc_html(Home::PHONE); ?></a></dd>
+				</div>
+				<div class="tj:max-sm:hidden!">
+					<dt class="<?php echo $label; ?>">E-mail</dt>
+					<dd class="<?php echo $value; ?>"><a class="tj-link tj:whitespace-nowrap" href="mailto:<?php echo esc_attr($email); ?>"><?php echo esc_html($email); ?></a></dd>
+				</div>
+				<div class="tj:sm:hidden!">
+					<dt class="tj:sr-only">Telefon a e-mail</dt>
+					<dd class="tj:grid tj:gap-2.5">
+						<a class="tj-btn tj:w-full" href="<?php echo esc_attr(Home::PHONE_URI); ?>"><?php echo $icon('<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/>'); // phpcs:ignore WordPress.Security.EscapeOutput -- static SVG ?>Zavolat <?php echo esc_html(str_replace(' ', "\u{00A0}", Home::PHONE)); ?></a>
+						<a class="tj-btn tj-btn-quiet tj:w-full" href="mailto:<?php echo esc_attr($email); ?>"><?php echo $icon('<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/>'); // phpcs:ignore WordPress.Security.EscapeOutput -- static SVG ?><?php echo esc_html($email); ?></a>
+					</dd>
+				</div>
+				<div class="tj:sm:col-span-full tj:lg:col-span-1">
+					<dt class="<?php echo $label; ?>">Tábořiště</dt>
+					<dd class="tj:font-semibold tj:leading-snug">Plátěná osada, Splzov u&nbsp;Železného Brodu</dd>
+					<?php if ($map['google'] || $map['mapy']) : ?>
+						<dd class="tj:mt-1 tj:flex tj:flex-wrap tj:gap-x-5 tj:gap-y-1 tj:text-[.95rem]">
+							<?php if ($map['google']) : ?><a class="tj-link" href="<?php echo esc_url($map['google']); ?>" target="_blank" rel="noopener noreferrer">Google Mapy<span class="tj:sr-only"> (nové okno)</span></a><?php endif; ?>
+							<?php if ($map['mapy']) : ?><a class="tj-link" href="<?php echo esc_url($map['mapy']); ?>" target="_blank" rel="noopener noreferrer">Mapy.cz<span class="tj:sr-only"> (nové okno)</span></a><?php endif; ?>
+						</dd>
+					<?php endif; ?>
+				</div>
+			</dl>
+			<?php if ($staticMap) : ?>
+				<?php // A still image instead of the live embed: it shows at once and never catches the page's scroll on a phone. It is shown at its own scale (object-fit: none), so the campsite in its centre stays under the pin at every width. The pin and the licence credit OpenStreetMap asks for are drawn here, not into the image. ?>
+				<div class="tj:relative tj:h-64 tj:overflow-hidden tj:sm:h-72 tj:lg:h-88">
+					<a class="tj:group tj:block tj:size-full" href="<?php echo esc_url($map['mapy'] ?? $map['google']); ?>" target="_blank" rel="noopener noreferrer">
+						<img class="tj:size-full tj:object-none tj:transition-transform tj:duration-450 tj:ease-out tj:group-hover:scale-[1.03] tj:motion-reduce:transition-none" src="<?php echo esc_url($staticMap['url']); ?>" width="<?php echo (int) $staticMap['width']; ?>" height="<?php echo (int) $staticMap['height']; ?>" alt="" loading="lazy" decoding="async">
+						<span class="tj:pointer-events-none tj:absolute tj:top-1/2 tj:left-1/2 tj:flex tj:-translate-x-1/2 tj:-translate-y-full tj:flex-col tj:items-center" aria-hidden="true">
+							<span class="tj:rounded-full tj:bg-night tj:px-3.5 tj:py-1.5 tj:text-[.9rem] tj:font-bold tj:whitespace-nowrap tj:text-on-night tj:shadow-lift">Plátěná osada</span>
+							<span class="tj:-mt-px tj:size-0 tj:border-x-[7px] tj:border-t-8 tj:border-x-transparent tj:border-t-night"></span>
+							<span class="tj:mt-1 tj:size-4 tj:translate-y-1/2 tj:rounded-full tj:border-3 tj:border-white tj:bg-ember tj:shadow-lift"></span>
+						</span>
+						<span class="tj:sr-only">Tábořiště na mapě, Mapy.cz (nové okno)</span>
+					</a>
+					<a class="tj:absolute tj:right-0 tj:bottom-0 tj:rounded-tl-lg tj:bg-surface/85 tj:px-2 tj:py-0.5 tj:text-[.7rem] tj:text-muted tj:no-underline tj:hover:underline" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap<span class="tj:sr-only"> (nové okno)</span></a>
+				</div>
+			<?php elseif ($map['embed']) : ?>
+				<?php // No still image for these coordinates yet (scripts/static-map.php): the live embed, its own link bar ("Report a problem | …") cropped off below the frame, the OpenStreetMap credit in the corner. ?>
+				<div class="tj:relative tj:h-72 tj:overflow-hidden tj:lg:h-88">
+					<iframe class="tj:absolute tj:inset-x-0 tj:top-0 tj:block tj:h-[calc(100%+1.6rem)] tj:w-full tj:border-0" src="<?php echo esc_url($map['embed']); ?>" title="<?php echo esc_attr('Mapa tábora: ' . ($season->location() ?? 'Táborová jízda')); ?>" loading="lazy" referrerpolicy="no-referrer"></iframe>
+					<a class="tj:absolute tj:right-0 tj:bottom-0 tj:rounded-tl-lg tj:bg-surface/85 tj:px-2 tj:py-0.5 tj:text-[.7rem] tj:text-muted tj:no-underline tj:hover:underline" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap<span class="tj:sr-only"> (nové okno)</span></a>
+				</div>
+			<?php endif; ?>
 		</div>
 	</section>
 	<?php // Links to other pages of the site open here instead of leaving the homepage (initialisePageDialog). ?>

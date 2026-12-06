@@ -19,6 +19,9 @@ final class Home
     public const PHONE_URI = 'tel:+420776173997';
     public const ADDRESS = 'Pionýrů 1332<br>564 01 Žamberk';
 
+    /** Slug of the page that introduces the cooks. */
+    private const KITCHEN = 'kuchyne';
+
     /** Activity posts grouped by slug; unknown slugs fall into "Další aktivity". */
     private const ACTIVITY_GROUPS = [
         'program-a-hra' => ['Program a hra', ['program', 'celotaborova-hra', 'taborova-klasika']],
@@ -104,6 +107,21 @@ final class Home
         ['lat' => $lat, 'lon' => $lon] = $coordinates;
 
         return ['google' => $google, 'mapy' => 'https://mapy.cz/zakladni?x=' . $lon . '&y=' . $lat . '&z=16&source=coor&id=' . rawurlencode($lon . ',' . $lat)];
+    }
+
+    /**
+     * The campsite's map as a still image centred on it (scripts/static-map.php), when one was made
+     * for the season's coordinates. Without it the contact section falls back to the live embed.
+     *
+     * @return array{url: string, width: int, height: int}|null
+     */
+    public static function staticMap(Season $season): ?array
+    {
+        $coordinates = $season->mapCoordinates();
+        $path = $coordinates ? sprintf('/web_images/mapa-%.4f-%.4f.webp', $coordinates['lat'], $coordinates['lon']) : null;
+        $size = $path && is_file(get_theme_file_path($path)) ? getimagesize(get_theme_file_path($path)) : false;
+
+        return $size ? ['url' => get_theme_file_uri($path), 'width' => $size[0], 'height' => $size[1]] : null;
     }
 
     /** @return array{google: ?string, mapy: ?string, embed: ?string} */
@@ -255,11 +273,7 @@ final class Home
      */
     public static function person(WP_Post $post): array
     {
-        $name = html_entity_decode(wp_strip_all_tags(get_the_title($post)), ENT_QUOTES | ENT_HTML5, 'UTF-8');
-        $role = '';
-        if (preg_match('/^(.*?)\s*\(([^)]+)\)\s*$/u', $name, $parts)) {
-            [, $name, $role] = $parts;
-        }
+        [$name, $role] = self::nameAndRole(get_the_title($post));
         $words = array_slice(preg_split('/\s+/u', trim(preg_replace('/[„“"].*?[„“"]/u', '', $name))), 0, 2);
 
         return [
@@ -267,6 +281,66 @@ final class Home
             'role' => $role,
             'initials' => preg_match('/^\p{L}/u', $name) ? mb_strtoupper(implode('', array_map(static fn (string $word): string => mb_substr($word, 0, 1), $words))) : null,
         ];
+    }
+
+    /** @return array{string, string} "Name (role)" of a people post or a kitchen caption. */
+    private static function nameAndRole(string $html): array
+    {
+        $name = trim(html_entity_decode(wp_strip_all_tags($html), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+
+        return preg_match('/^(.*?)\s*\(([^)]+)\)\s*$/u', $name, $parts) ? [$parts[1], $parts[2]] : [$name, ''];
+    }
+
+    /**
+     * The kitchen crew lives on the page `kuchyne`: the photos of its gallery
+     * are the cooks (caption "Name (role)"), as many as the gallery has.
+     * Null without the page.
+     *
+     * @return array{title: string, url: string, cooks: array<int, array{int, string, string}>, text: string}|null Cooks: photo ID, name and role.
+     */
+    public static function kitchen(): ?array
+    {
+        $page = get_page_by_path(self::KITCHEN);
+        if (! $page instanceof WP_Post || $page->post_status !== 'publish') {
+            return null;
+        }
+
+        $cooks = [];
+        $text = [];
+        foreach (parse_blocks($page->post_content) as $block) {
+            if ($block['blockName'] !== 'core/gallery') {
+                $text[] = $block;
+                continue;
+            }
+            foreach ($block['innerBlocks'] as $photo) {
+                $cooks[] = [(int) ($photo['attrs']['id'] ?? 0), ...self::nameAndRole($photo['innerHTML'])];
+            }
+        }
+
+        return [
+            'title' => html_entity_decode(wp_strip_all_tags(get_the_title($page)), ENT_QUOTES | ENT_HTML5, 'UTF-8'),
+            'url' => (string) get_permalink($page),
+            'cooks' => $cooks,
+            'text' => apply_filters('the_content', serialize_blocks($text)),
+        ];
+    }
+
+    /**
+     * Portraits above the text of the kitchen page: one row, on phones two or three columns so that no cook stays alone.
+     *
+     * @param array<int, array{int, string, string}> $cooks Photo ID, name and role.
+     */
+    private static function cooks(array $cooks): string
+    {
+        $items = '';
+        foreach ($cooks as [$photo, $name, $role]) {
+            $items .= '<li class="tj:min-w-0"><span class="tj-frame tj:aspect-4/5">' . wp_get_attachment_image($photo, 'medium_large', false, ['loading' => 'lazy', 'alt' => $name, 'sizes' => '(max-width: 35rem) 45vw, 12rem']) . '</span>'
+                . '<span class="tj:mt-[.6rem] tj:block tj:leading-[1.25] tj:font-bold">' . esc_html($name) . '</span>'
+                . ($role !== '' ? '<span class="tj:block tj:text-[.9rem] tj:leading-[1.35] tj:text-muted">' . esc_html($role) . '</span>' : '') . '</li>';
+        }
+
+        return $items === '' ? '' : '<ul class="tj:m-0 tj:grid tj:list-none tj:gap-x-3 tj:gap-y-6 tj:p-0 tj:sm:auto-cols-[minmax(0,11.625rem)] tj:sm:grid-flow-col tj:sm:grid-cols-none tj:sm:gap-x-4 '
+            . (count($cooks) % 3 === 1 ? 'tj:grid-cols-2' : 'tj:grid-cols-3') . '">' . $items . '</ul>';
     }
 
     /** Profile text without its embedded portrait: the dialog shows the featured image instead. */
@@ -313,6 +387,10 @@ final class Home
                 'html' => '<div class="tj:grid tj:items-start tj:gap-6 tj:sm:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] tj:[&>:only-child]:col-span-full">' . $portrait
                     . '<div class="tj-prose tj-person">' . self::personContent($post) . '</div></div>',
             ];
+        }
+
+        if ($post->post_type === 'page' && $post->post_name === self::KITCHEN && ($kitchen = self::kitchen())) {
+            return ['title' => $title, 'meta' => 'Náš tým', 'html' => '<div data-zoom>' . self::cooks($kitchen['cooks']) . '</div><div class="tj-prose tj:mt-8">' . $kitchen['text'] . '</div>'];
         }
 
         $lead = has_post_thumbnail($post) && ! str_contains($content, '<img')

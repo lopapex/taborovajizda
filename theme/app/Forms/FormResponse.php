@@ -26,12 +26,17 @@ final class FormResponse
         };
         $payload = $redact($_POST);
         error_log('[taborovajizda] Local form simulation: ' . wp_json_encode(['type' => $type, 'payload' => $payload]));
-        $this->redirect('success', $type === 'contact' ? 2 : 1);
+        $this->redirect('success', 1);
     }
+
+    /** Error codes travel as ?chyba=: WordPress drops its own query var "error" once the page is found. */
+    public const ERROR_PARAM = 'chyba';
 
     public function redirect(string $kind, int $code, array $extra = []): never
     {
-        wp_safe_redirect(add_query_arg([$kind => $code] + $extra, wp_get_referer() ?: home_url('/')));
+        // A resubmitted form must not keep the previous result in its address.
+        $back = remove_query_arg(['success', self::ERROR_PARAM, 'error'], wp_get_referer() ?: home_url('/'));
+        wp_safe_redirect(add_query_arg([($kind === 'error' ? self::ERROR_PARAM : $kind) => $code] + $extra, $back));
         exit;
     }
 
