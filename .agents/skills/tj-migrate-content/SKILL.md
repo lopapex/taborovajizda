@@ -158,7 +158,9 @@ Together with the theme redesign (branch `change/2026-11-13-redesign`), two edit
 
 The capital "Vás/Vám/Vaše" for parents stays (feedback of 12. 11. 2026); the theme's own texts follow it.
 
-## Kitchen (4. 12. 2026, local only)
+## Kitchen (4. 12. 2026; on stage and production 6. 12. 2026)
+
+Target IDs: stage page 5950, photos 5942 Adam, 5944 Michal, 5945 Lukáš, 5943 Libor; production page 5939, photos 5930 Adam, 5931 Michal, 5932 Lukáš, 5933 Libor. Replacing a test portrait later: upload the real photo on the target and swap its ID and URL in the gallery block.
 
 The kitchen tile at the end of the people grid (`Home::kitchen()`) shows only when the page `kuchyne` is published, so the theme can go live before its content. Content to apply on stage and production, after the theme:
 
@@ -175,15 +177,15 @@ The kitchen tile at the end of the people grid (`Home::kitchen()`) shows only wh
 
 Local backup before the change: `pre-kitchen-20261204-123937.sql`.
 
-## Miluška (5. 12. 2026, local only)
+## Miluška (5. 12. 2026; on stage and production 6. 12. 2026)
 
 New people post "Miluše „Miluška“ Košková (zdravotnice)", slug `miluse-miluska-koskova-zdravotnice` (local ID 5806), category 4 like the other people, date `2018-11-18 13:50:00` so it sits after Elen and before the kitchen tile. Featured image `2026/12/miluse-koskova.jpg` (local attachment 5807): the right-hand woman cropped from the user's photo of two medics, 780 × 975. Text (two paragraphs): "Ahoj! Jsem Miluška a na tábor jezdím jako zdravotnice už skoro dvacet let." / "Jsem máma jednoho puberťáka a dvou amazonek. Všichni tři se mnou na tábor jezdí, odkdy jim byl rok, takže je to u nás rodinná tradice. Tábor je pro mě léto a léto znamená tábor – jedno bez druhého si prostě neumím představit."
 
-## Podmínky přihlášky (5. 12. 2026, local only)
+## Podmínky přihlášky (5. 12. 2026; on stage and production 6. 12. 2026)
 
 The registration form requires the box `souhlas_podminky`, which links to `/podminky-prihlasky/`, so this page must exist on stage and production before (or with) the theme that has the box. New page "Podmínky přihlášky", slug `podminky-prihlasky` (local ID 5808): an intro paragraph, then headings Platba (deadline end of May, this year's "závazná rezervace" note until the association is registered, FKSP invoices), Odhlášení a storno poplatky (a list: 21+ days 0 %, 7–20 days 50 %, under 7 days 75 %, no-show 100 %; changed 6. 12. 2026 from 14 / 7–13 days and end of June) and Zdravotní stav dítěte (no refund when health data were knowingly concealed or distorted and the child cannot stay). Copy the content from the local page. The "Letos přihláška slouží jako závazná rezervace" paragraph goes away once the registration in the register is done, together with the same sentence in the parents' FAQ (page 289).
 
-## Documents frozen until the association's forms (6. 12. 2026, local only)
+## Documents frozen until the association's forms (6. 12. 2026; on stage and production the same day)
 
 The parents' forms will need the association's official letterhead, so they are off the web until the new versions exist. Content only, so it can go to stage and production at once, without waiting for a theme release; the theme's tinted note panel for a Dokumenty page without downloads (`front-page.php`) comes with the next release, before it the note shows as plain text.
 
