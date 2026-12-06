@@ -111,7 +111,7 @@ final class RegistrationEmail
 <li><strong>Zmocnění pro zdravotníka</strong></li>
 <li><strong>Kopii kartičky zdravotní pojišťovny</strong></li>
 </ul>
-<p>Formuláře teď upravujeme pro spolek. Jakmile budou hotové, najdete je v <a href="https://taborovajizda.cz/dokumenty/">dokumentech</a> na webu a dáme Vám vědět e-mailem. Co zabalit, poradí <a href="https://taborovajizda.cz/obsah-taboroveho-kufru/">obsah táborového kufru</a>. Časy vlaků zveřejníme na webu nejpozději 14 dní před odjezdem.</p>
+<p>Formuláře k odevzdání zveřejníme v <a href="https://taborovajizda.cz/dokumenty/">dokumentech</a> na webu, až bude hotový náš zápis do spolkového rejstříku, a dáme Vám vědět e-mailem. Co zabalit, poradí <a href="https://taborovajizda.cz/obsah-taboroveho-kufru/">obsah táborového kufru</a>. Časy vlaků zveřejníme na webu nejpozději 14 dní před odjezdem.</p>
 <h3>Shrnutí přihlášky</h3>
 <p>{souhrn_deti}</p>
 <p>Kontakt: {kontakt_jmeno}, {kontakt_telefon}, {kontakt_email}</p>
