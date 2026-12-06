@@ -183,7 +183,7 @@ Local backup before the change: `pre-kitchen-20261204-123937.sql`.
 
 ## Miluška (5. 12. 2026; on stage and production 6. 12. 2026)
 
-New people post "Miluše „Miluška“ Košková (zdravotnice)", slug `miluse-miluska-koskova-zdravotnice` (local ID 5806), category 4 like the other people, date `2018-11-18 13:50:00` so it sits after Elen and before the kitchen tile. Featured image `2026/12/miluse-koskova.jpg` (local attachment 5807): the right-hand woman cropped from the user's photo of two medics, 780 × 975. Text (two paragraphs): "Ahoj! Jsem Miluška a na tábor jezdím jako zdravotnice už skoro dvacet let." / "Jsem máma jednoho puberťáka a dvou amazonek. Všichni tři se mnou na tábor jezdí, odkdy jim byl rok, takže je to u nás rodinná tradice. Tábor je pro mě léto a léto znamená tábor – jedno bez druhého si prostě neumím představit."
+New people post "Miluše „Miluška“ Kosková (zdravotnice)", slug `miluse-miluska-koskova-zdravotnice` (local ID 5806), category 4 like the other people, date `2018-11-18 13:50:00` so it sits after Elen and before the kitchen tile. Featured image `2026/12/miluse-koskova.jpg` (local attachment 5807): the right-hand woman cropped from the user's photo of two medics, 780 × 975. Text (two paragraphs): "Ahoj! Jsem Miluška a na tábor jezdím jako zdravotnice už skoro dvacet let." / "Jsem máma jednoho puberťáka a dvou amazonek. Všichni tři se mnou na tábor jezdí, odkdy jim byl rok, takže je to u nás rodinná tradice. Tábor je pro mě léto a léto znamená tábor – jedno bez druhého si prostě neumím představit."
 
 ## Podmínky přihlášky (5. 12. 2026; on stage and production 6. 12. 2026)
 
