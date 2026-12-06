@@ -189,14 +189,14 @@ The parents' forms will need the association's official letterhead, so they are 
 
 Apply on the target:
 
-1. Page `dokumenty` (local ID 20): replace the whole content with the local one: the `zvyraznit` paragraph "**Formuláře teď upravujeme pro spolek.** Jakmile budou hotové, zveřejníme je tady a dáme Vám vědět e-mailem." and the Obsah táborového kufru paragraph, with the target's own URLs. WordPress keeps the old content as a revision; the PDFs stay in the media library.
+1. Page `dokumenty` (local ID 20): replace the whole content with the local one: the `zvyraznit` paragraph "**Formuláře k odevzdání zveřejníme, až bude hotový náš zápis do spolkového rejstříku.** Dáme Vám vědět e-mailem." and the Obsah táborového kufru paragraph, with the target's own URLs. WordPress keeps the old content as a revision; the PDFs stay in the media library.
 2. FAQ page 289:
-   - "Všechny potřebné písemnosti naleznete v sekci dokumenty." becomes "Formuláře teď upravujeme pro spolek. Jakmile budou hotové, najdete je v sekci dokumenty a dáme Vám vědět e-mailem." (the link stays);
+   - "Všechny potřebné písemnosti naleznete v sekci dokumenty." becomes "Formuláře k odevzdání zveřejníme v sekci dokumenty, až bude hotový náš zápis do spolkového rejstříku. Dáme Vám vědět e-mailem." (the link stays);
    - the payment answer says "do konce května";
    - the storno answer is rewritten to 21 days / 7–20 days 50 % / under a week 75 % / no-show 100 %, with a link to the Podmínky přihlášky page.
    Copy the paragraphs from the local page.
 3. Přihlášky → E-mail po přihlášce on that environment (its saved text does not follow the code defaults):
-   - in the body, "Formuláře jsou ke stažení v dokumentech." becomes "Formuláře teď upravujeme pro spolek. Jakmile budou hotové, najdete je v dokumentech na webu a dáme Vám vědět e-mailem." (the link stays);
+   - in the body, "Formuláře jsou ke stažení v dokumentech." becomes "Formuláře k odevzdání zveřejníme v dokumentech na webu, až bude hotový náš zápis do spolkového rejstříku, a dáme Vám vědět e-mailem." (the link stays);
    - in Platba: due date 31. 5. 2027; the last sentence of the payment text is "Do kdy zaplatit a jak funguje storno, najdete v podmínkách přihlášky." linking `https://taborovajizda.cz/podminky-prihlasky/` (instead of storno in informace pro rodiče); the text for switched-off payment gets the same sentence after "Zatím prosím nic neplaťte.";
    - Uložit, then send a test e-mail.
 4. The Podmínky přihlášky page needs the May deadline and the 21-day storno too (section above).
