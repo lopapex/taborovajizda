@@ -160,15 +160,17 @@ The capital "Vás/Vám/Vaše" for parents stays (feedback of 12. 11. 2026); the 
 
 ## Kitchen (4. 12. 2026; on stage and production 6. 12. 2026)
 
-Target IDs: stage page 5950, photos 5942 Adam, 5944 Michal, 5945 Lukáš, 5943 Libor; production page 5939, photos 5930 Adam, 5931 Michal, 5932 Lukáš, 5933 Libor. Replacing a test portrait later: upload the real photo on the target and swap its ID and URL in the gallery block.
+Target IDs (all four real photos since 6. 12. 2026): stage page 5950, photos 5954 Adam, 5956 Michal, 5945 Lukáš, 5955 Libor; production page 5939, photos 5941 Adam, 5942 Michal, 5932 Lukáš, 5943 Libor. The test portraits (stage 5942–5944, production 5930, 5931, 5933) are no longer used. Replacing a photo later: upload it on the target and swap its ID and URL in the gallery block.
 
 The kitchen tile at the end of the people grid (`Home::kitchen()`) shows only when the page `kuchyne` is published, so the theme can go live before its content. Content to apply on stage and production, after the theme:
 
 - new page "Táborová kuchyně", slug `kuchyne` (local ID 5794): one core gallery whose photos are the cooks (caption "Name (role)"), then the text. The photos, in order:
-  - Adam: `2026/12/kuchar-test-adam.jpg` (local attachment 5813), Michal's tiny photo at its own size (171 × 150) with a chef's hat drawn on, small and cocked, its top cut off by the frame;
-  - Michal: `kuchar-test-michal.jpg` (5800), a tiny test photo from the old theme;
-  - Lukáš: his real photo `2026/12/lukas-trenkler-kuchar.jpg` (5812, 6. 12. 2026): the user's photo with a paper cook's cap, a cleaver and a meat mallet, cropped 4:5 with room above the cap, 1200 × 1500, slightly brightened;
-  - Libor: `kuchar-test-libor.jpg` (5801), a tiny test photo from the old theme.
+  - Adam: `2026/12/adam-tobiska-kuchar.jpg` (local attachment 5817): chef's hat, apron with the camp logo, a plush bird on a baking tray;
+  - Michal: `2026/12/michal-honskus-kuchar.jpg` (5818): chef's hat, knife and a vegetable-chopper grid by his eye;
+  - Lukáš: `2026/12/lukas-trenkler-kuchar.jpg` (5812): paper cook's cap, a cleaver and a meat mallet;
+  - Libor: `2026/12/libor-bartos-kuchar.jpg` (5820): chef's hat and jacket, a knife, by the oven (the phone's date stamp cropped off).
+
+  All four are the cooks' own photos, chosen to match: hat, a tool in hand, looking at the camera, cropped 4:5 to 1200 × 1500 with the head about a third of the height, slightly brightened.
 
   Upload them to the target media library and use the target IDs in the gallery. Production only once the user approves the photos;
 - post 239 Lukáš Trenkler: `private` (he is a cook, not a leader);
