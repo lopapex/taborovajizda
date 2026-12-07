@@ -29,6 +29,7 @@ final class Theme
         add_action('init', [self::class, 'registerSeasonTaxonomy']);
         add_action('wp_enqueue_scripts', [self::class, 'enqueueAssets']);
         add_action('wp_head', [self::class, 'preloadHeroImage'], 1);
+        add_action('wp_head', [self::class, 'preloadFonts'], 2);
         add_action('init', [self::class, 'trimFrontend']);
         // The theme's own tab icon replaces the WordPress Site Icon everywhere.
         foreach (['wp_head', 'admin_head', 'login_head'] as $hook) {
@@ -118,6 +119,34 @@ final class Theme
             '<link rel="preload" as="image" href="%s" fetchpriority="high">' . "\n",
             esc_url(get_theme_file_uri('/public/build/' . ltrim($file, '/')))
         );
+    }
+
+    /**
+     * Fonts of the first screen, asked for with the page itself: found only through the stylesheet they came late,
+     * and the header and hero flashed in a fallback face on every load. The season's faces belong here (season.css),
+     * so change the list with the season; the arrow's face only on the homepage. Files missing from the build are skipped.
+     */
+    private const PRELOAD_FONTS = [
+        'fonts/figtree-latin-wght-normal.woff2' => false,
+        'fonts/figtree-latin-ext-wght-normal.woff2' => false,
+        'fonts/bangers-latin-normal.woff2' => false,
+        'fonts/bangers-latin-ext-normal.woff2' => false,
+        'fonts/banana-super.woff2' => true,
+    ];
+
+    public static function preloadFonts(): void
+    {
+        foreach (self::PRELOAD_FONTS as $source => $homeOnly) {
+            $file = self::manifest()[$source]['file'] ?? null;
+            if (! is_string($file) || $file === '' || ($homeOnly && ! is_front_page())) {
+                continue;
+            }
+            printf(
+                '<link rel="preload" as="font" type="font/woff2" href="%s" crossorigin>' . "
+",
+                esc_url(get_theme_file_uri('/public/build/' . ltrim($file, '/')))
+            );
+        }
     }
 
     private static function manifest(): array
