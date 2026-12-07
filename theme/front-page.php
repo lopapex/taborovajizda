@@ -87,9 +87,9 @@ $newsSection = static function () use ($part, $year, $pinned, $plain): void {
 		<div class="tj-hero-stage tj:grid tj:min-h-[clamp(10rem,26vw,22rem)] tj:flex-1 tj:place-items-center tj:overflow-hidden">
 			<div class="tj-hero-art" role="img" aria-label="<?php echo esc_attr(sprintf('Ilustrace ročníku %d: %s', $year, Home::dashes($season->title()))); ?>"></div>
 		</div>
-		<div class="tj-container tj:relative tj:grid tj:grow-[.001] tj:content-start tj:gap-x-16 tj:gap-y-7 tj:pt-[clamp(2.75rem,5vw,3.75rem)] tj:pb-[clamp(5rem,10vw,8rem)] tj:min-[60rem]:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+		<div class="tj-container tj:relative tj:grid tj:grow-[.001] tj:content-start tj:gap-x-16 tj:gap-y-7 tj:pt-[clamp(2.75rem,5vw,3.75rem)] tj:pb-[clamp(5rem,10vw,8rem)] tj:min-[60rem]:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] tj:min-[60rem]:grid-rows-[auto_1fr]">
 			<p class="tj-season-name tj:absolute tj:top-0 tj:left-0 tj:-translate-y-[62%]"><span><?php echo esc_html(Home::dashes($season->title()) . ' ' . $year); ?></span></p>
-			<div class="tj-enter tj:min-w-0">
+			<div class="tj-enter tj:min-w-0 tj:min-[60rem]:col-start-1 tj:min-[60rem]:row-start-1">
 				<h1 id="hero-title" class="tj-h1"><?php echo esc_html(Home::heroTitle($season)); ?></h1>
 				<p class="tj:mt-5 tj:mb-0 tj:max-w-136 tj:text-[clamp(1.05rem,1.5vw,1.25rem)] tj:leading-[1.55] tj:text-on-night-muted">
 					<?php echo $ended
@@ -98,7 +98,7 @@ $newsSection = static function () use ($part, $year, $pinned, $plain): void {
 				</p>
 			</div>
 			<?php // Phones: the buttons come before the facts, so the main action stays on the first screen. ?>
-			<div class="tj-enter tj:flex tj:min-w-0 tj:flex-col tj:min-[60rem]:pt-2">
+			<div class="tj-enter tj:flex tj:min-w-0 tj:flex-col tj:min-[60rem]:col-start-2 tj:min-[60rem]:row-span-2 tj:min-[60rem]:row-start-1 tj:min-[60rem]:pt-2">
 				<?php $part('facts', ['facts' => Home::facts($season, true), 'map' => $map['google'], 'sibling' => $season->siblingDiscount() > 0 ? $season->formattedSiblingPrice() : null]); ?>
 				<div class="tj:mt-7 tj:flex tj:flex-wrap tj:gap-3 tj:max-[60rem]:order-first tj:max-[60rem]:mt-0 tj:max-[60rem]:mb-8">
 					<?php if ($registers || $debugCta) : ?>
@@ -112,6 +112,11 @@ $newsSection = static function () use ($part, $year, $pinned, $plain): void {
 					<?php endif; ?>
 					<?php if (! $registers && ! $debugCta) : ?><a class="tj-btn <?php echo $trailer ? 'tj-btn-quiet' : ''; ?>" href="#o-tabore">Poznat tábor</a><?php endif; ?>
 				</div>
+			</div>
+			<?php // The social links on the first screen, at every width: under the intro on a wide screen, last on a phone (after the main action and the facts). The rail at the left edge (footer.php) shows only once this screen is left. ?>
+			<div class="tj-enter tj:flex tj:min-w-0 tj:flex-wrap tj:items-center tj:gap-x-4 tj:gap-y-3 tj:min-[60rem]:col-start-1 tj:min-[60rem]:row-start-2 tj:min-[60rem]:self-start">
+				<span class="tj:text-[.95rem] tj:font-semibold tj:text-on-night-muted">Sledujte nás</span>
+				<?php get_template_part('template-parts/social-links', null, ['attributes' => ' aria-label="Sociální sítě"']); ?>
 			</div>
 		</div>
 		<?php if ($trailer) : ?>

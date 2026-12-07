@@ -151,12 +151,16 @@ function initialiseBackToTop(): void {
   });
 }
 
-/** The social rail steps aside while the footer, which has the same links, is on screen. */
+/** The social rail steps aside while the homepage's first screen or the footer, which have the same links, is on screen. */
 function initialiseSocialRail(): void {
   const rail = $('[data-social-rail]');
-  const footer = $('body > footer');
-  if (!rail || !footer) return;
-  new IntersectionObserver(([entry]) => rail.classList.toggle('is-away', entry.isIntersecting)).observe(footer);
+  if (!rail) return;
+  const covering = new Set<Element>();
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => (entry.isIntersecting ? covering.add(entry.target) : covering.delete(entry.target)));
+    rail.classList.toggle('is-away', covering.size > 0);
+  });
+  [$('[aria-labelledby="hero-title"]'), $('body > footer')].forEach((element) => element && observer.observe(element));
 }
 
 /** Past seasons: phones start with the latest six; the ticker of their names can be paused. */

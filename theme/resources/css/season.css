@@ -739,7 +739,7 @@
   color: var(--tj-ink);
 }
 
-.season-2027 footer .tj-social a {
+.season-2027 :is(footer, [aria-labelledby="hero-title"]) .tj-social a {
   border-color: var(--tj-color-on-night);
   box-shadow: 0.2rem 0.2rem 0 var(--tj-color-sun);
 }
