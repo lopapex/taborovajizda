@@ -214,11 +214,11 @@ Undo, once the forms with the letterhead are ready:
 - check the list "Co dítě odevzdá v den odjezdu" in the e-mail still matches the new forms;
 - then delete this section.
 
-## Zásady ochrany osobních údajů (7. 12. 2026, local)
+## Zásady ochrany osobních údajů (7. 12. 2026; on stage and production the same day)
 
 Page `ochrana-osobnich-udaju` (local ID 3) was rewritten to match the current flow: controller Matěj Vašek (head leader, contact info@taborovajizda.cz, no address), the data of today's registration form with their legal grounds, variable symbol = registration number, e-mails without health data or personal IDs, the Pošta mailbox, deletion after half a year / three years (`app/Retention.php`), processors martin-web.cz and Seznam.cz Email Profi, no analytics cookies. Removed: Martin Vojtěch as controller, the newsletter, the local URL, the health-insurance field, the 10-year retention. `ZASADY-OCHRANY-OSOBNICH-UDAJU.md` lists what the text depends on.
 
-On stage and production: replace the whole content of the target page with the local one (map `http://taborovajizda-local.local` to the target home URL; only the Dokumenty link uses it) after the user confirms. WordPress keeps the old text as a revision.
+Stage and production (page ID 3 on both) got the whole local content on 7. 12. 2026 (the Dokumenty link mapped to the target home URL); both had the old text unchanged before, and WordPress keeps it as a revision.
 
 Once the association is registered in the register (spolkový rejstřík), the association will likely want to adjust the text. Then:
 
