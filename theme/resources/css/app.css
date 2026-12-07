@@ -31,6 +31,8 @@
   --breakpoint-md: 48rem;
   /* The season face is used only for the active season's name in the hero; past seasons keep the heading face. */
   --font-season: themed-font, var(--wp--preset--font-family--heading);
+  /* Film titles of the past seasons' ticker: one face for every year. */
+  --font-film: "Bebas Neue", var(--wp--preset--font-family--heading);
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 
   /* Palette "Večer u ohně": warm paper, deep evening blue, the fire of the logo. */
@@ -432,12 +434,21 @@
     user-select: none;
   }
 
+  /*
+   * The row runs as a film strip: perforations along both edges travel with the titles. Each copy of the row ends on
+   * a whole hole (round), so the seam between the two copies does not show.
+   */
   .tj-ticker > * {
     display: flex;
     flex: none;
     margin: 0;
-    padding: 0;
+    padding: 1.35rem 0;
     list-style: none;
+    background:
+      linear-gradient(90deg, var(--tj-hole) 0 55%, transparent 55%) left 0.4rem / 1.5rem 0.55rem round no-repeat,
+      linear-gradient(90deg, var(--tj-hole) 0 55%, transparent 55%) left bottom 0.4rem / 1.5rem 0.55rem round no-repeat,
+      var(--tj-color-black);
+    --tj-hole: color-mix(in srgb, var(--tj-color-on-night) 80%, transparent);
   }
 
   @keyframes tj-ticker {

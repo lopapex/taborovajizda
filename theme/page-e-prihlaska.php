@@ -67,7 +67,7 @@ get_header();
 			}
 			?>
 			<?php if ($notice !== '') : ?>
-				<div class="tj:mb-6 tj:rounded-xl tj:bg-sand tj:px-5 tj:py-4 tj:leading-normal tj:text-ink tj:[&_a]:font-bold tj:[&_a]:text-link tj:[&_p]:m-0 tj:[&_p+p]:mt-2" role="status"><?php echo $notice; // phpcs:ignore WordPress.Security.EscapeOutput -- escaped above ?></div>
+				<div class="tj-caption tj:mb-6 tj:rounded-xl tj:bg-sand tj:px-5 tj:py-4 tj:leading-normal tj:text-ink tj:[&_a]:font-bold tj:[&_a]:text-link tj:[&_p]:m-0 tj:[&_p+p]:mt-2" role="status"><?php echo $notice; // phpcs:ignore WordPress.Security.EscapeOutput -- escaped above ?></div>
 			<?php endif; ?>
 
 			<?php if ($acceptsRegistrations || $debugForm) : ?>

@@ -2,52 +2,75 @@
 @font-face {
   font-family: themed-font;
   /* Banana Super (Asd Studio). fonts/banana-super.ttf is the edited source of this file: the Czech letters it lacked
-     (Č Ď Ě Ň Ř Ť Ž Ů and their lower case) are composed from its own letters, caron, ring and apostrophe. */
+     (Č Ď Ě Ň Ř Ť Ž Ů and their lower case) are composed from its own letters, caron, ring and apostrophe, and its
+     dashes are raised from the baseline to the middle of the lower case ("7–17" read as "7_17"). */
   src: url("../../fonts/banana-super.woff2") format("woff2");
   font-display: swap;
 }
 
+/* The comic's titles: Bangers (OFL, fonts/OFL-bangers.txt), capitals only, for the large headings of 2027 below. */
+@font-face {
+  font-family: Bangers;
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../../fonts/bangers-latin-ext-normal.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: Bangers;
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../../fonts/bangers-latin-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
 /*
- * 2027 "Za tajemstvím Rychlých šípů": the club pennant (red, yellow, black ink) on comic paper, the boys' blue
- * shirt and a scout khaki. Only colours change here; the logo stripe keeps the logo's own colours (it is computed on
- * :root, before this class). Utilities read the theme.json presets, components the tj tokens, so both are set.
- * Contrast (WCAG): ink on paper 14.5, muted 6.6, link 5.8; night text on the bands 5.3 (red) to 13.6 (yellow).
+ * 2027 "Za tajemstvím Rychlých šípů": an old printed comic. Process yellow, red and cyan with black ink on yellowed
+ * newsprint, plus a scout khaki. Only colours change here (the header's stripe of logo colours, computed on :root,
+ * gives way to an ink line further down). Utilities read the theme.json presets, components the tj tokens, so both
+ * are set. The e-mails to parents have the same look (app/MailLayout.php). Contrast (WCAG): ink on paper 14.9, muted 6.5, link 5.7; night text on the bands 5.2 (red) to 13.4 (yellow).
  */
 .season-2027 {
-  --tj-season-accent: #ffe14d;
+  --tj-season-accent: #ffe01a;
   --tj-flag-red: #ff0e2e;
   --tj-flag-deep: #b11f24;
 
-  --wp--preset--color--background: #f4ecd8;
-  --wp--preset--color--surface: #fffaf0;
+  --wp--preset--color--background: #f6ebcf;
+  --wp--preset--color--surface: #fffbee;
   --wp--preset--color--text: #1f1b17;
   --wp--preset--color--muted: #5b5147;
-  --wp--preset--color--primary: #ffe14d;
+  --wp--preset--color--primary: #ffe01a;
   --wp--preset--color--accent: #d9142e;
-  --wp--preset--color--secondary: #4bb9e3;
+  --wp--preset--color--secondary: #18b2ec;
   --wp--preset--color--link: #b11f24;
-  --tj-color-canvas: #f4ecd8;
-  --tj-color-surface: #fffaf0;
+  --tj-color-canvas: #f6ebcf;
+  --tj-color-surface: #fffbee;
   --tj-color-ink: #1f1b17;
   --tj-color-muted: #5b5147;
-  --tj-color-sun: #ffe14d;
+  --tj-color-sun: #ffe01a;
   --tj-color-ember: #d9142e;
-  --tj-color-sky: #4bb9e3;
+  --tj-color-sky: #18b2ec;
   --tj-color-link: #b11f24;
 
-  --tj-color-paper: #f4ecd8;
-  --tj-color-sand: #ebdfc4;
+  --tj-color-paper: #f6ebcf;
+  --tj-color-sand: #ecdcb5;
   --tj-color-sun-deep: #e0b400;
-  --tj-color-sun-light: #fff07a;
+  --tj-color-sun-light: #fff06b;
   --tj-color-night: #1b1816;
   --tj-color-dusk: #2e2925;
-  --tj-color-on-night: #f4ecd8;
+  --tj-color-on-night: #f6ebcf;
   --tj-color-on-night-muted: #c7bba7;
-  /* Bands: news on the pennant's yellow, program on its red, parents on the shirt blue, contact on scout khaki. */
-  --tj-color-band-sun: #ffe14d;
-  --tj-color-band-ember: #ff4b3e;
-  --tj-color-band-sky: #5cc3ea;
-  --tj-color-band-grass: #d6b98a;
+  /* Bands: news on process yellow, program on red, parents on cyan, contact on scout khaki. */
+  --tj-color-band-sun: #ffe01a;
+  --tj-color-band-ember: #ff4438;
+  --tj-color-band-sky: #18b2ec;
+  --tj-color-band-grass: #d9bb85;
+  /* The comic's black ink: outlines, hard shadows and the line along every band's edge. */
+  --tj-ink: var(--tj-color-night);
+  --tj-ink-line: 4px;
   accent-color: var(--tj-color-ember);
   caret-color: var(--tj-color-ember);
 }
@@ -95,6 +118,730 @@
   clip-path: polygon(0 0, calc(100% - 1.1em) 0, 100% 50%, calc(100% - 1.1em) 100%, 0 100%, 0.65em 50%);
 }
 
+/*
+ * Headings lettered like a comic's titles: the hero, every section, every dialog and page title, the cards' and news
+ * titles. Bangers has one weight, drawn heavy, so nothing is faked bolder; it is narrow, so it stays at the usual
+ * sizes, and the small titles get a size up and a little air to stay readable. Text keeps the body face, the ticker of
+ * past seasons the film face; the arrow keeps the season face.
+ */
+.season-2027 :is(.tj-h1, .tj-h2, .tj-h3, .tj-news-title, .tj-contact-value) {
+  font-family: Bangers, var(--tj-font-heading);
+  font-weight: 400;
+  font-synthesis: none;
+}
+
+.season-2027 :is(.tj-h1, .tj-h2) {
+  letter-spacing: 0.02em;
+  line-height: 1;
+}
+
+/* In the components layer, so a size or leading set on one heading still wins. */
+@layer components {
+  .season-2027 .tj-h3 {
+    font-size: 1.5rem;
+    letter-spacing: 0.03em;
+    line-height: 1.1;
+  }
+}
+
+.season-2027 .tj-contact-value {
+  letter-spacing: 0.035em;
+}
+
+/* Names under the pictures: the people, and the past seasons under their trailers. */
+.season-2027 :is(.tj-person-name, .tj-season-title) {
+  font-family: Bangers, var(--tj-font-heading);
+  font-size: 1.25rem;
+  font-weight: 400;
+  font-synthesis: none;
+  letter-spacing: 0.04em;
+  line-height: 1.1;
+}
+
+.season-2027 .tj-news-title {
+  font-size: 1.3rem;
+  letter-spacing: 0.035em;
+  line-height: 1.15;
+}
+
+/*
+ * The page as a comic, after the designer's poster. Bands are strips cut on a slant with an ink line along the cut
+ * and Ben-Day dots in their colour; photos, cards and buttons are inked panels with a hard shadow. Only a look over
+ * the real photos (nothing is redrawn); past seasons in the archive keep their own pictures untouched.
+ */
+.season-2027 .tj-section::before,
+.season-2027 .tj-section::after {
+  border-radius: 0;
+  clip-path: polygon(0 var(--tj-curve), 100% 0, 100% 100%, 0 100%);
+}
+
+/* Every other strip leans the other way, like panels on a page. */
+.season-2027 .tj-section:nth-of-type(odd)::before,
+.season-2027 .tj-section:nth-of-type(odd)::after {
+  clip-path: polygon(0 0, 100% var(--tj-curve), 100% 100%, 0 100%);
+}
+
+/* The ink line: the same strip in ink, a line's width higher, behind the band. */
+.season-2027 .tj-section::after {
+  position: absolute;
+  top: calc(var(--tj-curve) * -1 - var(--tj-ink-line));
+  bottom: var(--tj-ink-line);
+  left: calc(50% - 50vw);
+  z-index: -2;
+  width: 100vw;
+  background: var(--tj-ink);
+  content: "";
+}
+
+/* Ben-Day dots: the print screen of an old comic, darker dots of the band's own colour. */
+.season-2027 .tj-vivid::before {
+  background-image: radial-gradient(circle, rgb(0 0 0 / 0.09) 1.3px, transparent 1.9px);
+  background-size: 7px 7px;
+}
+
+/* The footer closes the page as one more strip. */
+.season-2027 > footer {
+  border-radius: 0;
+  clip-path: polygon(0 0, 100% clamp(1.5rem, 4vw, 3.25rem), 100% 100%, 0 100%);
+}
+
+/* Panels: photo frames, the photo of the camp, cards, the notes on the bands, video players. */
+.season-2027 .tj-frame:not([data-seasons] *),
+.season-2027 .tj-about-photo figure,
+.season-2027 .tj-card,
+.season-2027 .tj-panel,
+.season-2027 .youtube-player--box {
+  position: relative;
+  border: 3px solid var(--tj-ink);
+  border-radius: 0.25rem;
+  box-shadow: 0.3rem 0.3rem 0 var(--tj-ink);
+}
+
+/* The contact was a shade darker than its band; as a panel it is paper, like a caption box. */
+.season-2027 .tj-panel {
+  background: var(--tj-color-surface);
+}
+
+/* The parents' note beside the questions is only a side remark: a thin ink outline on a breath of paper, no shadow. */
+.season-2027 #dokumenty .tj-panel {
+  border-width: 2px;
+  background: rgb(255 251 238 / 0.22);
+  box-shadow: none;
+}
+
+/* The questions are a stack of small inked panels; an open one has its question on a yellow strip. */
+.season-2027 .tj-faq {
+  border-top: 0;
+}
+
+.season-2027 .tj-faq .gb-block-accordion {
+  margin-bottom: 0.65rem;
+  border: 2.5px solid var(--tj-ink);
+  border-radius: 0.25rem;
+  background: var(--tj-color-surface);
+  box-shadow: 0.2rem 0.2rem 0 var(--tj-ink);
+}
+
+.season-2027 .tj-faq .gb-block-accordion details summary.gb-accordion-title {
+  padding-inline: 1rem 0.85rem;
+  transition: background-color 0.15s ease;
+}
+
+.season-2027 .tj-faq .gb-block-accordion details summary::after {
+  border-width: 0 3px 3px 0;
+}
+
+.season-2027 .tj-faq .gb-block-accordion details[open] summary.gb-accordion-title {
+  border-bottom: 2.5px solid var(--tj-ink);
+  background: var(--tj-color-sun);
+  color: var(--tj-color-ink);
+}
+
+.season-2027 .tj-faq .gb-block-accordion .gb-accordion-text {
+  padding: 1rem 1rem 0.25rem;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .season-2027 .tj-faq .gb-block-accordion details:not([open]) summary:hover {
+    background: var(--tj-color-sun-light);
+    color: var(--tj-color-ink);
+  }
+}
+
+.season-2027 .tj-panel > dl + div {
+  border-top: 3px solid var(--tj-ink);
+}
+
+.season-2027 .tj-portrait {
+  box-shadow: 0 0 0 2.5px var(--tj-ink);
+}
+
+/* Past seasons' trailers on the night band: paper-edged panels with a yellow shadow, their pictures in their own colours. */
+.season-2027 [data-seasons] .tj-frame {
+  border: 3px solid var(--tj-color-on-night);
+  border-radius: 0.25rem;
+  box-shadow: 0.3rem 0.3rem 0 var(--tj-color-sun);
+}
+
+.season-2027 .play {
+  border: 2.5px solid var(--tj-ink);
+  box-shadow: 0.2rem 0.2rem 0 var(--tj-ink);
+}
+
+/* Dialogs are one big panel over a dotted shade; their photos, buttons and the steps at the bottom are inked as well. */
+.season-2027 .tj-dialog {
+  border: 3px solid var(--tj-ink);
+  border-radius: 0.375rem;
+  box-shadow: 0.55rem 0.55rem 0 var(--tj-ink);
+}
+
+.season-2027 .tj-dialog::backdrop {
+  background-image: radial-gradient(circle, rgb(0 0 0 / 0.3) 1.3px, transparent 1.9px);
+  background-size: 7px 7px;
+}
+
+.season-2027 .tj-dialog .tj-arrow {
+  border: 2.5px solid var(--tj-ink);
+  border-radius: 0.3rem;
+  background: var(--tj-color-surface);
+  color: var(--tj-ink);
+  box-shadow: 0.15rem 0.15rem 0 var(--tj-ink);
+}
+
+.season-2027 .tj-dialog .tj-arrow:not(:disabled):active {
+  box-shadow: 0 0 0 var(--tj-ink);
+  transform: translate(0.15rem, 0.15rem);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .season-2027 .tj-dialog .tj-arrow:not(:disabled):hover {
+    background: var(--tj-color-sun);
+    box-shadow: 0.15rem 0.15rem 0 var(--tj-ink);
+  }
+}
+
+.season-2027 .tj-dialog [data-dialog-pager-bottom] button {
+  border: 2px solid var(--tj-ink);
+  border-radius: 0.25rem;
+  box-shadow: 0.2rem 0.2rem 0 var(--tj-ink);
+}
+
+/*
+ * The registration form: its notice is the comic's yellow caption box, the steps are small inked panels (the current
+ * one in ink), the fields are inked boxes that take a red hard shadow when they have focus.
+ */
+.season-2027 .tj-caption {
+  border: 3px solid var(--tj-ink);
+  border-radius: 0.25rem;
+  background: var(--tj-color-sun-light);
+  box-shadow: 0.3rem 0.3rem 0 var(--tj-ink);
+}
+
+/* The steps stick below the header and its 9px stripe (the logo is a size up from 48rem). */
+.season-2027 [data-registration-steps] {
+  top: calc(4.25rem + 9px);
+}
+
+@media (width >= 48rem) {
+  .season-2027 [data-registration-steps] {
+    top: calc(4.62rem + 9px);
+  }
+}
+
+.season-2027 [data-registration-steps] button {
+  border: 2px solid var(--tj-ink);
+  border-radius: 0.25rem;
+  box-shadow: 0.2rem 0.2rem 0 var(--tj-ink);
+}
+
+.season-2027 [data-registration-steps] button:disabled {
+  border-style: dashed;
+  background: transparent;
+  box-shadow: none;
+  opacity: 1;
+}
+
+/* The step numbers are lettered like the headings, in inked circles. */
+.season-2027 [data-registration-steps] button > span:first-child {
+  box-shadow: 0 0 0 2px var(--tj-ink);
+  font-family: Bangers, var(--tj-font-heading);
+  font-size: 1.05rem;
+  font-weight: 400;
+  font-synthesis: none;
+}
+
+/*
+ * The form's buttons are coloured like the header's sign-up button: the way forward (Pokračovat, the final send) in
+ * yellow with its red shadow, the side steps (Zpět, + Přidat sourozence) inked on paper.
+ */
+.season-2027 [data-registration-form] .tj-btn {
+  border: 2.5px solid var(--tj-ink);
+}
+
+.season-2027 [data-registration-form] .tj-btn:not(.tj-btn-quiet) {
+  box-shadow: 0.25rem 0.25rem 0 var(--tj-color-ember);
+}
+
+.season-2027 [data-registration-form] .tj-btn-quiet {
+  background: var(--tj-color-surface);
+  color: var(--tj-ink);
+  box-shadow: 0.2rem 0.2rem 0 var(--tj-ink);
+}
+
+.season-2027 [data-registration-form] .tj-btn:active {
+  box-shadow: 0 0 0 transparent;
+  transform: translate(0.2rem, 0.2rem);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .season-2027 [data-registration-form] .tj-btn:not(.tj-btn-quiet):hover {
+    box-shadow: 0.35rem 0.35rem 0 var(--tj-color-ember);
+  }
+
+  .season-2027 [data-registration-form] .tj-btn-quiet:hover {
+    background: var(--tj-color-sun-light);
+    box-shadow: 0.3rem 0.3rem 0 var(--tj-ink);
+    transform: translate(-1px, -2px);
+  }
+
+  .season-2027 [data-registration-form] .tj-btn:active {
+    box-shadow: 0 0 0 transparent;
+    transform: translate(0.2rem, 0.2rem);
+  }
+}
+
+.season-2027 .tj-input {
+  border: 2px solid var(--tj-ink);
+  border-radius: 0.25rem;
+  background-color: var(--tj-color-surface);
+  transition: box-shadow 0.15s ease;
+}
+
+.season-2027 .tj-input:focus {
+  border-color: var(--tj-ink);
+  outline: 0;
+  box-shadow: 0.2rem 0.2rem 0 var(--tj-color-ember);
+}
+
+.season-2027 .tj-input:user-invalid {
+  border-color: var(--tj-color-error);
+}
+
+/* Photos in articles and dialogs (a program dialog's lead photo too): inked, in the comic's print colours like the page's own panels. */
+.season-2027 .tj-prose img:not(.emoji, .youtube-player img),
+.season-2027 figure[data-zoom]:not(.tj-frame) img {
+  border: 2.5px solid var(--tj-ink);
+  border-radius: 0.25rem;
+  box-shadow: 0.25rem 0.25rem 0 var(--tj-ink);
+  filter: sepia(0.22) saturate(1.35) contrast(1.12);
+}
+
+.season-2027 .tj-about-photo figure {
+  overflow: hidden;
+  box-shadow: 0.45rem 0.45rem 0 var(--tj-ink);
+  rotate: 1.5deg;
+}
+
+/* The about photo was a white-edged print; as a panel it is just the picture. */
+.season-2027 .tj-about-photo img {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  rotate: none;
+}
+
+/*
+ * The warm, punchy colours of comic print, and its halftone dots over the photo. The photo overfills its panel by a
+ * hair: a panel's size often ends on half a pixel, and while a dialog scales in, that edge showed a light line of the
+ * panel's background under the photo.
+ */
+.season-2027 .tj-frame:not([data-seasons] *) img,
+.season-2027 .tj-about-photo img {
+  filter: sepia(0.22) saturate(1.35) contrast(1.12);
+  scale: 1.015;
+}
+
+/*
+ * The dots stay put, whole, while the photo under them zooms on hover, as if printed on the page. They sit a layer
+ * above the photo inside the panel's own stacking context: a zooming photo gets its own layer, which could cover them.
+ */
+.season-2027 .tj-frame,
+.season-2027 .tj-about-photo figure {
+  isolation: isolate;
+}
+
+.season-2027 .tj-frame::after,
+.season-2027 .tj-about-photo figure::after {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  background: radial-gradient(circle, rgb(27 24 22 / 0.16) 0.7px, transparent 1.2px) 0 0 / 4px 4px;
+  content: "";
+  pointer-events: none;
+}
+
+.season-2027 .tj-card:has(a:focus-visible) {
+  box-shadow: 0.45rem 0.45rem 0 var(--tj-ink);
+}
+
+/*
+ * Buttons are inked too and press down into their shadow; square-cornered like the panels, the pill shape is gone.
+ * Every button letters like the headings (the hero's and the header's set their own size further down).
+ */
+.season-2027 .tj-btn {
+  border-radius: 0.3rem;
+  padding-block: 0.55rem 0.45rem;
+  font-family: Bangers, var(--tj-font-heading);
+  font-size: 1.25rem;
+  font-weight: 400;
+  font-synthesis: none;
+  letter-spacing: 0.04em;
+  line-height: 1;
+}
+
+/* "Číst dál" on the lead news card, and the neighbour's name at the bottom of a dialog (on a phone, Předchozí and Další). */
+.season-2027 :is(.tj-cue, .tj-dialog [data-dialog-pager-bottom] [data-step-title]) {
+  font-family: Bangers, var(--tj-font-heading);
+  font-size: 1.25rem;
+  font-weight: 400;
+  font-synthesis: none;
+  letter-spacing: 0.04em;
+  line-height: 1.1;
+}
+
+@media (width < 35rem) {
+  .season-2027 .tj-dialog [data-dialog-pager-bottom] button > span:first-child {
+    font-family: Bangers, var(--tj-font-heading);
+    font-size: 1.2rem;
+    font-weight: 400;
+    font-synthesis: none;
+    letter-spacing: 0.04em;
+  }
+}
+
+.season-2027 .tj-btn:not(.tj-btn-quiet) {
+  border: 2.5px solid var(--tj-ink);
+  box-shadow: 0.2rem 0.2rem 0 var(--tj-ink);
+}
+
+.season-2027 .tj-btn-quiet {
+  box-shadow: inset 0 0 0 2px currentColor;
+}
+
+.season-2027 .tj-btn:not(.tj-btn-quiet):active {
+  box-shadow: 0 0 0 var(--tj-ink);
+  transform: translate(0.2rem, 0.2rem);
+}
+
+/*
+ * The hero's buttons are the comic's call to action: lettered in Bangers, inked, with a hard shadow in the flag's red
+ * (an ink one is lost on the night band). Signing up tilts like the name's arrow and carries an arrow of its own,
+ * which flies forward under the pointer; the trailer is a paper-edged panel with a yellow shadow. The header's sign-up
+ * button is the same one, smaller and without the arrow, to save room.
+ */
+.season-2027 :is([aria-labelledby="hero-title"], [data-site-header]) .tj-btn {
+  min-height: 3.25rem;
+  border: 3px solid var(--tj-ink);
+  border-radius: 0.35rem;
+  padding: 0.6rem 1.5rem 0.5rem;
+  font-family: Bangers, var(--tj-font-heading);
+  font-size: 1.45rem;
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  box-shadow: 0.35rem 0.35rem 0 var(--tj-color-ember);
+}
+
+.season-2027 [data-site-header] .tj-btn {
+  min-height: 2.5rem;
+  border-width: 2.5px;
+  padding: 0.45rem 1rem 0.35rem;
+  font-size: 1.15rem;
+  box-shadow: 0.25rem 0.25rem 0 var(--tj-color-ember);
+}
+
+.season-2027 :is([aria-labelledby="hero-title"], [data-site-header]) .tj-btn:not(.tj-btn-quiet) {
+  rotate: -2deg;
+}
+
+.season-2027 [aria-labelledby="hero-title"] .tj-btn:not(.tj-btn-quiet)::after {
+  width: 1.6em;
+  height: 0.75em;
+  background: currentColor;
+  content: "";
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 15'%3E%3Cpath d='M0 3l4 4.5L0 12h5l4-4.5L5 3zM6 6h18V2l8 5.5-8 5.5V9H6z'/%3E%3C/svg%3E") center / contain no-repeat;
+  transition: translate 0.2s var(--tj-ease-out);
+}
+
+.season-2027 [aria-labelledby="hero-title"] .tj-btn-quiet {
+  border-color: var(--tj-color-on-night);
+  color: var(--tj-color-on-night);
+  box-shadow: 0.35rem 0.35rem 0 var(--tj-color-sun);
+}
+
+.season-2027 [aria-labelledby="hero-title"] .tj-btn:active {
+  box-shadow: 0 0 0 transparent;
+  transform: translate(0.35rem, 0.35rem);
+}
+
+.season-2027 [data-site-header] .tj-btn:active {
+  box-shadow: 0 0 0 transparent;
+  transform: translate(0.25rem, 0.25rem);
+}
+
+/* On a phone the header holds the logo, this button and the menu: the button narrows to leave them room. */
+@media (width < 30rem) {
+  .season-2027 [data-site-header] .tj-btn {
+    padding-inline: 0.75rem;
+    font-size: 1.05rem;
+  }
+}
+
+/*
+ * The header is a panel of the page too: a plain ink line along its bottom edge in place of the logo's four colours
+ * (they belong to the logo, and among the comic's own colours they read as a stray rainbow), the current section
+ * marked as with a highlighter.
+ */
+.season-2027 [data-site-header],
+.season-2027 [data-site-header].is-scrolled {
+  box-shadow: none;
+}
+
+.season-2027 [data-site-header]::after {
+  bottom: -9px;
+  height: 9px;
+  background: linear-gradient(var(--tj-ink) 0 3px, var(--tj-color-sun) 3px 6px, var(--tj-ink) 6px);
+}
+
+/*
+ * The season logo's lettering is thin at the permanent logo's size: on a wide screen it is a size up, with less margin
+ * around it, so the header grows by only a few pixels (4.62rem tall: the registration steps stick below it).
+ */
+@media (width >= 48rem) {
+  .season-2027 .tj-logo {
+    width: 6.2rem;
+    margin-block: 0.15rem;
+  }
+}
+
+/* The menu and its button letter like the headings; Bangers runs small, so a size up. */
+.season-2027 :is([data-nav] a, [data-menu-toggle]) {
+  font-family: Bangers, var(--tj-font-heading);
+  font-weight: 400;
+  font-synthesis: none;
+  letter-spacing: 0.04em;
+}
+
+.season-2027 [data-nav="desktop"] a {
+  font-size: 1.15rem;
+}
+
+.season-2027 [data-nav="mobile"] a {
+  font-size: 1.4rem;
+}
+
+.season-2027 [data-menu-toggle] {
+  font-size: 1.1rem;
+}
+
+.season-2027 [data-nav="desktop"] > span {
+  bottom: 0.7rem;
+  z-index: -1;
+  height: 0.6rem;
+  border-radius: 1px;
+  background: var(--tj-color-sun);
+  rotate: -1.5deg;
+}
+
+.season-2027 [data-nav="desktop"] a[aria-current="true"] {
+  color: var(--tj-color-ink);
+}
+
+.season-2027 [data-mobile-menu] > button {
+  border: 2px solid var(--tj-ink);
+  border-radius: 0.3rem;
+  box-shadow: 0.15rem 0.15rem 0 var(--tj-ink);
+}
+
+/*
+ * The social rail at the left edge: the same paper stickers as the menu and the footer (.tj-social below), stacked
+ * loose on the page with no tab behind them; their names in paper captions. The back-to-top button is inked too.
+ */
+.season-2027 [data-social-rail] {
+  left: 0.75rem;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.season-2027 [data-social-rail]::before {
+  display: none;
+}
+
+.season-2027 [data-social-rail] ul {
+  display: grid;
+  gap: 0.55rem;
+}
+
+.season-2027 [data-social-rail] a {
+  border: 2.5px solid var(--tj-ink);
+  border-radius: 0.3rem;
+  background: var(--tj-color-surface);
+  box-shadow: 0.2rem 0.2rem 0 var(--tj-ink);
+  color: var(--tj-ink) !important;
+  transition: background-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s var(--tj-ease-out);
+}
+
+.season-2027 [data-social-rail] a > svg {
+  color: var(--tj-ink);
+}
+
+.season-2027 [data-social-rail] a:is(:hover, :focus-visible) {
+  background: var(--tj-color-sun);
+  transform: translate(-1px, -2px) rotate(-3deg);
+}
+
+.season-2027 [data-social-rail] a:active {
+  box-shadow: 0 0 0 var(--tj-ink);
+  transform: translate(0.2rem, 0.2rem);
+  scale: 1;
+}
+
+.season-2027 [data-social-rail] a > span {
+  border: 2px solid var(--tj-ink);
+  border-radius: 0.25rem;
+  background: var(--tj-color-surface);
+  color: var(--tj-color-ink);
+  box-shadow: 0.15rem 0.15rem 0 var(--tj-ink);
+  rotate: none;
+}
+
+.season-2027 [data-to-top] {
+  border: 2.5px solid var(--tj-ink);
+  border-radius: 0.3rem;
+  box-shadow: 0.2rem 0.2rem 0 var(--tj-ink);
+}
+
+/*
+ * The social icons in the menu and the footer: paper stickers with an ink outline and hard shadow, the icon in ink
+ * (yellow shadow on the night footer). The brands' own colours were the page's only stray colours. The icon's own
+ * span takes the colour, so the template's important white is only inherited.
+ */
+.season-2027 .tj-social a {
+  border: 2.5px solid var(--tj-ink);
+  border-radius: 0.3rem;
+  background: var(--tj-color-surface);
+  box-shadow: 0.2rem 0.2rem 0 var(--tj-ink);
+  transition: background-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s var(--tj-ease-out);
+}
+
+.season-2027 .tj-social a > span {
+  color: var(--tj-ink);
+}
+
+.season-2027 footer .tj-social a {
+  border-color: var(--tj-color-on-night);
+  box-shadow: 0.2rem 0.2rem 0 var(--tj-color-sun);
+}
+
+.season-2027 .tj-social a:active {
+  box-shadow: 0 0 0 var(--tj-ink);
+  transform: translate(0.2rem, 0.2rem);
+  scale: 1;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .season-2027 .tj-social a:hover {
+    background: var(--tj-color-sun);
+    filter: none;
+    transform: translate(-1px, -2px) rotate(-3deg);
+  }
+}
+
+/* The campsite's label on the map is a speech bubble: paper, inked, lettered like the headings, its tail outlined. */
+.season-2027 .tj-map-label {
+  position: relative;
+  border: 2.5px solid var(--tj-ink);
+  border-radius: 0.4rem;
+  padding: 0.3rem 0.8rem 0.2rem;
+  background: var(--tj-color-surface);
+  box-shadow: 0.2rem 0.2rem 0 var(--tj-ink);
+  color: var(--tj-ink);
+  font-family: Bangers, var(--tj-font-heading);
+  font-size: 1.15rem;
+  font-weight: 400;
+  font-synthesis: none;
+  letter-spacing: 0.05em;
+  rotate: -2deg;
+}
+
+.season-2027 .tj-map-label::after {
+  position: absolute;
+  bottom: -0.45rem;
+  left: 50%;
+  width: 0.75rem;
+  height: 0.75rem;
+  border-right: 2.5px solid var(--tj-ink);
+  border-bottom: 2.5px solid var(--tj-ink);
+  background: var(--tj-color-surface);
+  content: "";
+  translate: -50% 0;
+  rotate: 45deg;
+}
+
+.season-2027 .tj-map-tail {
+  visibility: hidden;
+}
+
+.season-2027 .tj-map-dot {
+  border-color: var(--tj-ink);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .season-2027 .tj-card:has(a):hover {
+    box-shadow: 0.45rem 0.45rem 0 var(--tj-ink);
+    transform: translate(-2px, -2px);
+  }
+
+  .season-2027 .tj-btn:not(.tj-btn-quiet):hover {
+    box-shadow: 0.3rem 0.3rem 0 var(--tj-ink);
+    transform: translate(-1px, -2px) rotate(-1.5deg);
+  }
+
+  .season-2027 .tj-btn:not(.tj-btn-quiet):active {
+    box-shadow: 0 0 0 var(--tj-ink);
+    transform: translate(0.2rem, 0.2rem);
+  }
+  .season-2027 [aria-labelledby="hero-title"] .tj-btn:hover {
+    box-shadow: 0.5rem 0.5rem 0 var(--tj-color-ember);
+    transform: translate(-2px, -3px);
+  }
+
+  .season-2027 [aria-labelledby="hero-title"] .tj-btn-quiet:hover {
+    background: transparent;
+    box-shadow: 0.5rem 0.5rem 0 var(--tj-color-sun);
+  }
+
+  .season-2027 [data-site-header] .tj-btn:hover {
+    box-shadow: 0.35rem 0.35rem 0 var(--tj-color-ember);
+    transform: translate(-1px, -2px);
+  }
+
+  .season-2027 [aria-labelledby="hero-title"] .tj-btn:hover::after {
+    translate: 0.3rem 0;
+  }
+
+  .season-2027 [aria-labelledby="hero-title"] .tj-btn:active {
+    box-shadow: 0 0 0 transparent;
+    transform: translate(0.35rem, 0.35rem);
+  }
+
+  .season-2027 [data-site-header] .tj-btn:active {
+    box-shadow: 0 0 0 transparent;
+    transform: translate(0.25rem, 0.25rem);
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   /* The one authored moment of the page: the pennant settles, then the arrow flies in. */
   @keyframes tj-hero-settle {
@@ -116,5 +863,21 @@
 
   .tj-season-name {
     animation: tj-arrow-in 0.38s cubic-bezier(0.2, 1.25, 0.4, 1) 0.15s both;
+  }
+  /* Right after the arrow lands, the sign-up button pops like a sound effect. */
+  @keyframes tj-pop {
+    0% {
+      opacity: 0;
+      scale: 0.6;
+    }
+
+    60% {
+      opacity: 1;
+      scale: 1.1;
+    }
+  }
+
+  .season-2027 [aria-labelledby="hero-title"] .tj-btn:not(.tj-btn-quiet) {
+    animation: tj-pop 0.42s cubic-bezier(0.2, 1.25, 0.4, 1) 0.6s both;
   }
 }

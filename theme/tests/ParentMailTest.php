@@ -25,7 +25,7 @@ if (! str_contains($message, '<p>Dobrý den,<br>' . "\n" . 'vezměte Anna Novák
 if (! str_contains($message, '<a href="https://taborovajizda.cz/dokumenty/">https://taborovajizda.cz/dokumenty/</a>.</p>')) {
     $fail('Links must be clickable without the full stop after them');
 }
-if (! str_contains($message, 'na tábor Táborová jízda 2027.') || ! str_contains($message, 'logo_color_320.png')) {
+if (! str_contains($message, 'na tábor Táborová jízda 2027.') || ! str_contains($message, \TaborovaJizda\Theme\Home::logo()['file'])) {
     $fail('The e-mail must have the logo and the footer naming the season');
 }
 if (! str_contains(ParentMail::footer(null), 'na tábor Táborová jízda.')) {

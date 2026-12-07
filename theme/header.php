@@ -24,8 +24,9 @@ $cta = $season->acceptsRegistrations() || taborovajizda_debug_registration_cta()
 <a class="tj:fixed tj:top-3 tj:left-3 tj:z-200 tj:translate-y-[-200%] tj:rounded-lg tj:bg-sun tj:px-4 tj:py-3 tj:font-bold tj:text-night tj:focus:translate-y-0" href="#main-content">Přeskočit na obsah</a>
 <header class="tj:sticky tj:top-0 tj:z-20 tj:bg-paper/94 tj:text-ink tj:shadow-header tj:backdrop-blur-md tj:transition-shadow tj:duration-200 tj:[&.is-scrolled]:shadow-header-scrolled tj:after:absolute tj:after:inset-x-0 tj:after:bottom-[-4px] tj:after:h-[4px] tj:after:bg-(image:--tj-stripe)" data-site-header>
 	<div class="tj-container tj:flex tj:min-h-17 tj:items-center tj:gap-4 tj:max-[26rem]:gap-2">
-		<a class="tj:my-[.3rem] tj:block tj:w-22 tj:flex-none tj:max-md:w-20" href="<?php echo esc_url(home_url('/')); ?>" aria-label="Táborová jízda, domů">
-			<img class="tj:block tj:h-auto tj:w-full" src="<?php echo esc_url(get_theme_file_uri('/web_images/logo_color_320.png')); ?>" alt="Táborová jízda" width="320" height="226">
+		<a class="tj-logo tj:my-[.3rem] tj:block tj:w-22 tj:flex-none tj:max-md:w-20" href="<?php echo esc_url(home_url('/')); ?>" aria-label="Táborová jízda, domů">
+			<?php $logo = Home::logo(); ?>
+			<img class="tj:block tj:h-auto tj:w-full" src="<?php echo esc_url(Home::logoUrl(get_theme_file_uri('/web_images/'))); ?>" alt="Táborová jízda" width="<?php echo (int) $logo['width']; ?>" height="<?php echo (int) $logo['height']; ?>">
 		</a>
 		<nav class="tj:ml-auto tj:min-w-0 tj:max-md:hidden tj:compact:hidden" aria-label="Hlavní navigace">
 			<ul class="tj:relative tj:m-0 tj:flex tj:list-none tj:flex-nowrap tj:gap-[.15rem] tj:p-0" data-nav="desktop">
@@ -39,8 +40,8 @@ $cta = $season->acceptsRegistrations() || taborovajizda_debug_registration_cta()
 			</button>
 			<ul id="home-mobile-menu" class="tj:absolute tj:inset-x-0 tj:top-full tj:m-0 tj:hidden tj:list-none tj:flex-col tj:border-b tj:border-ink/10 tj:bg-paper tj:px-4 tj:pt-3 tj:pb-4 tj:shadow-lift tj:-translate-y-2 tj:opacity-0 tj:transition-[opacity,translate,display] tj:transition-discrete tj:duration-180 tj:ease-out tj:menu-open:starting:-translate-y-2 tj:menu-open:starting:opacity-0 tj:menu-open:block tj:menu-open:translate-y-0 tj:menu-open:opacity-100 tj:nojs:static tj:nojs:translate-y-0 tj:nojs:opacity-100 tj:nojs:flex tj:nojs:flex-row tj:nojs:flex-wrap tj:nojs:justify-end tj:nojs:gap-x-4 tj:nojs:gap-y-1 tj:nojs:bg-transparent tj:nojs:p-0 tj:nojs:shadow-none" data-nav="mobile">
 				<?php foreach ($nav as $id => $label) : ?><li><a class="<?php echo $navLink; ?> tj:w-full tj:text-[1.1rem]" href="<?php echo esc_url(Home::anchor($id)); ?>"><?php echo esc_html($label); ?></a></li><?php endforeach; ?>
-				<?php // Phones have no social rail (footer.php): its icons close the menu. Without JavaScript the footer has them. ?>
-				<li class="tj:mt-3 tj:border-t tj:border-ink/10 tj:px-[.7rem] tj:pt-4 tj:md:hidden tj:nojs:hidden"><?php get_template_part('template-parts/social-links', null, ['attributes' => ' aria-label="Sociální sítě"']); ?></li>
+				<?php // The social rail (footer.php) shows only beside the 76rem content, from 85rem up: below that its icons close the menu. Without JavaScript the footer has them. ?>
+				<li class="tj:mt-3 tj:border-t tj:border-ink/10 tj:px-[.7rem] tj:pt-4 tj:min-[85rem]:hidden tj:nojs:hidden"><?php get_template_part('template-parts/social-links', null, ['attributes' => ' aria-label="Sociální sítě"']); ?></li>
 			</ul>
 		</div>
 		<?php if ($cta) : ?>

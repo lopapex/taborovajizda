@@ -1719,9 +1719,9 @@ final class Mailbox
             $text = (string) @iconv('UTF-8', 'UTF-8//IGNORE', substr($text, 0, 40000)) . ' …';
         }
 
-        return '<p style="margin:28px 0 8px;font-size:14px;color:#4a5c6e">---------- Přeposlaná zpráva ----------<br>'
+        return '<p style="margin:28px 0 8px;font-size:14px;color:' . MailLayout::MUTED . '">---------- Přeposlaná zpráva ----------<br>'
             . implode('<br>', array_map(static fn (string $line): string => htmlspecialchars($line, ENT_QUOTES, 'UTF-8'), $lines)) . '</p>'
-            . '<div style="font-size:14px;color:#4a5c6e">' . MailLayout::textToHtml($text) . '</div>';
+            . '<div style="font-size:14px;color:' . MailLayout::MUTED . '">' . MailLayout::textToHtml($text) . '</div>';
     }
 
     /** The original under a reply: who wrote it when, then its text quoted. */
@@ -1737,8 +1737,8 @@ final class Mailbox
             $text = (string) @iconv('UTF-8', 'UTF-8//IGNORE', substr($text, 0, 40000)) . ' …';
         }
 
-        return '<p style="margin:28px 0 8px;font-size:14px;color:#4a5c6e">' . htmlspecialchars($intro, ENT_QUOTES, 'UTF-8') . '</p>'
-            . '<blockquote style="margin:0;padding:0 0 0 14px;border-left:3px solid #d9cdb8;color:#4a5c6e;font-size:14px">' . MailLayout::textToHtml($text) . '</blockquote>';
+        return '<p style="margin:28px 0 8px;font-size:14px;color:' . MailLayout::MUTED . '">' . htmlspecialchars($intro, ENT_QUOTES, 'UTF-8') . '</p>'
+            . '<blockquote style="margin:0;padding:0 0 0 14px;border-left:3px solid ' . MailLayout::RULE . ';color:' . MailLayout::MUTED . ';font-size:14px">' . MailLayout::textToHtml($text) . '</blockquote>';
     }
 
     /**

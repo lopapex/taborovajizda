@@ -49,7 +49,7 @@ if (! str_contains($mail['html'], '<p>-</p>')) {
 if (str_contains($mail['html'], 'Obsazeno') || str_contains($mail['html'], '{obsazeno}') || str_contains($mail['html'], '<p></p>')) {
     $fail('The full-camp text must disappear without an empty paragraph');
 }
-if (! str_contains($mail['html'], 'logo_color_320.png') || ! str_contains($mail['html'], 'elektronické přihlášce')) {
+if (! str_contains($mail['html'], \TaborovaJizda\Theme\Home::logo()['file']) || ! str_contains($mail['html'], 'elektronické přihlášce')) {
     $fail('The e-mail must have the logo and the footer');
 }
 

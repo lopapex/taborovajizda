@@ -52,7 +52,7 @@ $newsSection = static function () use ($part, $year, $pinned, $plain): void {
 							<span class="tj-meta tj:block"><span class="tj:whitespace-nowrap"><?php echo esc_html(get_the_date('', $lead)); ?></span><?php echo in_array($lead->ID, $pinned, true) ? ' · důležité' : ''; ?></span>
 							<span class="tj-h3 tj:block tj:transition-colors tj:duration-200 tj:group-hover/lead:text-sun <?php echo $image ? 'tj:text-[1.5rem]' : 'tj:text-[clamp(1.6rem,2.8vw,2.4rem)] tj:leading-[1.1]'; ?>"><?php echo esc_html($plain(get_the_title($lead))); ?></span>
 							<span class="tj:mt-3 tj:block tj:leading-[1.55] tj:text-muted"><?php echo esc_html(wp_trim_words(get_the_excerpt($lead), $image ? 30 : 50)); ?></span>
-							<span class="tj:mt-5 tj:inline-flex tj:items-center tj:gap-2 tj:self-start tj:font-bold tj:text-sun" aria-hidden="true">Číst dál<svg class="tj:size-5 tj:transition-transform tj:duration-200 tj:ease-(--tj-ease-out) tj:motion-safe:group-hover/lead:translate-x-1.5" viewBox="0 0 20 20" fill="none"><path d="M4 10h11m-4.5-4.5L15 10l-4.5 4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+							<span class="tj-cue tj:mt-5 tj:inline-flex tj:items-center tj:gap-2 tj:self-start tj:font-bold tj:text-sun" aria-hidden="true">Číst dál<svg class="tj:size-5 tj:transition-transform tj:duration-200 tj:ease-(--tj-ease-out) tj:motion-safe:group-hover/lead:translate-x-1.5" viewBox="0 0 20 20" fill="none"><path d="M4 10h11m-4.5-4.5L15 10l-4.5 4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
 						</span>
 					</a>
 				</article>
@@ -64,7 +64,7 @@ $newsSection = static function () use ($part, $year, $pinned, $plain): void {
 									<?php // On hover a light pill rises behind the row, the title nudges right and the arrow slides in; on touch the faint arrow alone says "open". ?>
 									<a class="tj:group tj:relative tj:isolate tj:grid tj:min-h-[56px] tj:gap-x-5 tj:py-4 tj:pr-10 tj:text-inherit tj:no-underline tj:sm:grid-cols-[6.5rem_minmax(0,1fr)] tj:sm:items-baseline tj:before:absolute tj:before:inset-x-[-.75rem] tj:before:inset-y-1.5 tj:before:-z-1 tj:before:rounded-xl tj:before:bg-surface/0 tj:before:scale-[.97] tj:before:transition-[background-color,scale] tj:before:duration-200 tj:before:ease-(--tj-ease-out) tj:hover:before:bg-surface/70 tj:hover:before:scale-100 tj:focus-visible:before:bg-surface/70 tj:active:before:scale-[.98]" href="<?php echo esc_url(get_permalink($post)); ?>" data-sequence-title="<?php echo esc_attr($plain(get_the_title($post))); ?>">
 										<span class="tj:text-[.9rem] tj:font-semibold tj:whitespace-nowrap tj:text-muted tj:tabular-nums"><?php echo esc_html(get_the_date('j. n. Y', $post)); ?></span>
-										<span class="tj:text-[1.1rem] tj:leading-snug tj:font-bold tj:transition-[color,translate] tj:duration-200 tj:ease-(--tj-ease-out) tj:group-hover:text-link tj:motion-safe:group-hover:translate-x-1"><?php echo esc_html($plain(get_the_title($post))); ?></span>
+										<span class="tj-news-title tj:text-[1.1rem] tj:leading-snug tj:font-bold tj:transition-[color,translate] tj:duration-200 tj:ease-(--tj-ease-out) tj:group-hover:text-link tj:motion-safe:group-hover:translate-x-1"><?php echo esc_html($plain(get_the_title($post))); ?></span>
 										<svg class="tj:absolute tj:top-1/2 tj:right-1 tj:size-5 tj:-translate-y-1/2 tj:text-link tj:opacity-35 tj:transition-[opacity,translate] tj:duration-200 tj:ease-(--tj-ease-out) tj:group-hover:opacity-100 tj:motion-safe:group-hover:translate-x-1 tj:group-focus-visible:opacity-100" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M4 10h11m-4.5-4.5L15 10l-4.5 4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
 									</a>
 								</li>
@@ -145,7 +145,7 @@ $newsSection = static function () use ($part, $year, $pinned, $plain): void {
 			<?php endif; ?>
 		</div>
 		<?php if ($about['image']) : ?>
-			<div class="tj-flow tj:[&_figure]:m-0 tj:[&_figcaption]:hidden tj:[&_img]:block tj:[&_img]:h-auto tj:[&_img]:w-full tj:[&_img]:rotate-2 tj:[&_img]:rounded-2xl tj:[&_img]:border-8 tj:[&_img]:border-surface tj:[&_img]:shadow-lift" data-zoom><?php echo $about['image']; // phpcs:ignore WordPress.Security.EscapeOutput -- core image markup ?></div>
+			<div class="tj-about-photo tj-flow tj:[&_figure]:m-0 tj:[&_figcaption]:hidden tj:[&_img]:block tj:[&_img]:h-auto tj:[&_img]:w-full tj:[&_img]:rotate-2 tj:[&_img]:rounded-2xl tj:[&_img]:border-8 tj:[&_img]:border-surface tj:[&_img]:shadow-lift" data-zoom><?php echo $about['image']; // phpcs:ignore WordPress.Security.EscapeOutput -- core image markup ?></div>
 		<?php endif; ?>
 	</section>
 
@@ -191,7 +191,7 @@ $newsSection = static function () use ($part, $year, $pinned, $plain): void {
 									<span class="tj:font-heading tj:text-[2rem] tj:font-extrabold tj:text-muted" aria-hidden="true"><?php echo esc_html($person['initials']); ?></span>
 								<?php endif; ?>
 							</span>
-							<span class="tj:mt-[.6rem] tj:block tj:leading-[1.25] tj:font-bold tj:transition-colors tj:duration-150 tj:group-hover:text-link"><?php echo esc_html($person['name']); ?></span>
+							<span class="tj-person-name tj:mt-[.6rem] tj:block tj:leading-[1.25] tj:font-bold tj:transition-colors tj:duration-150 tj:group-hover:text-link"><?php echo esc_html($person['name']); ?></span>
 							<?php if ($person['role']) : ?><span class="tj:block tj:text-[.9rem] tj:leading-[1.35] tj:text-muted"><?php echo esc_html($person['role']); ?></span><?php endif; ?>
 						</a>
 					</li>
@@ -207,7 +207,7 @@ $newsSection = static function () use ($part, $year, $pinned, $plain): void {
 									} ?>
 								</span>
 							</span>
-							<span class="tj:mt-[.6rem] tj:block tj:leading-[1.25] tj:font-bold tj:transition-colors tj:duration-150 tj:group-hover:text-link"><?php echo esc_html($kitchen['title']); ?></span>
+							<span class="tj-person-name tj:mt-[.6rem] tj:block tj:leading-[1.25] tj:font-bold tj:transition-colors tj:duration-150 tj:group-hover:text-link"><?php echo esc_html($kitchen['title']); ?></span>
 							<span class="tj:block tj:text-[.9rem] tj:leading-[1.35] tj:text-muted">Áda a spol.</span>
 						</a>
 					</li>
@@ -239,7 +239,7 @@ $newsSection = static function () use ($part, $year, $pinned, $plain): void {
 						<?php endif; ?>
 					<?php else : ?>
 						<?php // No downloads on the page (for example while the forms are being reworked): its text as a note in the same tinted panel as the contact. ?>
-						<div class="tj-prose tj:rounded-2xl tj:bg-night/8 tj:px-5 tj:py-4 tj:text-[.95rem] tj:sm:px-6 tj:[&>p]:my-0 tj:[&>p]:leading-[1.5] tj:[&>p+p]:mt-3 tj:[&_.zvyraznit]:text-ink"><?php echo $documents['html']; // phpcs:ignore WordPress.Security.EscapeOutput -- the_content output ?></div>
+						<div class="tj-panel tj-prose tj:rounded-2xl tj:bg-night/8 tj:px-5 tj:py-4 tj:text-[.95rem] tj:sm:px-6 tj:[&>p]:my-0 tj:[&>p]:leading-[1.5] tj:[&>p+p]:mt-3 tj:[&_.zvyraznit]:text-ink"><?php echo $documents['html']; // phpcs:ignore WordPress.Security.EscapeOutput -- the_content output ?></div>
 					<?php endif; ?>
 				</section>
 			<?php endif; ?>
@@ -254,7 +254,7 @@ $newsSection = static function () use ($part, $year, $pinned, $plain): void {
 			<span class="tj:flex tj:gap-[.25rem] tj:in-aria-pressed:hidden" aria-hidden="true"><span class="tj:h-[.9rem] tj:w-[.25rem] tj:rounded-[1px] tj:bg-current"></span><span class="tj:h-[.9rem] tj:w-[.25rem] tj:rounded-[1px] tj:bg-current"></span></span>
 			<svg class="tj:hidden tj:size-[.9rem] tj:in-aria-pressed:block" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 1.2v9.6a.6.6 0 0 0 .92.5l7.5-4.8a.6.6 0 0 0 0-1L2.92.7A.6.6 0 0 0 2 1.2Z" fill="currentColor"/></svg>
 		</button>
-		<div class="tj-ticker tj:font-heading tj:text-[clamp(1.4rem,3vw,2.25rem)] tj:leading-none tj:font-extrabold tj:tracking-tight tj:text-sun tj:uppercase" aria-hidden="true">
+		<div class="tj-ticker tj:font-film tj:text-[clamp(1.9rem,4vw,3rem)] tj:leading-none tj:tracking-[.03em] tj:text-sun tj:uppercase" aria-hidden="true">
 			<?php foreach ([0, 1] as $copy) : ?>
 				<ul>
 					<?php foreach ($pastSeasons as $past) : ?>
@@ -276,7 +276,7 @@ $newsSection = static function () use ($part, $year, $pinned, $plain): void {
 							<img src="<?php echo esc_url($youtubeThumbnail($past)); ?>" alt="" loading="lazy" width="480" height="270"<?php echo isset($past['thumbnailZoom']) ? ' style="scale:' . esc_attr((string) $past['thumbnailZoom']) . '"' : ''; ?>>
 						</span>
 						<span class="tj:mt-3 tj:block tj:text-[.9rem] tj:font-semibold tj:text-on-night-muted tj:tabular-nums"><?php echo esc_html((string) $past['year']); ?></span>
-						<span class="tj:block tj:font-heading tj:text-[1.15rem] tj:leading-[1.2] tj:font-bold tj:underline tj:decoration-transparent tj:decoration-[1.5px] tj:underline-offset-[.22em] tj:transition-colors tj:duration-150 tj:group-hover:decoration-current"><?php echo esc_html($title); ?></span>
+						<span class="tj-season-title tj:block tj:font-heading tj:text-[1.15rem] tj:leading-[1.2] tj:font-bold tj:underline tj:decoration-transparent tj:decoration-[1.5px] tj:underline-offset-[.22em] tj:transition-colors tj:duration-150 tj:group-hover:decoration-current"><?php echo esc_html($title); ?></span>
 					</a>
 					<?php $part('dialog', [
 						'id' => $dialogId,
@@ -315,22 +315,22 @@ $newsSection = static function () use ($part, $year, $pinned, $plain): void {
 		// One panel, a shade darker than the band (a white one glared). On a wide screen the facts are one ruled strip above a full-width map; narrower they stack as rows. Phones get two wide buttons in place of the phone and e-mail links, easy to hit with a thumb. The head leader's portrait and name come from his people post and open it.
 		// The organiser's address is in the footer's last line; the social links are in the footer just below.
 		$label = 'tj:text-[.85rem] tj:font-semibold tj:text-muted';
-		$value = 'tj:font-heading tj:text-[1.25rem] tj:leading-tight tj:font-bold tj:lg:text-[1.15rem] tj:xl:text-[1.25rem]';
+		$value = 'tj-contact-value tj:font-heading tj:text-[1.25rem] tj:leading-tight tj:font-bold tj:lg:text-[1.15rem] tj:xl:text-[1.25rem]';
 		$leader = current(array_filter(Home::people(), static fn (WP_Post $post): bool => str_contains($post->post_title, 'hlavní vedoucí'))) ?: null;
 		$leaderName = $leader ? trim(preg_replace('/\s*[„“"][^„“"]*[„“"]/u', '', Home::person($leader)['name'])) : 'Matěj Vašek';
 		$staticMap = Home::staticMap($season);
 		$email = $season->contactEmail();
 		$icon = static fn (string $path): string => '<svg class="tj:size-5 tj:flex-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' . $path . '</svg>';
 		?>
-		<div class="tj-flow tj:mt-10 tj:overflow-hidden tj:rounded-2xl tj:bg-night/8">
+		<div class="tj-panel tj-flow tj:mt-10 tj:overflow-hidden tj:rounded-2xl tj:bg-night/8">
 			<dl class="tj:m-0 tj:grid tj:divide-y tj:divide-night/12 tj:px-5 tj:sm:grid-cols-2 tj:sm:gap-x-8 tj:sm:px-7 tj:lg:grid-cols-[auto_auto_auto_minmax(0,1fr)] tj:lg:gap-x-0 tj:lg:divide-x tj:lg:divide-y-0 tj:lg:px-0 tj:lg:py-5 tj:[&_dd]:m-0 tj:[&>div]:grid tj:[&>div]:content-center tj:[&>div]:gap-0.5 tj:[&>div]:py-4 tj:lg:[&>div]:px-5 tj:lg:[&>div]:py-1 tj:xl:[&>div]:px-7">
 				<div class="tj:grid-cols-[auto_minmax(0,1fr)] tj:gap-x-3.5! tj:sm:col-span-full tj:lg:col-span-1">
 					<dt class="<?php echo $label; ?> tj:col-start-2 tj:self-end">Hlavní vedoucí</dt>
-					<dd class="tj:col-start-2 tj:self-start tj:font-heading tj:text-[1.3rem] tj:leading-tight tj:font-extrabold tj:whitespace-nowrap">
+					<dd class="tj-contact-value tj:col-start-2 tj:self-start tj:font-heading tj:text-[1.3rem] tj:leading-tight tj:font-extrabold tj:whitespace-nowrap">
 						<?php if ($leader) : ?><a class="tj-link" href="<?php echo esc_url(get_permalink($leader)); ?>"><?php echo esc_html($leaderName); ?></a><?php else : echo esc_html($leaderName); endif; ?>
 					</dd>
 					<?php if ($leader && has_post_thumbnail($leader)) : ?>
-						<dd class="tj:col-start-1 tj:row-span-2 tj:row-start-1 tj:size-14 tj:overflow-hidden tj:rounded-full tj:bg-surface tj:ring-3 tj:ring-surface/70 tj:[&_img]:size-full tj:[&_img]:object-cover"><?php echo get_the_post_thumbnail($leader, 'thumbnail', ['loading' => 'lazy', 'alt' => '']); ?></dd>
+						<dd class="tj-portrait tj:col-start-1 tj:row-span-2 tj:row-start-1 tj:size-14 tj:overflow-hidden tj:rounded-full tj:bg-surface tj:ring-3 tj:ring-surface/70 tj:[&_img]:size-full tj:[&_img]:object-cover"><?php echo get_the_post_thumbnail($leader, 'thumbnail', ['loading' => 'lazy', 'alt' => '']); ?></dd>
 					<?php endif; ?>
 				</div>
 				<div class="tj:max-sm:hidden!">
@@ -365,9 +365,9 @@ $newsSection = static function () use ($part, $year, $pinned, $plain): void {
 					<a class="tj:group tj:block tj:size-full" href="<?php echo esc_url($map['mapy'] ?? $map['google']); ?>" target="_blank" rel="noopener noreferrer">
 						<img class="tj:size-full tj:object-none tj:transition-transform tj:duration-450 tj:ease-out tj:group-hover:scale-[1.03] tj:motion-reduce:transition-none" src="<?php echo esc_url($staticMap['url']); ?>" width="<?php echo (int) $staticMap['width']; ?>" height="<?php echo (int) $staticMap['height']; ?>" alt="" loading="lazy" decoding="async">
 						<span class="tj:pointer-events-none tj:absolute tj:top-1/2 tj:left-1/2 tj:flex tj:-translate-x-1/2 tj:-translate-y-full tj:flex-col tj:items-center" aria-hidden="true">
-							<span class="tj:rounded-full tj:bg-night tj:px-3.5 tj:py-1.5 tj:text-[.9rem] tj:font-bold tj:whitespace-nowrap tj:text-on-night tj:shadow-lift">Plátěná osada</span>
-							<span class="tj:-mt-px tj:size-0 tj:border-x-[7px] tj:border-t-8 tj:border-x-transparent tj:border-t-night"></span>
-							<span class="tj:mt-1 tj:size-4 tj:translate-y-1/2 tj:rounded-full tj:border-3 tj:border-white tj:bg-ember tj:shadow-lift"></span>
+							<span class="tj-map-label tj:rounded-full tj:bg-night tj:px-3.5 tj:py-1.5 tj:text-[.9rem] tj:font-bold tj:whitespace-nowrap tj:text-on-night tj:shadow-lift">Plátěná osada</span>
+							<span class="tj-map-tail tj:-mt-px tj:size-0 tj:border-x-[7px] tj:border-t-8 tj:border-x-transparent tj:border-t-night"></span>
+							<span class="tj-map-dot tj:mt-1 tj:size-4 tj:translate-y-1/2 tj:rounded-full tj:border-3 tj:border-white tj:bg-ember tj:shadow-lift"></span>
 						</span>
 						<span class="tj:sr-only">Tábořiště na mapě, Mapy.cz (nové okno)</span>
 					</a>

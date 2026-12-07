@@ -22,6 +22,35 @@ final class Home
     /** Slug of the page that introduces the cooks. */
     private const KITCHEN = 'kuchyne';
 
+    /** The season's own drawing of the logo; without it the permanent logo stays. */
+    private const SEASON_LOGO = 'season-logo.png';
+
+    /**
+     * The logo for the header and the e-mails, as a file in web_images: the active season's drawing
+     * when the theme ships one (web_images/season-logo.png), otherwise the permanent one. Its URL carries the file's
+     * time (url()), so a redrawn logo is not kept from the browser's cache.
+     *
+     * @return array{file: string, width: int, height: int}
+     */
+    public static function logo(): array
+    {
+        $season = dirname(__DIR__) . '/web_images/' . self::SEASON_LOGO;
+        $size = is_file($season) ? getimagesize($season) : false;
+
+        return $size !== false
+            ? ['file' => self::SEASON_LOGO, 'width' => $size[0], 'height' => $size[1]]
+            : ['file' => 'logo_color_320.png', 'width' => 320, 'height' => 226];
+    }
+
+    /** The logo's address: its file in web_images with the file's time as a version. */
+    public static function logoUrl(string $base): string
+    {
+        $file = self::logo()['file'];
+        $time = @filemtime(dirname(__DIR__) . '/web_images/' . $file);
+
+        return $base . $file . ($time !== false ? '?v=' . $time : '');
+    }
+
     /** Activity posts grouped by slug; unknown slugs fall into "Další aktivity". */
     private const ACTIVITY_GROUPS = [
         'program-a-hra' => ['Program a hra', ['program', 'celotaborova-hra', 'taborova-klasika']],
@@ -378,7 +407,7 @@ final class Home
         if ($post->post_type === 'post' && has_category('lide', $post)) {
             $person = self::person($post);
             $portrait = has_post_thumbnail($post)
-                ? '<figure class="tj:m-0 tj:aspect-4/5 tj:overflow-hidden tj:rounded-2xl tj:bg-sand tj:max-sm:w-[min(70%,15rem)] tj:[&_img]:block tj:[&_img]:size-full tj:[&_img]:object-cover" data-zoom>' . get_the_post_thumbnail($post, 'medium_large', ['alt' => $person['name']]) . '</figure>'
+                ? '<figure class="tj-frame tj:m-0 tj:aspect-4/5 tj:overflow-hidden tj:rounded-2xl tj:bg-sand tj:max-sm:w-[min(70%,15rem)] tj:[&_img]:block tj:[&_img]:size-full tj:[&_img]:object-cover" data-zoom>' . get_the_post_thumbnail($post, 'medium_large', ['alt' => $person['name']]) . '</figure>'
                 : '';
 
             return [

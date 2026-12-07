@@ -129,7 +129,8 @@ function initialiseHeader(): void {
     header.classList.remove('is-compact');
     // At phone widths CSS already hides the link row and shows the hamburger.
     if (getComputedStyle(nav).display === 'none') return;
-    header.classList.toggle('is-compact', inner.scrollWidth > inner.clientWidth + 1);
+    // The link row may also overflow inside the nav, which shrinks to fit (min-width: 0).
+    header.classList.toggle('is-compact', inner.scrollWidth > inner.clientWidth + 1 || nav.scrollWidth > nav.clientWidth + 1);
   };
   new ResizeObserver(fit).observe(inner);
   void document.fonts?.ready.then(fit);
