@@ -225,6 +225,25 @@ final class Home
         return $posts;
     }
 
+    /**
+     * A news card's teaser: the post's own excerpt when it has one, otherwise its opening words. WordPress's automatic
+     * excerpt strips the tags and glues a subheading onto the next paragraph ("…pokroku. Nové webové stránky První
+     * změnou…"); the headings and captions are dropped here first, so the teaser reads as running text.
+     */
+    public static function excerpt(WP_Post $post, int $words): string
+    {
+        if (has_excerpt($post)) {
+            return wp_trim_words(get_the_excerpt($post), $words);
+        }
+        $html = excerpt_remove_blocks($post->post_content);
+        $html = (string) preg_replace('~<(h[1-6]|figcaption|figure)\b[^>]*>.*?</\1>~is', ' ', strip_shortcodes($html));
+        // Block ends become spaces, so two paragraphs never run into one word.
+        $html = (string) preg_replace('~</(p|li|div|blockquote)>~i', '$0 ', $html);
+        $text = html_entity_decode(wp_strip_all_tags($html), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+
+        return wp_trim_words($text, $words);
+    }
+
     /** Featured image, or else the first real photo of the post itself (never emoji or icons). */
     public static function newsCardImage(WP_Post $post, string $content): string
     {

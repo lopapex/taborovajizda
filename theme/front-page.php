@@ -37,28 +37,37 @@ $newsSection = static function () use ($part, $year, $pinned, $plain): void {
 	<section class="tj-section tj-vivid tj:[--tj-band:var(--tj-color-band-sun)]" aria-labelledby="news-heading">
 		<?php $part('section-heading', ['anchor' => 'aktuality', 'id' => 'news-heading', 'title' => 'Aktuality ' . $year]); ?>
 		<?php if ($lead) : ?>
-			<div class="tj-flow tj:mt-9 tj:grid tj:items-start tj:gap-x-12 tj:gap-y-8 tj:lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] tj:lg:items-stretch" data-dialog-sequence>
+			<?php // A lone story takes the whole band (its title beside its text on a wide screen) instead of leaving half of it empty. ?>
+			<div class="tj-flow tj:mt-9 tj:grid tj:items-start tj:gap-x-12 tj:gap-y-8 <?php echo $rest ? 'tj:lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] tj:lg:items-stretch' : ''; ?>" data-dialog-sequence>
 				<?php
 				$image = Home::newsCardImage($lead, apply_filters('the_content', $lead->post_content));
+				$solo = ! $rest && ! $image;
+				// The newest story is marked as new until this visitor opens it (remembered in the browser, initialiseNewsBadge), and for six weeks at most: a new visitor does not get an old story as new.
+				$fresh = (time() - (int) get_post_time('U', true, $lead)) < 42 * DAY_IN_SECONDS;
 				// Without a photo the lead story fills the height of the list beside it and speaks through type.
 				$leadCard = $image ? 'tj:lg:sticky tj:lg:top-26' : 'tj:lg:h-full';
 				?>
 				<?php // The lead story is a night card: on the yellow band it reads as part of the hero above, not as a white box. ?>
 				<?php // Hover: the card lifts and tips a little like a picked-up note, the title lights up in sun and "Číst dál" slides its arrow. ?>
-				<article class="tj-card tj:border-0 tj:bg-night tj:text-on-night tj:[&_:focus-visible]:outline-sun tj:[--tj-color-muted:var(--tj-color-on-night-muted)] tj:[--wp--preset--color--muted:var(--tj-color-on-night-muted)] tj:transition-[transform,box-shadow] tj:duration-300 tj:ease-(--tj-ease-out) tj:hover:shadow-[0_1.25rem_2.5rem_rgb(15_33_51/.35)] tj:motion-safe:hover:[transform:translateY(-6px)_rotate(-.6deg)] tj:active:[transform:translateY(-2px)_scale(.99)] <?php echo $leadCard; ?>">
-					<a class="tj:group/lead tj:flex tj:h-full tj:flex-col tj:text-inherit tj:no-underline" href="<?php echo esc_url(get_permalink($lead)); ?>" data-sequence-title="<?php echo esc_attr($plain(get_the_title($lead))); ?>">
+				<article class="tj-card tj:relative tj:border-0 tj:bg-night tj:text-on-night tj:[&_:focus-visible]:outline-sun tj:[--tj-color-muted:var(--tj-color-on-night-muted)] tj:[--wp--preset--color--muted:var(--tj-color-on-night-muted)] tj:transition-[transform,box-shadow] tj:duration-300 tj:ease-(--tj-ease-out) tj:hover:shadow-[0_1.25rem_2.5rem_rgb(15_33_51/.35)] tj:motion-safe:hover:[transform:translateY(-6px)_rotate(-.6deg)] tj:active:[transform:translateY(-2px)_scale(.99)] <?php echo $leadCard; ?>">
+					<a class="tj:group/lead tj:flex tj:h-full tj:flex-col tj:text-inherit tj:no-underline" data-news-id="<?php echo esc_attr((string) $lead->ID); ?>" href="<?php echo esc_url(get_permalink($lead)); ?>" data-sequence-title="<?php echo esc_attr($plain(get_the_title($lead))); ?>">
 						<?php if ($image) : ?><span class="tj-frame tj:aspect-16/9 tj:rounded-none"><?php echo $image; // phpcs:ignore WordPress.Security.EscapeOutput -- core image markup ?></span><?php endif; ?>
-						<span class="tj:flex tj:flex-1 tj:flex-col tj:justify-center tj:p-[clamp(1.25rem,3vw,2.25rem)]">
+						<?php if ($fresh) : ?><span hidden data-news-new="<?php echo esc_attr((string) $lead->ID); ?>" class="tj-burst tj:absolute tj:top-3 tj:right-3 tj:z-2 tj:rounded-full tj:bg-ember tj:px-3 tj:py-1 tj:text-[.85rem] tj:font-bold tj:text-white"><span>Novinka!</span></span><?php endif; ?>
+						<span class="tj:flex tj:flex-1 tj:flex-col tj:justify-center tj:p-[clamp(1.25rem,3vw,2.25rem)] <?php echo $solo ? 'tj:lg:grid tj:lg:grid-cols-[minmax(0,.85fr)_minmax(0,1.15fr)] tj:lg:items-start tj:lg:gap-x-12 tj:lg:px-[clamp(2rem,4vw,3.5rem)]' : ''; ?>">
+							<span class="tj:block">
 							<span class="tj-meta tj:block"><span class="tj:whitespace-nowrap"><?php echo esc_html(get_the_date('', $lead)); ?></span><?php echo in_array($lead->ID, $pinned, true) ? ' · důležité' : ''; ?></span>
 							<span class="tj-h3 tj:block tj:transition-colors tj:duration-200 tj:group-hover/lead:text-sun <?php echo $image ? 'tj:text-[1.5rem]' : 'tj:text-[clamp(1.6rem,2.8vw,2.4rem)] tj:leading-[1.1]'; ?>"><?php echo esc_html($plain(get_the_title($lead))); ?></span>
-							<span class="tj:mt-3 tj:block tj:leading-[1.55] tj:text-muted"><?php echo esc_html(wp_trim_words(get_the_excerpt($lead), $image ? 30 : 50)); ?></span>
+							</span>
+							<span class="tj:flex tj:flex-col">
+							<span class="tj:mt-3 tj:block tj:leading-[1.55] tj:text-muted <?php echo $solo ? 'tj:lg:mt-0' : ''; ?>"><?php echo esc_html(Home::excerpt($lead, $image ? 30 : 50)); ?></span>
 							<span class="tj-cue tj:mt-5 tj:inline-flex tj:items-center tj:gap-2 tj:self-start tj:font-bold tj:text-sun" aria-hidden="true">Číst dál<svg class="tj:size-5 tj:transition-transform tj:duration-200 tj:ease-(--tj-ease-out) tj:motion-safe:group-hover/lead:translate-x-1.5" viewBox="0 0 20 20" fill="none"><path d="M4 10h11m-4.5-4.5L15 10l-4.5 4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+							</span>
 						</span>
 					</a>
 				</article>
+				<?php if ($rest) : ?>
 				<div>
-					<?php if ($rest) : ?>
-						<ul class="tj:m-0 tj:list-none tj:p-0">
+						<ul class="tj-news-list tj:m-0 tj:list-none tj:p-0">
 							<?php foreach ($rest as $post) : ?>
 								<li class="tj:border-b tj:border-ink/12 tj:first:border-t">
 									<?php // On hover a light pill rises behind the row, the title nudges right and the arrow slides in; on touch the faint arrow alone says "open". ?>
@@ -70,8 +79,8 @@ $newsSection = static function () use ($part, $year, $pinned, $plain): void {
 								</li>
 							<?php endforeach; ?>
 						</ul>
-					<?php endif; ?>
 				</div>
+				<?php endif; ?>
 			</div>
 		<?php else : ?>
 			<p class="tj-lead">Nové zprávy z tábora brzy přidáme.</p>
@@ -157,12 +166,13 @@ $newsSection = static function () use ($part, $year, $pinned, $plain): void {
 	<section class="tj-section tj-vivid tj:[--tj-band:var(--tj-color-band-ember)]" aria-labelledby="program-heading">
 		<?php $part('section-heading', ['anchor' => 'program', 'id' => 'program-heading', 'title' => 'Co na táboře zažijeme', 'lead' => 'Dva týdny, kdy se pořád něco děje: od celotáborové hry po večerní táborák.']); ?>
 		<?php if ($groups = Home::activityGroups()) : ?>
-			<ul class="tj-flow tj:m-0 tj:mt-10 tj:grid tj:list-none tj:gap-x-12 tj:gap-y-10 tj:p-0 tj:md:grid-cols-2" data-dialog-sequence>
+			<?php // Two by two, as before; each group is one panel of a comic strip: its picture on the left edge, its title in a caption box, the activities under it. ?>
+			<ul class="tj-flow tj:m-0 tj:mt-10 tj:grid tj:list-none tj:gap-x-8 tj:gap-y-7 tj:p-0 tj:md:grid-cols-2" data-dialog-sequence>
 				<?php foreach ($groups as $group) : ?>
-					<li class="tj:grid tj:min-w-0 tj:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] tj:items-start tj:gap-5 tj:max-sm:grid-cols-[6.5rem_minmax(0,1fr)] tj:max-sm:gap-4">
-						<a class="tj-frame tj:aspect-4/3 tj:max-sm:aspect-square" href="<?php echo esc_url(get_permalink($group['posts'][0])); ?>" tabindex="-1" aria-hidden="true"><?php echo $group['cover']; // phpcs:ignore WordPress.Security.EscapeOutput -- core image markup ?></a>
-						<div class="tj:min-w-0">
-							<h3 class="tj-h3"><?php echo esc_html($group['label']); ?></h3>
+					<li class="tj-panel tj-program tj:grid tj:min-w-0 tj:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] tj:overflow-hidden tj:rounded-2xl tj:bg-surface tj:text-ink tj:max-sm:grid-cols-[6.5rem_minmax(0,1fr)]">
+						<a class="tj-frame tj:h-full tj:min-h-40 tj:rounded-none" href="<?php echo esc_url(get_permalink($group['posts'][0])); ?>" tabindex="-1" aria-hidden="true"><?php echo $group['cover']; // phpcs:ignore WordPress.Security.EscapeOutput -- core image markup ?></a>
+						<div class="tj:min-w-0 tj:px-5 tj:pt-4 tj:pb-2 tj:max-sm:px-4">
+							<h3 class="tj-h3 tj-program-title tj:m-0 tj:w-fit"><?php echo esc_html($group['label']); ?></h3>
 							<ul class="tj:m-0 tj:mt-2 tj:list-none tj:p-0">
 								<?php foreach ($group['posts'] as $post) : ?>
 									<li><a class="tj-link tj:inline-flex tj:min-h-[44px] tj:items-center tj:font-semibold" href="<?php echo esc_url(get_permalink($post)); ?>"><?php echo esc_html($plain(get_the_title($post))); ?></a></li>

@@ -172,16 +172,89 @@ function initialiseHeader(): void {
   onScrolledPast('64px', '0px', (past) => header.classList.toggle('is-scrolled', past));
 }
 
-/** "Back to top" appears once the visitor is about two screens down. */
+/**
+ * "Back to top" appears once the visitor is about two screens down. It steps aside over the footer (its links sit in
+ * that corner), and on a phone, where it covers the text being read, it shows only while the visitor scrolls back up.
+ */
 function initialiseBackToTop(): void {
   const button = $<HTMLAnchorElement>('[data-to-top]');
   if (!button) return;
-  onScrolledPast('1px', '200%', (past) => button.classList.toggle('is-shown', past));
+  const phone = window.matchMedia('(width < 48rem)');
+  let past = false;
+  let footer = false;
+  let rising = false;
+  const update = () => button.classList.toggle('is-shown', past && !footer && (rising || !phone.matches));
+  onScrolledPast('1px', '200%', (value) => {
+    past = value;
+    update();
+  });
+  const end = $('body > footer');
+  if (end) {
+    new IntersectionObserver(([entry]) => {
+      footer = entry.isIntersecting;
+      update();
+    }).observe(end);
+  }
+  // Direction only, read once a frame: a small dead zone keeps the button from flickering on a jittery finger.
+  let last = window.scrollY;
+  let queued = false;
+  window.addEventListener('scroll', () => {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(() => {
+      queued = false;
+      const delta = window.scrollY - last;
+      if (Math.abs(delta) < 12) return;
+      last = window.scrollY;
+      if (rising !== delta < 0) {
+        rising = delta < 0;
+        update();
+      }
+    });
+  }, { passive: true });
+  phone.addEventListener('change', update);
   button.addEventListener('click', (event) => {
     event.preventDefault();
     window.scrollTo({ top: 0, behavior: reducedMotion() ? 'auto' : 'smooth' });
     // Focus the content start for keyboard and screen reader users, without a second jump.
     $('#main-content')?.focus({ preventScroll: true });
+  });
+}
+
+/** Stories this visitor has opened, newest first (localStorage; without it, private mode, nothing is remembered). */
+const newsReadKey = 'tj-news-read';
+function readNews(): string[] {
+  try {
+    const value: unknown = JSON.parse(localStorage.getItem(newsReadKey) ?? '[]');
+    return Array.isArray(value) ? value.map(String) : [];
+  } catch {
+    return [];
+  }
+}
+
+/** Remembers an opened story and takes its "Novinka!" away at once. */
+function markNewsRead(id: string): void {
+  try {
+    localStorage.setItem(newsReadKey, JSON.stringify([id, ...readNews().filter((item) => item !== id)].slice(0, 50)));
+  } catch {
+    // Storage full or blocked: the badge stays, nothing breaks.
+  }
+  $$<HTMLElement>(`[data-news-new="${CSS.escape(id)}"]`).forEach((badge) => (badge.hidden = true));
+}
+
+/**
+ * "Novinka!" on the newest story shows until this visitor opens it, any way: its card on the homepage (the dialog),
+ * the arrows of a dialog stepping onto it (updatePager) or the post's own page.
+ */
+function initialiseNewsBadge(): void {
+  const opened = $<HTMLElement>('[data-news-read]')?.dataset.newsRead;
+  if (opened) markNewsRead(opened);
+  const seen = new Set(readNews());
+  $$<HTMLElement>('[data-news-new]').forEach((badge) => {
+    const id = badge.dataset.newsNew ?? '';
+    badge.hidden = seen.has(id);
+    // The badge sits inside the story's own link.
+    badge.closest('[data-news-id]')?.addEventListener('click', () => markNewsRead(id));
   });
 }
 
@@ -375,6 +448,8 @@ function updatePager(dialog: HTMLDialogElement, link: HTMLAnchorElement | null, 
     return;
   }
   sequences.set(dialog, { items, index, step });
+  // Stepping onto the newest story counts as opening it.
+  if (link?.dataset.newsId) markNewsRead(link.dataset.newsId);
   const position = $('[data-dialog-position]', dialog);
   if (position) position.textContent = `${index + 1} / ${items.length}`;
   $$<HTMLButtonElement>('[data-dialog-step]', dialog).forEach((button) => {
@@ -1230,6 +1305,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initialiseHeader();
   initialiseBackToTop();
   initialiseSocialRail();
+  initialiseNewsBadge();
   initialiseSeasons();
   initialiseExclusiveDetails();
   initialiseSeasonArticles();

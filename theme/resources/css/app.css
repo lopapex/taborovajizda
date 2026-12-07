@@ -184,7 +184,8 @@
   /* A band in one of the logo colours: night text, and everything muted or linked follows it. */
   .tj-vivid {
     /* Utilities read the theme.json presets, components the tj tokens: set both. */
-    --wp--preset--color--muted: color-mix(in srgb, var(--tj-color-night) 84%, var(--tj-band));
+    /* 90 %: at least 4.5 : 1 on every band, the red one included. */
+    --wp--preset--color--muted: color-mix(in srgb, var(--tj-color-night) 90%, var(--tj-band));
     --wp--preset--color--link: var(--tj-color-night);
     --tj-color-muted: var(--wp--preset--color--muted);
     --tj-color-link: var(--tj-color-night);
@@ -248,6 +249,11 @@
     color: color-mix(in srgb, currentColor 78%, transparent);
     font-size: 1.1rem;
     line-height: 1.55;
+  }
+
+  /* On a coloured band a see-through ink fell under 4.5 : 1 (red); the band's own muted ink holds it. */
+  .tj-vivid .tj-lead {
+    color: var(--tj-color-muted);
   }
 
   .tj-btn {

@@ -27,7 +27,7 @@ $back = match (true) {
 ?>
 <main id="main-content" class="tj-section tj:min-h-[60vh]">
 	<?php if (is_singular() && have_posts()) : the_post(); $article = Home::article(get_post()); ?>
-		<article class="tj:mx-auto tj:max-w-3xl">
+		<article class="tj:mx-auto tj:max-w-3xl"<?php echo is_singular('post') ? ' data-news-read="' . esc_attr((string) get_the_ID()) . '"' : ''; ?>>
 			<?php if ($article['meta'] !== '') : ?><p class="tj-meta"><?php echo esc_html($article['meta']); ?></p><?php endif; ?>
 			<h1 class="tj-h1 tj:text-[clamp(2rem,4.4vw,3.25rem)]"><?php echo esc_html($article['title']); ?></h1>
 			<div class="tj:mt-8"><?php echo $article['html']; // phpcs:ignore WordPress.Security.EscapeOutput -- the_content output ?></div>

@@ -3,7 +3,8 @@
   font-family: themed-font;
   /* Banana Super (Asd Studio). fonts/banana-super.ttf is the edited source of this file: the Czech letters it lacked
      (Č Ď Ě Ň Ř Ť Ž Ů and their lower case) are composed from its own letters, caron, ring and apostrophe, and its
-     dashes are raised from the baseline to the middle of the lower case ("7–17" read as "7_17"). */
+     dashes are raised from the baseline to the middle of the lower case ("7–17" read as "7_17"). The woff2 holds only
+     basic Latin, the Czech letters, dashes and quotes (fontTools subset of the ttf, 48 -> 35 kB). */
   src: url("../../fonts/banana-super.woff2") format("woff2");
   font-display: swap;
 }
@@ -158,10 +159,81 @@
   line-height: 1.1;
 }
 
+/* Three to a row on a phone: a size down, so a name with a nickname takes two lines, not three. */
+@media (width < 40rem) {
+  .season-2027 .tj-person-name {
+    font-size: 1.05rem;
+    letter-spacing: 0.02em;
+  }
+}
+
 .season-2027 .tj-news-title {
   font-size: 1.3rem;
   letter-spacing: 0.035em;
   line-height: 1.15;
+}
+
+/* Under every section heading an arrow (the season's motif: the name's arrow, the sign-up button's) in place of the wave. */
+.season-2027 .tj-h2::after {
+  width: 5.5rem;
+  height: 1.15rem;
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 72 15'%3E%3Cpath d='M0 3l4 4.5L0 12h5l4-4.5L5 3zM7 3l4 4.5L7 12h5l4-4.5L12 3zM9 6h55V2l8 5.5-8 5.5V9H9z'/%3E%3C/svg%3E");
+}
+
+/*
+ * The sentence under a section heading is the narrator's caption box of a comic panel: outlined in ink, a hard shadow,
+ * a little crooked. Always paper: yellow read as a warning on the bands and stood out on the paper ones.
+ */
+.season-2027 .tj-section .tj-h2 + .tj-lead {
+  width: fit-content;
+  border: 2.5px solid var(--tj-ink);
+  border-radius: 0.25rem;
+  padding: 0.55rem 0.95rem 0.6rem;
+  background: var(--tj-color-surface);
+  color: var(--tj-color-ink);
+  font-size: 1.05rem;
+  box-shadow: 0.25rem 0.25rem 0 var(--tj-ink);
+  rotate: -0.8deg;
+}
+
+/* On the night band (past seasons) the box keeps paper and takes a yellow shadow, like the trailers below it. */
+.season-2027 .tj-section[class*="color-night"] .tj-h2 + .tj-lead {
+  border-color: var(--tj-color-on-night);
+  box-shadow: 0.25rem 0.25rem 0 var(--tj-color-sun);
+}
+
+/* The newest story's "Novinka!" is a comic burst: a red star with an ink edge, stuck over the card's corner. */
+.season-2027 .tj-card:has(.tj-burst) {
+  overflow: visible;
+}
+
+.season-2027 .tj-burst {
+  /* Above the card's corner, off its text, and inside the screen (no sideways scroll on a phone). */
+  top: -2.9rem;
+  right: 0.4rem;
+  padding: 0;
+  background: none;
+  color: var(--tj-color-surface);
+  font-family: Bangers, var(--tj-font-heading);
+  font-size: 1.15rem;
+  font-weight: 400;
+  font-synthesis: none;
+  letter-spacing: 0.04em;
+  rotate: 8deg;
+  /* The star is clipped, so its ink edge and shadow are drawn around the clipped shape. */
+  filter: drop-shadow(2.5px 0 0 var(--tj-ink)) drop-shadow(-2.5px 0 0 var(--tj-ink)) drop-shadow(0 2.5px 0 var(--tj-ink))
+    drop-shadow(0 -2.5px 0 var(--tj-ink)) drop-shadow(0.2rem 0.2rem 0 var(--tj-ink));
+}
+
+.season-2027 .tj-burst > span {
+  display: grid;
+  width: 6rem;
+  aspect-ratio: 1.25;
+  place-items: center;
+  padding-top: 0.15em;
+  background: var(--tj-color-ember);
+  clip-path: polygon(50% 0, 59% 18%, 78% 6%, 76% 27%, 98% 24%, 85% 42%, 100% 55%, 81% 62%, 90% 82%, 69% 76%, 62% 98%,
+      50% 81%, 38% 98%, 31% 76%, 10% 82%, 19% 62%, 0 55%, 15% 42%, 2% 24%, 24% 27%, 22% 6%, 41% 18%);
 }
 
 /*
@@ -247,6 +319,12 @@
   transition: background-color 0.15s ease;
 }
 
+/* Closed questions are the quiet panels of the page (a thinner line, no shadow); the open one lifts with its shadow. */
+.season-2027 .tj-faq .gb-block-accordion:not(:has(details[open])) {
+  border-width: 2px;
+  box-shadow: none;
+}
+
 .season-2027 .tj-faq .gb-block-accordion details summary::after {
   border-width: 0 3px 3px 0;
 }
@@ -281,6 +359,79 @@
   border: 3px solid var(--tj-color-on-night);
   border-radius: 0.25rem;
   box-shadow: 0.3rem 0.3rem 0 var(--tj-color-sun);
+}
+
+/* The film strip's pause is a sticker on the strip, square like every other button. */
+.season-2027 [data-ticker-toggle] {
+  border: 2.5px solid var(--tj-color-on-night);
+  border-radius: 0.3rem;
+  box-shadow: 0.2rem 0.2rem 0 var(--tj-color-sun);
+}
+
+/* More news beside the lead story: each a small paper panel, yellow under the pointer, instead of ruled rows. */
+.season-2027 .tj-news-list li {
+  margin-bottom: 0.7rem;
+  border: 0;
+}
+
+.season-2027 .tj-news-list a {
+  padding-inline: 1rem 2.75rem;
+  border: 2.5px solid var(--tj-ink);
+  border-radius: 0.25rem;
+  background: var(--tj-color-surface);
+  box-shadow: 0.2rem 0.2rem 0 var(--tj-ink);
+  transition: background-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s var(--tj-ease-out);
+}
+
+.season-2027 .tj-news-list a::before {
+  display: none;
+}
+
+.season-2027 .tj-news-list svg {
+  right: 0.85rem;
+  color: var(--tj-ink);
+}
+
+.season-2027 .tj-news-list a:active {
+  box-shadow: 0 0 0 var(--tj-ink);
+  transform: translate(0.2rem, 0.2rem);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .season-2027 .tj-news-list a:hover {
+    background: var(--tj-color-sun-light);
+    box-shadow: 0.3rem 0.3rem 0 var(--tj-ink);
+    transform: translate(-1px, -2px);
+  }
+
+  .season-2027 .tj-news-list a:hover .tj-news-title {
+    color: var(--tj-ink);
+  }
+}
+
+/* The program's panels: the picture is the panel's left part (an ink line beside it, no frame of its own), the title a crooked yellow caption box. */
+.season-2027 .tj-program .tj-frame {
+  border: 0;
+  border-right: 3px solid var(--tj-ink);
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.season-2027 .tj-program-title {
+  border: 2.5px solid var(--tj-ink);
+  border-radius: 0.25rem;
+  padding: 0.3rem 0.7rem 0.2rem;
+  background: var(--tj-color-sun);
+  color: var(--tj-ink);
+  box-shadow: 0.2rem 0.2rem 0 var(--tj-ink);
+  rotate: -1.5deg;
+}
+
+/* Beside a phone's narrow picture the box would break "Výpravy a sport" in two: a size down. */
+@media (width < 40rem) {
+  .season-2027 .tj-program-title {
+    font-size: 1.2rem;
+  }
 }
 
 .season-2027 .play {
@@ -908,10 +1059,32 @@ html:has(> body.season-2027) {
     }
   }
 
+  /* The name's arrow flies in, strikes and quivers about its point, as an arrow does in a target. */
   @keyframes tj-arrow-in {
-    from {
+    0% {
       opacity: 0;
       transform: translateX(-4rem);
+    }
+
+    45% {
+      opacity: 1;
+      transform: translateX(0.2rem);
+    }
+
+    60% {
+      transform: rotate(1.4deg);
+    }
+
+    74% {
+      transform: rotate(-0.9deg);
+    }
+
+    87% {
+      transform: rotate(0.35deg);
+    }
+
+    100% {
+      transform: none;
     }
   }
 
@@ -920,13 +1093,14 @@ html:has(> body.season-2027) {
   }
 
   .tj-season-name {
-    animation: tj-arrow-in 0.38s cubic-bezier(0.2, 1.25, 0.4, 1) 0.15s both;
+    transform-origin: 100% 50%;
+    animation: tj-arrow-in 0.75s ease-out 0.15s both;
   }
   /* Right after the arrow lands, the sign-up button pops like a sound effect. */
   @keyframes tj-pop {
     0% {
       opacity: 0;
-      scale: 0.6;
+      scale: 0.85;
     }
 
     60% {
@@ -936,6 +1110,6 @@ html:has(> body.season-2027) {
   }
 
   .season-2027 [aria-labelledby="hero-title"] .tj-btn:not(.tj-btn-quiet) {
-    animation: tj-pop 0.42s cubic-bezier(0.2, 1.25, 0.4, 1) 0.6s both;
+    animation: tj-pop 0.42s ease-out 0.85s both;
   }
 }
