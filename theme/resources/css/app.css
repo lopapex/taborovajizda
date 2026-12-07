@@ -130,6 +130,14 @@
     cursor: zoom-in;
   }
 
+  /* On phones the WordPress admin bar scrolls away with the page (position: absolute), yet
+     WordPress keeps its 46px scroll-padding, so menu jumps stopped short for signed-in users. */
+  @media screen and (max-width: 600px) {
+    html:has(> body.admin-bar) {
+      scroll-padding-top: 0 !important;
+    }
+  }
+
   @media (prefers-reduced-motion: no-preference) {
     html {
       scroll-behavior: smooth;

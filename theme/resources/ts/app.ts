@@ -51,7 +51,10 @@ function initialiseMobileMenu(): void {
   });
 }
 
-/** The link of the section crossing the band just below the sticky header is marked current. */
+/**
+ * The link of the section crossing a thin reading line at a third of the viewport is marked current.
+ * A line, not a band: a band also catches the last strip of the previous section after a menu jump.
+ */
 function initialiseNavScrollSpy(): void {
   const links = $$<HTMLAnchorElement>('[data-nav] a').filter((link) => link.hash && link.pathname === window.location.pathname);
   const sectionOf = (hash: string) => document.getElementById(hash.slice(1))?.closest('section') ?? null;
@@ -61,13 +64,13 @@ function initialiseNavScrollSpy(): void {
   const visible = new Set<Element>();
   const observer = new IntersectionObserver((entries) => {
     entries.forEach((entry) => (entry.isIntersecting ? visible.add(entry.target) : visible.delete(entry.target)));
-    const current = sections.find((section) => visible.has(section));
+    const current = [...sections].reverse().find((section) => visible.has(section));
     links.forEach((link) => {
       if (current && sectionOf(link.hash) === current) link.setAttribute('aria-current', 'true');
       else link.removeAttribute('aria-current');
     });
     dropStaleHash(current);
-  }, { rootMargin: '-90px 0px -55% 0px' });
+  }, { rootMargin: '-33% 0px -66% 0px' });
   sections.forEach((section) => observer.observe(section));
 
   // A clicked section anchor (#kontakt) leaves the address once that section is scrolled away,
