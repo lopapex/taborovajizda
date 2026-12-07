@@ -576,6 +576,27 @@
     background: transparent;
   }
 
+  /* Dims the page under the open mobile menu like a dialog backdrop (initialiseMobileMenu).
+     Below the header (z 20), above the social rail and the back-to-top button (z 15). */
+  .tj-menu-scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 19;
+    display: none;
+    background: --alpha(var(--tj-color-night) / 60%);
+    opacity: 0;
+    transition: opacity 0.18s ease-out, display 0.18s allow-discrete;
+  }
+
+  .tj-menu-scrim.is-open {
+    display: block;
+    opacity: 1;
+
+    @starting-style {
+      opacity: 0;
+    }
+  }
+
   .tj-lightbox figure {
     display: grid;
     max-width: min(94vw, 90rem);

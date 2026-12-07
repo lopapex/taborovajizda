@@ -295,7 +295,8 @@
   box-shadow: 0.55rem 0.55rem 0 var(--tj-ink);
 }
 
-.season-2027 .tj-dialog::backdrop {
+.season-2027 .tj-dialog::backdrop,
+.season-2027 .tj-menu-scrim {
   background-image: radial-gradient(circle, rgb(0 0 0 / 0.3) 1.3px, transparent 1.9px);
   background-size: 7px 7px;
 }

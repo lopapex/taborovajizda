@@ -41,8 +41,15 @@ function initialiseMobileMenu(): void {
   $$('[data-mobile-menu]').forEach((container) => {
     const button = $<HTMLButtonElement>('[data-menu-toggle]', container);
     if (!button) return;
+    // The page under the open menu is dimmed like under a dialog. It lives in <body>: the header's
+    // backdrop-filter would pin a fixed child to the header instead of the viewport.
+    const scrim = document.createElement('div');
+    scrim.className = 'tj-menu-scrim';
+    scrim.setAttribute('aria-hidden', 'true');
+    document.body.append(scrim);
     const setOpen = (open: boolean) => {
       container.classList.toggle('is-open', open);
+      scrim.classList.toggle('is-open', open);
       button.setAttribute('aria-expanded', String(open));
     };
     const isOpen = () => button.getAttribute('aria-expanded') === 'true';
