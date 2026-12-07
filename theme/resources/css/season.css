@@ -797,6 +797,63 @@
   border-color: var(--tj-ink);
 }
 
+/*
+ * Scrollbars on a computer with a mouse (phones keep their thin overlay): quiet, so they do not compete with the page.
+ * A slim ink thumb, half see-through, on the paper itself; it darkens to full ink under the pointer and turns red
+ * while dragged. Chromium and Safari draw it from ::-webkit-scrollbar; Firefox takes the two colours only
+ * (scrollbar-color is kept from Chromium, which would let it replace the drawn bar). The season class is on body, the
+ * page's own scrollbar belongs to html: it gets its colours as its own variables.
+ */
+html:has(> body.season-2027) {
+  --tj-bar-track: #f6ebcf;
+  --tj-bar-thumb: rgb(27 24 22 / 0.42);
+  --tj-bar-hover: #1b1816;
+  --tj-bar-active: #d9142e;
+}
+
+.season-2027 .tj-dialog {
+  --tj-bar-track: var(--tj-color-surface);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  html:has(> body.season-2027)::-webkit-scrollbar,
+  .season-2027 .tj-dialog::-webkit-scrollbar {
+    width: 0.7rem;
+  }
+
+  html:has(> body.season-2027)::-webkit-scrollbar-track,
+  html:has(> body.season-2027)::-webkit-scrollbar-corner,
+  .season-2027 .tj-dialog::-webkit-scrollbar-track {
+    background: var(--tj-bar-track);
+  }
+
+  html:has(> body.season-2027)::-webkit-scrollbar-thumb,
+  .season-2027 .tj-dialog::-webkit-scrollbar-thumb {
+    min-height: 3rem;
+    border: 3px solid transparent;
+    border-radius: 0.25rem;
+    background: var(--tj-bar-thumb) padding-box;
+  }
+
+  html:has(> body.season-2027)::-webkit-scrollbar-thumb:hover,
+  .season-2027 .tj-dialog::-webkit-scrollbar-thumb:hover {
+    background-color: var(--tj-bar-hover);
+  }
+
+  html:has(> body.season-2027)::-webkit-scrollbar-thumb:active,
+  .season-2027 .tj-dialog::-webkit-scrollbar-thumb:active {
+    background-color: var(--tj-bar-active);
+  }
+
+  @supports not selector(::-webkit-scrollbar) {
+    html:has(> body.season-2027),
+    .season-2027 .tj-dialog {
+      scrollbar-color: var(--tj-bar-thumb) var(--tj-bar-track);
+      scrollbar-width: thin;
+    }
+  }
+}
+
 @media (hover: hover) and (pointer: fine) {
   .season-2027 .tj-card:has(a):hover {
     box-shadow: 0.45rem 0.45rem 0 var(--tj-ink);
