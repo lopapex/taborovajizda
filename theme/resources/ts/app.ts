@@ -45,9 +45,33 @@ function initialiseMobileMenu(): void {
       container.classList.toggle('is-open', open);
       button.setAttribute('aria-expanded', String(open));
     };
-    button.addEventListener('click', () => setOpen(button.getAttribute('aria-expanded') !== 'true'));
+    const isOpen = () => button.getAttribute('aria-expanded') === 'true';
+    button.addEventListener('click', () => setOpen(!isOpen()));
 
     $$('a', container).forEach((link) => link.addEventListener('click', () => setOpen(false)));
+
+    // A tap outside only closes the menu: it is caught before it reaches the page, so it does not
+    // also follow a link or open a dialog the person could not see under the open menu.
+    window.addEventListener('click', (event) => {
+      if (!isOpen() || container.contains(event.target as Node)) return;
+      event.preventDefault();
+      event.stopPropagation();
+      setOpen(false);
+    }, true);
+    document.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape' || !isOpen()) return;
+      setOpen(false);
+      button.focus();
+    });
+    // Tabbing past the last item closes it too, so it never stays open behind the focus. Keyboard
+    // only: a press on an outside link moves focus before its click, which the handler above eats.
+    let keyboard = false;
+    window.addEventListener('keydown', () => { keyboard = true; }, true);
+    window.addEventListener('pointerdown', () => { keyboard = false; }, true);
+    container.addEventListener('focusout', (event) => {
+      const next = event.relatedTarget as Node | null;
+      if (keyboard && next && !container.contains(next)) setOpen(false);
+    });
   });
 }
 
