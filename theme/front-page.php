@@ -93,7 +93,7 @@ $newsSection = static function () use ($part, $year, $pinned, $plain): void {
 	<?php // Fills the first screen (viewport minus the header, plus the part the next band's curve covers); the illustration takes whatever height the text leaves. ?>
 	<section class="tj:flex tj:min-h-[calc(100svh-4.5rem+clamp(1.5rem,4vw,3.25rem))] tj:flex-col tj:bg-night tj:text-on-night" aria-labelledby="hero-title">
 		<?php // The whole illustration always stays visible: the stage around it takes the colours of its edges, and once it is as tall as the picture the text below takes the rest of the screen. ?>
-		<div class="tj-hero-stage tj:grid tj:min-h-[clamp(10rem,26vw,22rem)] tj:flex-1 tj:place-items-center tj:overflow-hidden">
+		<div class="tj-hero-stage tj:grid tj:min-h-[clamp(8rem,26vw,22rem)] tj:flex-1 tj:place-items-center tj:overflow-hidden">
 			<div class="tj-hero-art" role="img" aria-label="<?php echo esc_attr(sprintf('Ilustrace ročníku %d: %s', $year, Home::dashes($season->title()))); ?>"></div>
 		</div>
 		<div class="tj-container tj:relative tj:grid tj:grow-[.001] tj:content-start tj:gap-x-16 tj:gap-y-7 tj:pt-[clamp(2.75rem,5vw,3.75rem)] tj:pb-[clamp(5rem,10vw,8rem)] tj:min-[60rem]:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] tj:min-[60rem]:grid-rows-[auto_1fr]">

@@ -83,7 +83,8 @@
  * The stage is never taller than the picture; the text below takes the rest of the screen.
  */
 .tj-hero-stage {
-  max-height: calc(100vw * 768 / 1700);
+  /* 90 % of the full width at most: the room that centring the boys (below) takes from the right. */
+  max-height: calc(100vw * 768 / 1700 * 0.9);
   background: linear-gradient(90deg, var(--tj-flag-red) 42.35%, var(--tj-flag-deep) 42.35%);
 }
 
@@ -92,6 +93,12 @@
   height: 100%;
   aspect-ratio: 1700 / 768;
   background: url("../assets/season/hero.jpg") center / 100% 100% no-repeat;
+  /*
+   * The boys (and the dog) stand at 42.35 % of the picture, left of its middle: it moves right by the difference, so
+   * they are in the middle of the screen. The stage's red fills the gap on the left; on the right only the plain red
+   * beyond the pennant's tip can go.
+   */
+  translate: 7.65% 0;
 }
 
 /* The season name on a yellow arrow (notched tail, point to the right) over the lower edge of the illustration. */
