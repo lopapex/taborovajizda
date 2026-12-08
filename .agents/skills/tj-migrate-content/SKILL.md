@@ -259,7 +259,7 @@ Undo, once the association is registered (together with `$tj-reservation-to-regi
 - Co jsme zač: "budeme pořádat" → "pořádáme" (or the association's own wording);
 - update this section.
 
-## Informace pro rodiče: paramedic answer and a stray "a" (8. 12. 2026; local done, stage and production prepared)
+## Informace pro rodiče: paramedic answer and a stray "a" (8. 12. 2026; on stage and production the same day)
 
 Page 289, both environments, with `console/page-289-bubu-a.js` (same use as the reservation script):
 
