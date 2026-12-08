@@ -229,11 +229,11 @@ Once the association is registered in the register (spolkový rejstřík), the a
 - the same controller change in Podmínky přihlášky if it names the organiser, and in the e-mail footers if they show it;
 - update `ZASADY-OCHRANY-OSOBNICH-UDAJU.md` and this section.
 
-## Informace pro rodiče and the binding reservation (7. 12. 2026; on stage the same day, not yet on production)
+## Informace pro rodiče and the binding reservation (7. 12. 2026; on stage the same day, on production 8. 12. 2026)
 
 Page `informace-pro-rodice` (ID 289) was checked section by section against this year's binding reservation. The section "Documents frozen until the association's forms" above must already be on the target (it is on stage and production since 6. 12. 2026). Local baseline: `pre-parents-reservation-20261207-161448.sql`.
 
-The ready console script `console/page-289-reservation.js` (next to this skill) does all of it on stage or production: it checks every old text, lists the changes, saves only after a confirm dialog and reads the page back. Production is planned with the season launch (`$tj-deploy`, "Season 2027 on production").
+The ready console script `console/page-289-reservation.js` (next to this skill) does all of it on stage or production: it checks every old text, lists the changes, saves only after a confirm dialog and reads the page back. Production got it on 8. 12. 2026 (the user ran the script in the production admin; the public page was checked afterwards).
 
 Apply as exact old → new replacements on the target's own content, through the REST API from a signed-in page. Report any old text that is not found instead of overwriting the page. The PDF links carry the target's own host, so match their `href` by the path (`/wp-content/uploads/2024/05/zdravotni_zpusobilost.pdf`, `/wp-content/uploads/2020/06/bezinfekcnost_souhlas_rodicu.pdf`) and replace the whole `<a …>…</a>`.
 
