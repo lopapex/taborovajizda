@@ -10,8 +10,9 @@
 }
 
 /* The comic's titles: Bangers (OFL, fonts/OFL-bangers.txt), capitals only, for the large headings of 2027 below.
-   The "1" in the latin woff2 is redrawn with a slanted flag and a foot: the original's flat flag read as a 7 ("7–17").
-   Keep that glyph if the file is ever replaced. */
+   The "1" in the latin woff2 is redrawn: the original's flat flag read as a 7 ("7–17"). The new one keeps the
+   original's tapered stem, has a short wedge flag curving down-left (a 7 has a full-width bar) and a foot slanted like
+   the L's and E's (a 7 has none). Keep that glyph if the file is ever replaced. */
 @font-face {
   font-family: Bangers;
   font-style: normal;
