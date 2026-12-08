@@ -229,3 +229,30 @@ Once the association is registered in the register (spolkový rejstřík), the a
 - the same controller change in Podmínky přihlášky if it names the organiser, and in the e-mail footers if they show it;
 - update `ZASADY-OCHRANY-OSOBNICH-UDAJU.md` and this section.
 
+## Informace pro rodiče and the binding reservation (7. 12. 2026; on stage the same day, not yet on production)
+
+Page `informace-pro-rodice` (ID 289) was checked section by section against this year's binding reservation. The section "Documents frozen until the association's forms" above must already be on the target (it is on stage and production since 6. 12. 2026). Local baseline: `pre-parents-reservation-20261207-161448.sql`.
+
+Apply as exact old → new replacements on the target's own content, through the REST API from a signed-in page. Report any old text that is not found instead of overwriting the page. The PDF links carry the target's own host, so match their `href` by the path (`/wp-content/uploads/2024/05/zdravotni_zpusobilost.pdf`, `/wp-content/uploads/2020/06/bezinfekcnost_souhlas_rodicu.pdf`) and replace the whole `<a …>…</a>`.
+
+1. Co jsme zač, after "a jehož základnu také využíváme.", insert: " Po dvanácti letech táborů jsme se rozhodli pro zápis do spolkového rejstříku a tábory budeme pořádat jako vlastní spolek." (as told in the news "Do roku 2027 s novinkami").
+2. Jak se přihlásit, intro:
+   - "Není na tom nic složitého. Formuláře k odevzdání" → "Není na tom nic složitého. Letos přihláška slouží jako `<strong>`závazná rezervace`</strong>` místa na táboře. Formuláře k odevzdání";
+   - "Dáme Vám vědět e-mailem.`<br></p>`" → "Dáme Vám vědět e-mailem.`</p>`".
+3. Jak se přihlásit, first bullet: "Po odeslání přihlášky Vám přijde na vyplněnou adresu e-mail s instrukcemi k platbě. Pokud by se stalo, že e-mail nedorazí" → "Po odeslání přihlášky Vám na vyplněnou adresu přijde e-mail, který rezervaci potvrdí. Pokyny k platbě pošleme zvlášť, až bude zápis do spolkového rejstříku hotový, do té doby prosím nic neplaťte. Pokud by se stalo, že potvrzovací e-mail nedorazí".
+4. Jak se přihlásit, second and third bullets, no links to the old PDFs:
+   - `<a …zdravotni_zpusobilost.pdf…>potvrzení o zdravotní způsobilosti dítěte</a> zúčastnit se letního dětského tábora potvrzené lékařem.` → `potvrzení o zdravotní způsobilosti dítěte zúčastnit se letního dětského tábora potvrzené lékařem (na podobě formuláře právě pracujeme).`;
+   - `<a …bezinfekcnost_souhlas_rodicu.pdf…>potvrzení o bezinfekčnosti</a>.` → `potvrzení o bezinfekčnosti (i na tomto formuláři pracujeme).`.
+5. Jak to bude s placením, first paragraph, the reservation first: replace the start up to "I letos platí," with "`<p>`Letos přihláška slouží jako `<strong>`závazná rezervace`</strong>`: pokyny k platbě (číslo účtu, variabilní symbol) Vám pošleme e-mailem hned, jak bude náš zápis do spolkového rejstříku úředně hotový. Do té doby prosím nic neplaťte. Aktuální cenu tábora najdete na hlavní stránce i v potvrzovacím e-mailu přihlášky a uhradit ji bude potřeba nejpozději do konce května. I letos platí,". The old start was "`<p>`Cenu tábora je nutné uhradit nejpozději do konce května. Letos přihláška slouží jako `<strong>`závazná rezervace`</strong>`: aktuální cenu tábora najdete na hlavní stránce i v potvrzovacím e-mailu přihlášky a pokyny k platbě (číslo účtu, variabilní symbol) Vám pošleme e-mailem hned, jak bude náš zápis do spolkového rejstříku úředně hotový. Do té doby prosím nic neplaťte. I letos platí,".
+
+Checked and left as they are: Co Vaše dítě na táboře čeká, Nakládka a vykládka, Co si vzít na tábor (the list of documents matches the forms), Co si na tábor nebrat, Návštěvy, Jak je to s jídlem, Kdo se postará… and Pojištění. Pojištění says the price includes accident insurance: once the association exists, check that it has its own insurance and update the text if not.
+
+Verify: the page and the homepage FAQ show the new texts, no `.pdf` link is left on the page, the accordions still open.
+
+Undo, once the association is registered (together with `$tj-reservation-to-registration`, step 6, which lists the wording to put back):
+
+- Jak se přihlásit: drop the "Letos přihláška slouží jako závazná rezervace místa na táboře." sentence; the first bullet says again that the e-mail after the registration brings the payment instructions;
+- bullets 2–3 link the new PDFs on the Dokumenty page instead of the "(na podobě formuláře právě pracujeme)" and "(i na tomto formuláři pracujeme)" notes (with the section "Documents frozen…" undo);
+- Jak to bude s placením: the paragraph from the reservation skill;
+- Co jsme zač: "budeme pořádat" → "pořádáme" (or the association's own wording);
+- update this section.
