@@ -418,7 +418,7 @@ const lockScroll = () => {
  * ← → keys or a sideways swipe, without closing: the current item slides
  * out, the next one slides in from its side. No wrap-around.
  */
-type Step = (link: HTMLAnchorElement, direction: number) => void;
+type Step = (link: HTMLAnchorElement, direction: number) => void | Promise<unknown>;
 const sequences = new WeakMap<HTMLDialogElement, { items: HTMLAnchorElement[]; index: number; step: Step }>();
 const sequenceTitle = (link: HTMLAnchorElement) => link.dataset.sequenceTitle ?? link.textContent?.trim() ?? '';
 
@@ -514,18 +514,57 @@ function scrollsSideways(target: EventTarget | null, dialog: HTMLDialogElement):
   return false;
 }
 
+/**
+ * Items of one list differ in length (people's stories most): after a step the dialog
+ * grows or shrinks to its new height smoothly instead of jumping. Seasons swap dialogs,
+ * so the height is taken from the one that was open.
+ */
+function easeHeight(from: number): void {
+  const dialog = $$<HTMLDialogElement>('.tj-dialog[open]').pop();
+  if (!dialog || reducedMotion()) return;
+  const to = dialog.getBoundingClientRect().height;
+  if (Math.abs(to - from) < 2) return;
+  dialog.animate(
+    [{ height: `${from}px`, overflowY: 'hidden' }, { height: `${to}px`, overflowY: 'hidden' }],
+    { duration: Math.min(320, 160 + Math.abs(to - from) / 4), easing: slideEasing },
+  );
+}
+
 function initialiseDialogSequences(): void {
   const leaving = new WeakSet<HTMLDialogElement>();
+  // Presses that come while a step is under way: browsing quickly through people goes on
+  // from where the step lands instead of losing them.
+  let queued: { direction: number; count: number } | null = null;
+  const openDialog = () => $$<HTMLDialogElement>('.tj-dialog[open]').pop() ?? null;
+  /** Runs the step and settles the height; then takes the next queued press. */
+  const land = (sequence: { step: Step }, neighbour: HTMLAnchorElement, direction: number, height: number, dialog: HTMLDialogElement) => {
+    void Promise.resolve(sequence.step(neighbour, direction)).catch(() => undefined).then(() => {
+      leaving.delete(dialog);
+      easeHeight(height);
+      const next = queued;
+      const current = openDialog();
+      if (!next || !current) return;
+      queued = next.count > 1 ? { direction: next.direction, count: next.count - 1 } : null;
+      if (!go(current, next.direction)) queued = null;
+    });
+  };
   /** Slides the current item out towards the opposite side, then shows the neighbour. False at the ends. */
   const go = (dialog: HTMLDialogElement, direction: number): boolean => {
     const sequence = sequences.get(dialog);
     const neighbour = sequence?.items[sequence.index + direction];
     if (!sequence || !neighbour) return false;
-    // A step already under way takes this press too.
-    if (leaving.has(dialog)) return true;
+    // A step already under way: this press waits for it and the slide-out ends at once.
+    if (leaving.has(dialog)) {
+      queued = queued?.direction === direction ? { direction, count: queued.count + 1 } : { direction, count: 1 };
+      const slide = slideOf(dialog);
+      if (slide) slidOut.get(slide)?.finish();
+      return true;
+    }
+    const height = dialog.getBoundingClientRect().height;
     const slide = slideOf(dialog);
     if (!slide || reducedMotion()) {
-      sequence.step(neighbour, direction);
+      leaving.add(dialog);
+      land(sequence, neighbour, direction, height, dialog);
       return true;
     }
     // A button or key starts from rest and accelerates away; a swipe keeps going the way
@@ -541,8 +580,7 @@ function initialiseDialogSequences(): void {
     slidOut.set(slide, out);
     leaving.add(dialog);
     void out.finished.then(() => {
-      leaving.delete(dialog);
-      sequence.step(neighbour, direction);
+      land(sequence, neighbour, direction, height, dialog);
       // The neighbour's slide-in shows the item again; this only guards a step that never got there.
       window.setTimeout(() => { if (slidOut.get(slide) === out) clearSlideOut(slide); }, 1200);
     }, () => leaving.delete(dialog));
@@ -791,8 +829,9 @@ function initialisePageDialog(): void {
     const url = opensHere(link);
     if (!url) return;
     const current = request;
-    void Promise.race([load(url).catch(() => undefined), new Promise((resolve) => { window.setTimeout(resolve, 400); })]).then(() => {
-      if (current === request && dialog.open) void show(link, url, direction);
+    // Resolves once the neighbour is in (initialiseDialogSequences then eases the dialog's height).
+    return Promise.race([load(url).catch(() => undefined), new Promise((resolve) => { window.setTimeout(resolve, 400); })]).then(() => {
+      if (current === request && dialog.open) return show(link, url, direction);
     });
   };
   const show = async (link: HTMLAnchorElement, url: URL, direction: number) => {

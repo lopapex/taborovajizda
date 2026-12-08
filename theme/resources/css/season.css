@@ -479,6 +479,22 @@
   }
 }
 
+/* The position in the header ("2 / 21") is a small inked label like the buttons beside it. */
+.season-2027 .tj-dialog [data-dialog-position] {
+  min-width: 0;
+  margin-inline: 0.35rem;
+  padding: 0.15rem 0.45rem 0.05rem;
+  border: 2px solid var(--tj-ink);
+  border-radius: 0.2rem;
+  background: var(--tj-color-surface);
+  color: var(--tj-ink);
+  font-family: Bangers, var(--tj-font-heading);
+  font-size: 1rem;
+  font-weight: 400;
+  letter-spacing: 0.06em;
+  rotate: -3deg;
+}
+
 .season-2027 .tj-dialog [data-dialog-pager-bottom] button {
   border: 2px solid var(--tj-ink);
   border-radius: 0.25rem;
