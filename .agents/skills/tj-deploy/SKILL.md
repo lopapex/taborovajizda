@@ -51,6 +51,22 @@ Stage and production share one external registration database (`tabory`, `prihla
 
 When the user wants the next season live on production: mirror (stage → main PR). Before that, confirm that `season.json` on stage is what production should show (title, dates, price, registration state, key).
 
+### Season 2027 on production (prepared 8. 12. 2026, not launched)
+
+The split is merged: PR #32 made `main` identical to `stage` (season 2027, camp 9, `registration.status` `open`, binding reservation). Production still runs the 2026 theme (`releases/taborovajizda-theme-main-2026-12-06-b7896a13.zip`, the rollback). Uploading a `main` ZIP opens the 2027 registrations at once, so it happens only on the user's explicit request (planned with the announced start of registrations, 24. 12. 2026). Launch day:
+
+1. **Branches still mirrored:** `git fetch -q origin; git diff origin/main stage --stat` is empty. If stage got more commits, mirror again (section 2) before building.
+2. **The user backs up production** (Backup Migration plugin) and keeps the rollback ZIP above.
+3. **Test registrations from stage:** they sit in the real database under camp 9. The user deletes them in Seznam dětí before the launch.
+4. **Build:** `.\scripts\create-theme-release.ps1 -SourceBranch main`; report the ZIP, commit and SHA-256.
+5. **The user uploads** it on production (Vzhled → Šablony → Instalovat → Nahrát, replace the theme).
+6. **Content:** the only object production lacks is page 289 (`$tj-migrate-content`, "Informace pro rodiče and the binding reservation"). The user pastes `.agents/skills/tj-migrate-content/console/page-289-reservation.js` into the console of the signed-in production admin, reads the list and confirms; it saves nothing if an old text is missing.
+7. **Production mail settings, look only** (each environment keeps its own): Pošta → Po přihlášce has `{platba}` in the saved text; Platba has „Posílat platbu“ off, so the season's reservation applies, and its „Když je platba vypnutá“ text speaks about the reservation (compare with stage). Change nothing without the user's request.
+8. **Verify** (section 6): homepage shows 2027; `/wp-content/themes/taborovajizda/config/season.json` has year 2027, status `open`, key `9`; `/e-prihlaska/` shows the note „Letos formou závazné rezervace“ and the form; Informace pro rodiče has the reservation texts. Do not send a registration on production unless the user does a real one.
+9. **Afterwards:** update the status lines here and in `$tj-migrate-content` (page 289 "on production").
+
+Rollback: upload the previous `main` ZIP; page 289 has the old content as a revision.
+
 ## 6. After upload
 
 The user uploads the ZIPs and says "Nahráno, zkontroluj". Verify in the browser:

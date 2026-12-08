@@ -233,6 +233,8 @@ Once the association is registered in the register (spolkový rejstřík), the a
 
 Page `informace-pro-rodice` (ID 289) was checked section by section against this year's binding reservation. The section "Documents frozen until the association's forms" above must already be on the target (it is on stage and production since 6. 12. 2026). Local baseline: `pre-parents-reservation-20261207-161448.sql`.
 
+The ready console script `console/page-289-reservation.js` (next to this skill) does all of it on stage or production: it checks every old text, lists the changes, saves only after a confirm dialog and reads the page back. Production is planned with the season launch (`$tj-deploy`, "Season 2027 on production").
+
 Apply as exact old → new replacements on the target's own content, through the REST API from a signed-in page. Report any old text that is not found instead of overwriting the page. The PDF links carry the target's own host, so match their `href` by the path (`/wp-content/uploads/2024/05/zdravotni_zpusobilost.pdf`, `/wp-content/uploads/2020/06/bezinfekcnost_souhlas_rodicu.pdf`) and replace the whole `<a …>…</a>`.
 
 1. Co jsme zač, after "a jehož základnu také využíváme.", insert: " Po dvanácti letech táborů jsme se rozhodli pro zápis do spolkového rejstříku a tábory budeme pořádat jako vlastní spolek." (as told in the news "Do roku 2027 s novinkami").
