@@ -25,7 +25,7 @@
   fix('Nemoc nebo úraz: jen Miluška, s odkazem na profil',
     new RegExp(words('stará Miluška Kosková, v posledních letech v tandemu s Janou Bublákovou.')),
     new RegExp(words('stará <a [^>]*>Miluška Kosková</a>.')),
-    () => `stará <a href="${nurse.link}">Miluška Kosková</a>.`);
+    () => `stará <a href="${nurse.link.replace('/index.php/', '/')}">Miluška Kosková</a>.`); // stage stores plain URLs, the theme adds index.php/
   fix('Co dítě čeká: „v ději směrem“ bez „a“',
     new RegExp('(' + words('skupiny v ději') + ')' + sp + 'a' + sp + '(směrem)'),
     new RegExp(words('skupiny v ději směrem')),
