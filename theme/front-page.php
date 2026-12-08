@@ -330,7 +330,7 @@ $newsSection = static function () use ($part, $year, $pinned, $plain): void {
 		// One panel, a shade darker than the band (a white one glared). On a wide screen the facts are one ruled strip above a full-width map; narrower they stack as rows. Phones get two wide buttons in place of the phone and e-mail links, easy to hit with a thumb. The head leader's portrait and name come from his people post and open it.
 		// The organiser's address is in the footer's last line; the social links are in the footer just below.
 		$label = 'tj:text-[.85rem] tj:font-semibold tj:text-muted';
-		$value = 'tj-contact-value tj:font-heading tj:text-[1.25rem] tj:leading-tight tj:font-bold tj:lg:text-[1.15rem] tj:xl:text-[1.25rem]';
+		$value = 'tj:font-heading tj:text-[1.25rem] tj:leading-tight tj:font-bold tj:lg:text-[1.15rem] tj:xl:text-[1.25rem]';
 		$leader = current(array_filter(Home::people(), static fn (WP_Post $post): bool => str_contains($post->post_title, 'hlavní vedoucí'))) ?: null;
 		$leaderName = $leader ? trim(preg_replace('/\s*[„“"][^„“"]*[„“"]/u', '', Home::person($leader)['name'])) : 'Matěj Vašek';
 		$staticMap = Home::staticMap($season);
@@ -341,7 +341,7 @@ $newsSection = static function () use ($part, $year, $pinned, $plain): void {
 			<dl class="tj:m-0 tj:grid tj:divide-y tj:divide-night/12 tj:px-5 tj:sm:grid-cols-2 tj:sm:gap-x-8 tj:sm:px-7 tj:lg:grid-cols-[auto_auto_auto_minmax(0,1fr)] tj:lg:gap-x-0 tj:lg:divide-x tj:lg:divide-y-0 tj:lg:px-0 tj:lg:py-5 tj:[&_dd]:m-0 tj:[&>div]:grid tj:[&>div]:content-center tj:[&>div]:gap-0.5 tj:[&>div]:py-4 tj:lg:[&>div]:px-5 tj:lg:[&>div]:py-1 tj:xl:[&>div]:px-7">
 				<div class="tj:grid-cols-[auto_minmax(0,1fr)] tj:gap-x-3.5! tj:sm:col-span-full tj:lg:col-span-1">
 					<dt class="<?php echo $label; ?> tj:col-start-2 tj:self-end">Hlavní vedoucí</dt>
-					<dd class="tj-contact-value tj:col-start-2 tj:self-start tj:font-heading tj:text-[1.3rem] tj:leading-tight tj:font-extrabold tj:whitespace-nowrap">
+					<dd class="tj:col-start-2 tj:self-start tj:font-heading tj:text-[1.3rem] tj:leading-tight tj:font-extrabold tj:whitespace-nowrap">
 						<?php if ($leader) : ?><a class="tj-link" href="<?php echo esc_url(get_permalink($leader)); ?>"><?php echo esc_html($leaderName); ?></a><?php else : echo esc_html($leaderName); endif; ?>
 					</dd>
 					<?php if ($leader && has_post_thumbnail($leader)) : ?>
@@ -359,8 +359,8 @@ $newsSection = static function () use ($part, $year, $pinned, $plain): void {
 				<div class="tj:sm:hidden!">
 					<dt class="tj:sr-only">Telefon a e-mail</dt>
 					<dd class="tj:grid tj:gap-2.5">
-						<a class="tj-btn tj:w-full" href="<?php echo esc_attr(Home::PHONE_URI); ?>"><?php echo $icon('<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/>'); // phpcs:ignore WordPress.Security.EscapeOutput -- static SVG ?>Zavolat <?php echo esc_html(str_replace(' ', "\u{00A0}", Home::PHONE)); ?></a>
-						<a class="tj-btn tj-btn-quiet tj:w-full" href="mailto:<?php echo esc_attr($email); ?>"><?php echo $icon('<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/>'); // phpcs:ignore WordPress.Security.EscapeOutput -- static SVG ?><?php echo esc_html($email); ?></a>
+						<a class="tj-contact-btn tj-btn tj:w-full" href="<?php echo esc_attr(Home::PHONE_URI); ?>"><?php echo $icon('<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/>'); // phpcs:ignore WordPress.Security.EscapeOutput -- static SVG ?>Zavolat <?php echo esc_html(str_replace(' ', "\u{00A0}", Home::PHONE)); ?></a>
+						<a class="tj-contact-btn tj-btn tj-btn-quiet tj:w-full" href="mailto:<?php echo esc_attr($email); ?>"><?php echo $icon('<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/>'); // phpcs:ignore WordPress.Security.EscapeOutput -- static SVG ?><?php echo esc_html($email); ?></a>
 					</dd>
 				</div>
 				<div class="tj:sm:col-span-full tj:lg:col-span-1">

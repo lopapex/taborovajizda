@@ -9,7 +9,9 @@
   font-display: swap;
 }
 
-/* The comic's titles: Bangers (OFL, fonts/OFL-bangers.txt), capitals only, for the large headings of 2027 below. */
+/* The comic's titles: Bangers (OFL, fonts/OFL-bangers.txt), capitals only, for the large headings of 2027 below.
+   The "1" in the latin woff2 is redrawn with a slanted flag and a foot: the original's flat flag read as a 7 ("7–17").
+   Keep that glyph if the file is ever replaced. */
 @font-face {
   font-family: Bangers;
   font-style: normal;
@@ -132,7 +134,7 @@
  * sizes, and the small titles get a size up and a little air to stay readable. Text keeps the body face, the ticker of
  * past seasons the film face; the arrow keeps the season face.
  */
-.season-2027 :is(.tj-h1, .tj-h2, .tj-h3, .tj-news-title, .tj-contact-value) {
+.season-2027 :is(.tj-h1, .tj-h2, .tj-h3, .tj-news-title) {
   font-family: Bangers, var(--tj-font-heading);
   font-weight: 400;
   font-synthesis: none;
@@ -150,10 +152,6 @@
     letter-spacing: 0.03em;
     line-height: 1.1;
   }
-}
-
-.season-2027 .tj-contact-value {
-  letter-spacing: 0.035em;
 }
 
 /* Names under the pictures: the people, and the past seasons under their trailers. */
@@ -672,6 +670,14 @@
   font-synthesis: none;
   letter-spacing: 0.04em;
   line-height: 1;
+}
+
+/* The contact stays out of the comic lettering: a phone number and an address must read at a glance. */
+.season-2027 .tj-btn.tj-contact-btn {
+  font-family: var(--tj-font-heading);
+  font-size: 1.1rem;
+  font-weight: 800;
+  letter-spacing: normal;
 }
 
 /* "Číst dál" on the lead news card, and the neighbour's name at the bottom of a dialog (on a phone, Předchozí and Další). */
