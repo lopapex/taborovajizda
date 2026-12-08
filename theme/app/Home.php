@@ -22,6 +22,35 @@ final class Home
     /** Slug of the page that introduces the cooks. */
     private const KITCHEN = 'kuchyne';
 
+    /** The season's own drawing of the logo; without it the permanent logo stays. */
+    private const SEASON_LOGO = 'season-logo.png';
+
+    /**
+     * The logo for the header and the e-mails, as a file in web_images: the active season's drawing
+     * when the theme ships one (web_images/season-logo.png), otherwise the permanent one. Its URL carries the file's
+     * time (url()), so a redrawn logo is not kept from the browser's cache.
+     *
+     * @return array{file: string, width: int, height: int}
+     */
+    public static function logo(): array
+    {
+        $season = dirname(__DIR__) . '/web_images/' . self::SEASON_LOGO;
+        $size = is_file($season) ? getimagesize($season) : false;
+
+        return $size !== false
+            ? ['file' => self::SEASON_LOGO, 'width' => $size[0], 'height' => $size[1]]
+            : ['file' => 'logo_color_320.png', 'width' => 320, 'height' => 226];
+    }
+
+    /** The logo's address: its file in web_images with the file's time as a version. */
+    public static function logoUrl(string $base): string
+    {
+        $file = self::logo()['file'];
+        $time = @filemtime(dirname(__DIR__) . '/web_images/' . $file);
+
+        return $base . $file . ($time !== false ? '?v=' . $time : '');
+    }
+
     /** Activity posts grouped by slug; unknown slugs fall into "Další aktivity". */
     private const ACTIVITY_GROUPS = [
         'program-a-hra' => ['Program a hra', ['program', 'celotaborova-hra', 'taborova-klasika']],
@@ -83,7 +112,7 @@ final class Home
                 : match (true) {
                     $season->isFull() && $status !== 'closed' => 'Obsazeno, přijímáme náhradníky',
                     $status === 'open' && $season->remainingPlaces() === 1 => 'Poslední volné místo',
-                    $status === 'open' => 'Přihlášky jsou otevřené',
+                    // Plainly open needs no line: the Přihlásit dítě button right below says it.
                     $status === 'coming-soon' => 'Přihlášky brzy otevřeme',
                     $status === 'closed' => 'Přihlášky jsou uzavřené',
                     default => null,
@@ -194,6 +223,25 @@ final class Home
         usort($posts, static fn (WP_Post $a, WP_Post $b): int => (int) in_array($b->ID, $pinned, true) <=> (int) in_array($a->ID, $pinned, true));
 
         return $posts;
+    }
+
+    /**
+     * A news card's teaser: the post's own excerpt when it has one, otherwise its opening words. WordPress's automatic
+     * excerpt strips the tags and glues a subheading onto the next paragraph ("…pokroku. Nové webové stránky První
+     * změnou…"); the headings and captions are dropped here first, so the teaser reads as running text.
+     */
+    public static function excerpt(WP_Post $post, int $words): string
+    {
+        if (has_excerpt($post)) {
+            return wp_trim_words(get_the_excerpt($post), $words);
+        }
+        $html = excerpt_remove_blocks($post->post_content);
+        $html = (string) preg_replace('~<(h[1-6]|figcaption|figure)\b[^>]*>.*?</\1>~is', ' ', strip_shortcodes($html));
+        // Block ends become spaces, so two paragraphs never run into one word.
+        $html = (string) preg_replace('~</(p|li|div|blockquote)>~i', '$0 ', $html);
+        $text = html_entity_decode(wp_strip_all_tags($html), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+
+        return wp_trim_words($text, $words);
     }
 
     /** Featured image, or else the first real photo of the post itself (never emoji or icons). */
@@ -378,7 +426,7 @@ final class Home
         if ($post->post_type === 'post' && has_category('lide', $post)) {
             $person = self::person($post);
             $portrait = has_post_thumbnail($post)
-                ? '<figure class="tj:m-0 tj:aspect-4/5 tj:overflow-hidden tj:rounded-2xl tj:bg-sand tj:max-sm:w-[min(70%,15rem)] tj:[&_img]:block tj:[&_img]:size-full tj:[&_img]:object-cover" data-zoom>' . get_the_post_thumbnail($post, 'medium_large', ['alt' => $person['name']]) . '</figure>'
+                ? '<figure class="tj-frame tj:m-0 tj:aspect-4/5 tj:overflow-hidden tj:rounded-2xl tj:bg-sand tj:max-sm:w-[min(70%,15rem)] tj:[&_img]:block tj:[&_img]:size-full tj:[&_img]:object-cover" data-zoom>' . get_the_post_thumbnail($post, 'medium_large', ['alt' => $person['name']]) . '</figure>'
                 : '';
 
             return [

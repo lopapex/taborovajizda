@@ -116,7 +116,7 @@ Photonic galleries from Google Photos (51 posts, 2019–2026) are gone for good:
 
 The season font `theme/fonts/third-man.otf` originally drew "Ě/ě" exactly like "É/é" (homepage showed "SPOLEČNÉ"). Its Ecaron/ecaron glyphs were rebuilt from E/e plus the caron of Č/č; the change ships with the theme release, no content migration is needed.
 
-For production, run steps 2–7 for this set against production: compare with the production state, map URLs to `https://taborovajizda.cz`, then apply after confirmation.
+Production has this set too (checked 6. 12. 2026: homepage intro, no em-dash titles).
 
 ## Unreachable content cleanup (12. 11. 2026)
 
@@ -147,26 +147,32 @@ Not possible without database access, so still on stage: 575 revisions (REST ans
 
 All In One Login "Change Login URL" is switched off on stage: its custom slug (the production `65e43gerg534e`) is not a real file under `/test/`, so nginx sent it, and every login link of WP Staging, to the production site. Stage login is now `/test/wp-login.php`, still behind the WP Staging login. Production keeps the custom slug; do not switch it off there.
 
-Production is untouched. Do the same there only on a separate request, after a backup, together with the production theme release. Check every table and option prefix against the installed plugins of that environment first.
+Stage testers (6. 12. 2026): the theme adds the stage-only role "Tester" (`app/StageTesters.php`), which passes the WP Staging login wall and has only `read`. Account `tester` (stage user 6) has it; the user sets its password. A fresh WP Staging clone copies the production users over the stage ones, so the account is lost then (the role comes back with the theme): create it again in Uživatelé → Přidat uživatele with role Tester.
+
+Production got the same cleanup with the launch (checked 6. 12. 2026: the pages above are gone, no widgets or menus, none of the removed plugins installed). Old plugin tables and options there were not checked; that needs database access.
 
 ## Redesign copy round (13. 11. 2026, local and stage)
 
-Together with the theme redesign (branch `change/2026-11-13-redesign`), two editorial changes were made in LocalWP (backup `pre-redesign-copy-20261113-*.sql`). Stage got both on 13. 11. 2026 as exact old → new replacements (page 432 and all 39 titles matched and were read back). Production does not have them yet; apply them there the same way after confirmation:
+Together with the theme redesign (branch `change/2026-11-13-redesign`), two editorial changes were made in LocalWP (backup `pre-redesign-copy-20261113-*.sql`). Stage got both on 13. 11. 2026 as exact old → new replacements (page 432 and all 39 titles matched and were read back); production has them as well (checked 6. 12. 2026):
 
 - Page 432 homepage, first sentence: "Doputovali jste na stránky Táborové jízdy. Již od roku 2014 pořádáme tradiční letní tábory pro děti." → "Táborová jízda pořádá letní tábory pro děti už od roku 2014." (still inside `<em>`, the rest of the paragraph unchanged).
 - 39 post titles: the spaced em dash " — " became a spaced en dash " – " (Egypt 2021, Strážci Galaxie 2022, Tábor 2023–2026, La Puerta 2024, post 4690). Slugs and content are unchanged.
 
 The capital "Vás/Vám/Vaše" for parents stays (feedback of 12. 11. 2026); the theme's own texts follow it.
 
-## Kitchen (4. 12. 2026, local only)
+## Kitchen (4. 12. 2026; on stage and production 6. 12. 2026)
+
+Target IDs (all four real photos since 6. 12. 2026): stage page 5950, photos 5954 Adam, 5956 Michal, 5945 Lukáš, 5955 Libor; production page 5939, photos 5941 Adam, 5942 Michal, 5932 Lukáš, 5943 Libor. The test portraits (stage 5942–5944, production 5930, 5931, 5933) are no longer used. Replacing a photo later: upload it on the target and swap its ID and URL in the gallery block.
 
 The kitchen tile at the end of the people grid (`Home::kitchen()`) shows only when the page `kuchyne` is published, so the theme can go live before its content. Content to apply on stage and production, after the theme:
 
 - new page "Táborová kuchyně", slug `kuchyne` (local ID 5794): one core gallery whose photos are the cooks (caption "Name (role)"), then the text. The photos, in order:
-  - Adam: `2026/12/kuchar-test-adam.jpg` (local attachment 5813), Michal's tiny photo at its own size (171 × 150) with a chef's hat drawn on, small and cocked, its top cut off by the frame;
-  - Michal: `kuchar-test-michal.jpg` (5800), a tiny test photo from the old theme;
-  - Lukáš: his real photo `2026/12/lukas-trenkler-kuchar.jpg` (5812, 6. 12. 2026): the user's photo with a paper cook's cap, a cleaver and a meat mallet, cropped 4:5 with room above the cap, 1200 × 1500, slightly brightened;
-  - Libor: `kuchar-test-libor.jpg` (5801), a tiny test photo from the old theme.
+  - Adam: `2026/12/adam-tobiska-kuchar.jpg` (local attachment 5817): chef's hat, apron with the camp logo, a plush bird on a baking tray;
+  - Michal: `2026/12/michal-honskus-kuchar.jpg` (5818): chef's hat, knife and a vegetable-chopper grid by his eye;
+  - Lukáš: `2026/12/lukas-trenkler-kuchar.jpg` (5812): paper cook's cap, a cleaver and a meat mallet;
+  - Libor: `2026/12/libor-bartos-kuchar.jpg` (5820): chef's hat and jacket, a knife, by the oven (the phone's date stamp cropped off).
+
+  All four are the cooks' own photos, chosen to match: hat, a tool in hand, looking at the camera, cropped 4:5 to 1200 × 1500 with the head about a third of the height, slightly brightened.
 
   Upload them to the target media library and use the target IDs in the gallery. Production only once the user approves the photos;
 - post 239 Lukáš Trenkler: `private` (he is a cook, not a leader);
@@ -175,15 +181,15 @@ The kitchen tile at the end of the people grid (`Home::kitchen()`) shows only wh
 
 Local backup before the change: `pre-kitchen-20261204-123937.sql`.
 
-## Miluška (5. 12. 2026, local only)
+## Miluška (5. 12. 2026; on stage and production 6. 12. 2026)
 
-New people post "Miluše „Miluška“ Košková (zdravotnice)", slug `miluse-miluska-koskova-zdravotnice` (local ID 5806), category 4 like the other people, date `2018-11-18 13:50:00` so it sits after Elen and before the kitchen tile. Featured image `2026/12/miluse-koskova.jpg` (local attachment 5807): the right-hand woman cropped from the user's photo of two medics, 780 × 975. Text (two paragraphs): "Ahoj! Jsem Miluška a na tábor jezdím jako zdravotnice už skoro dvacet let." / "Jsem máma jednoho puberťáka a dvou amazonek. Všichni tři se mnou na tábor jezdí, odkdy jim byl rok, takže je to u nás rodinná tradice. Tábor je pro mě léto a léto znamená tábor – jedno bez druhého si prostě neumím představit."
+New people post "Miluše „Miluška“ Kosková (zdravotnice)", slug `miluse-miluska-koskova-zdravotnice` (local ID 5806), category 4 like the other people, date `2018-11-18 13:50:00` so it sits after Elen and before the kitchen tile. Featured image `2026/12/miluse-koskova.jpg` (local attachment 5807): the right-hand woman cropped from the user's photo of two medics, 780 × 975. Text (two paragraphs): "Ahoj! Jsem Miluška a na tábor jezdím jako zdravotnice už skoro dvacet let." / "Jsem máma jednoho puberťáka a dvou amazonek. Všichni tři se mnou na tábor jezdí, odkdy jim byl rok, takže je to u nás rodinná tradice. Tábor je pro mě léto a léto znamená tábor – jedno bez druhého si prostě neumím představit."
 
-## Podmínky přihlášky (5. 12. 2026, local only)
+## Podmínky přihlášky (5. 12. 2026; on stage and production 6. 12. 2026)
 
 The registration form requires the box `souhlas_podminky`, which links to `/podminky-prihlasky/`, so this page must exist on stage and production before (or with) the theme that has the box. New page "Podmínky přihlášky", slug `podminky-prihlasky` (local ID 5808): an intro paragraph, then headings Platba (deadline end of May, this year's "závazná rezervace" note until the association is registered, FKSP invoices), Odhlášení a storno poplatky (a list: 21+ days 0 %, 7–20 days 50 %, under 7 days 75 %, no-show 100 %; changed 6. 12. 2026 from 14 / 7–13 days and end of June) and Zdravotní stav dítěte (no refund when health data were knowingly concealed or distorted and the child cannot stay). Copy the content from the local page. The "Letos přihláška slouží jako závazná rezervace" paragraph goes away once the registration in the register is done, together with the same sentence in the parents' FAQ (page 289).
 
-## Documents frozen until the association's forms (6. 12. 2026, local only)
+## Documents frozen until the association's forms (6. 12. 2026; on stage and production the same day)
 
 The parents' forms will need the association's official letterhead, so they are off the web until the new versions exist. Content only, so it can go to stage and production at once, without waiting for a theme release; the theme's tinted note panel for a Dokumenty page without downloads (`front-page.php`) comes with the next release, before it the note shows as plain text.
 
@@ -207,3 +213,46 @@ Undo, once the forms with the letterhead are ready:
 - put back "naleznete v sekci dokumenty" in FAQ 289 and "Formuláře jsou ke stažení v dokumentech." in the saved e-mail on each environment and in the code default (`app/Forms/RegistrationEmail.php`);
 - check the list "Co dítě odevzdá v den odjezdu" in the e-mail still matches the new forms;
 - then delete this section.
+
+## Zásady ochrany osobních údajů (7. 12. 2026; on stage and production the same day)
+
+Page `ochrana-osobnich-udaju` (local ID 3) was rewritten to match the current flow: controller Matěj Vašek (head leader, contact info@taborovajizda.cz, no address), the data of today's registration form with their legal grounds, variable symbol = registration number, e-mails without health data or personal IDs, the Pošta mailbox, deletion after half a year / three years (`app/Retention.php`), processors martin-web.cz and Seznam.cz Email Profi, no analytics cookies. Removed: Martin Vojtěch as controller, the newsletter, the local URL, the health-insurance field, the 10-year retention. `ZASADY-OCHRANY-OSOBNICH-UDAJU.md` lists what the text depends on.
+
+Stage and production (page ID 3 on both) got the whole local content on 7. 12. 2026 (the Dokumenty link mapped to the target home URL); both had the old text unchanged before, and WordPress keeps it as a revision.
+
+Once the association is registered in the register (spolkový rejstřík), the association will likely want to adjust the text. Then:
+
+- controller: the association's name, registered office and IČO instead of Matěj Vašek (contact e-mail stays unless they say otherwise); "pořadatel tábora" is the association;
+- recipients: add the association's members/bodies who see the data, if they name any; check whether the association has its own insurance or accountant to list as a recipient or processor;
+- legal ground and wording: let the association review the whole text (they may have their own GDPR template);
+- the date at the end ("Tyto zásady platí od …");
+- the same controller change in Podmínky přihlášky if it names the organiser, and in the e-mail footers if they show it;
+- update `ZASADY-OCHRANY-OSOBNICH-UDAJU.md` and this section.
+
+## Informace pro rodiče and the binding reservation (7. 12. 2026; on stage the same day, not yet on production)
+
+Page `informace-pro-rodice` (ID 289) was checked section by section against this year's binding reservation. The section "Documents frozen until the association's forms" above must already be on the target (it is on stage and production since 6. 12. 2026). Local baseline: `pre-parents-reservation-20261207-161448.sql`.
+
+Apply as exact old → new replacements on the target's own content, through the REST API from a signed-in page. Report any old text that is not found instead of overwriting the page. The PDF links carry the target's own host, so match their `href` by the path (`/wp-content/uploads/2024/05/zdravotni_zpusobilost.pdf`, `/wp-content/uploads/2020/06/bezinfekcnost_souhlas_rodicu.pdf`) and replace the whole `<a …>…</a>`.
+
+1. Co jsme zač, after "a jehož základnu také využíváme.", insert: " Po dvanácti letech táborů jsme se rozhodli pro zápis do spolkového rejstříku a tábory budeme pořádat jako vlastní spolek." (as told in the news "Do roku 2027 s novinkami").
+2. Jak se přihlásit, intro:
+   - "Není na tom nic složitého. Formuláře k odevzdání" → "Není na tom nic složitého. Letos přihláška slouží jako `<strong>`závazná rezervace`</strong>` místa na táboře. Formuláře k odevzdání";
+   - "Dáme Vám vědět e-mailem.`<br></p>`" → "Dáme Vám vědět e-mailem.`</p>`".
+3. Jak se přihlásit, first bullet: "Po odeslání přihlášky Vám přijde na vyplněnou adresu e-mail s instrukcemi k platbě. Pokud by se stalo, že e-mail nedorazí" → "Po odeslání přihlášky Vám na vyplněnou adresu přijde e-mail, který rezervaci potvrdí. Pokyny k platbě pošleme zvlášť, až bude zápis do spolkového rejstříku hotový, do té doby prosím nic neplaťte. Pokud by se stalo, že potvrzovací e-mail nedorazí".
+4. Jak se přihlásit, second and third bullets, no links to the old PDFs:
+   - `<a …zdravotni_zpusobilost.pdf…>potvrzení o zdravotní způsobilosti dítěte</a> zúčastnit se letního dětského tábora potvrzené lékařem.` → `potvrzení o zdravotní způsobilosti dítěte zúčastnit se letního dětského tábora potvrzené lékařem (na podobě formuláře právě pracujeme).`;
+   - `<a …bezinfekcnost_souhlas_rodicu.pdf…>potvrzení o bezinfekčnosti</a>.` → `potvrzení o bezinfekčnosti (i na tomto formuláři pracujeme).`.
+5. Jak to bude s placením, first paragraph, the reservation first: replace the start up to "I letos platí," with "`<p>`Letos přihláška slouží jako `<strong>`závazná rezervace`</strong>`: pokyny k platbě (číslo účtu, variabilní symbol) Vám pošleme e-mailem hned, jak bude náš zápis do spolkového rejstříku úředně hotový. Do té doby prosím nic neplaťte. Aktuální cenu tábora najdete na hlavní stránce i v potvrzovacím e-mailu přihlášky a uhradit ji bude potřeba nejpozději do konce května. I letos platí,". The old start was "`<p>`Cenu tábora je nutné uhradit nejpozději do konce května. Letos přihláška slouží jako `<strong>`závazná rezervace`</strong>`: aktuální cenu tábora najdete na hlavní stránce i v potvrzovacím e-mailu přihlášky a pokyny k platbě (číslo účtu, variabilní symbol) Vám pošleme e-mailem hned, jak bude náš zápis do spolkového rejstříku úředně hotový. Do té doby prosím nic neplaťte. I letos platí,".
+
+Checked and left as they are: Co Vaše dítě na táboře čeká, Nakládka a vykládka, Co si vzít na tábor (the list of documents matches the forms), Co si na tábor nebrat, Návštěvy, Jak je to s jídlem, Kdo se postará… and Pojištění. Pojištění says the price includes accident insurance: once the association exists, check that it has its own insurance and update the text if not.
+
+Verify: the page and the homepage FAQ show the new texts, no `.pdf` link is left on the page, the accordions still open.
+
+Undo, once the association is registered (together with `$tj-reservation-to-registration`, step 6, which lists the wording to put back):
+
+- Jak se přihlásit: drop the "Letos přihláška slouží jako závazná rezervace místa na táboře." sentence; the first bullet says again that the e-mail after the registration brings the payment instructions;
+- bullets 2–3 link the new PDFs on the Dokumenty page instead of the "(na podobě formuláře právě pracujeme)" and "(i na tomto formuláři pracujeme)" notes (with the section "Documents frozen…" undo);
+- Jak to bude s placením: the paragraph from the reservation skill;
+- Co jsme zač: "budeme pořádat" → "pořádáme" (or the association's own wording);
+- update this section.

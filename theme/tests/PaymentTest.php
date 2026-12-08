@@ -59,8 +59,10 @@ $fail = static function (string $message): never {
 
 $settings = Payment::defaults();
 $camp = ['id' => 7, 'cena' => '5900'];
-if (Payment::amounts($settings, $camp) !== [5900, 5400]) {
-    $fail('Without own prices the camp price and 500 Kč less for siblings apply');
+// The sibling discount is the active season's (season.json), so it can change from year to year.
+$siblingPrice = 5900 - Season::current()->siblingDiscount();
+if (Payment::amounts($settings, $camp) !== [5900, $siblingPrice]) {
+    $fail('Without own prices the camp price and the season\'s sibling discount apply');
 }
 if (Payment::amounts(['price' => 6200, 'sibling' => 5600] + $settings, $camp) !== [6200, 5600]) {
     $fail('The prices set in Platba win');
@@ -74,10 +76,10 @@ $section = Payment::section($settings, $camp, [['reference' => '41', 'name' => '
 if (substr_count($section, '<img ') !== 2 || ! str_contains($section, 'Anna &lt;Nová&gt;')) {
     $fail('Every child gets an escaped name and its own code');
 }
-if (! str_contains($section, "5\u{00A0}900\u{00A0}Kč") || ! str_contains($section, "5\u{00A0}400\u{00A0}Kč")) {
+if (! str_contains($section, "5\u{00A0}900\u{00A0}Kč") || ! str_contains($section, number_format($siblingPrice, 0, '', "\u{00A0}") . "\u{00A0}Kč")) {
     $fail('The first child pays the price, a sibling the sibling price');
 }
-if (! str_contains($section, 'r=41&amp;u=27-3094190207%2F0100&amp;a=5900&amp;s=') || ! str_contains($section, 'r=42&amp;u=27-3094190207%2F0100&amp;a=5400&amp;s=')) {
+if (! str_contains($section, 'r=41&amp;u=27-3094190207%2F0100&amp;a=5900&amp;s=') || ! str_contains($section, 'r=42&amp;u=27-3094190207%2F0100&amp;a=' . $siblingPrice . '&amp;s=')) {
     $fail('The code links carry the registration, account and amount; the date is set when the code is drawn');
 }
 if (str_contains($section, '{') || str_contains($section, '<p><table')) {
@@ -144,11 +146,11 @@ if ($siblings !== [2 => true, 3 => true]) {
     $fail('A sibling has an earlier registration with the same e-mail or phone; empty contacts match nobody: ' . json_encode($siblings));
 }
 $section = Payment::section($settings, $camp, [['reference' => '43', 'name' => 'Ota', 'sibling' => true]]);
-if (! str_contains($section, 'a=5400') || ! str_contains($section, '(sourozenec)') || ! str_contains($section, 'stejným e-mailem nebo telefonem')) {
+if (! str_contains($section, 'a=' . $siblingPrice) || ! str_contains($section, '(sourozenec)') || ! str_contains($section, 'stejným e-mailem nebo telefonem')) {
     $fail('A detected sibling pays the sibling price and the e-mail says why');
 }
 $section = Payment::section($settings, $camp, [['reference' => '44', 'name' => 'Ema', 'sibling' => true], ['reference' => '45', 'name' => 'Max', 'sibling' => false]]);
-if (! str_contains($section, 'r=44&amp;u=27-3094190207%2F0100&amp;a=5400') || ! str_contains($section, 'r=45&amp;u=27-3094190207%2F0100&amp;a=5900')) {
+if (! str_contains($section, 'r=44&amp;u=27-3094190207%2F0100&amp;a=' . $siblingPrice) || ! str_contains($section, 'r=45&amp;u=27-3094190207%2F0100&amp;a=5900')) {
     $fail('The sibling flags win over the order of the children');
 }
 

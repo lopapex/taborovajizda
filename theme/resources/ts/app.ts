@@ -41,17 +41,51 @@ function initialiseMobileMenu(): void {
   $$('[data-mobile-menu]').forEach((container) => {
     const button = $<HTMLButtonElement>('[data-menu-toggle]', container);
     if (!button) return;
+    // The page under the open menu is dimmed like under a dialog. It lives in <body>: the header's
+    // backdrop-filter would pin a fixed child to the header instead of the viewport.
+    const scrim = document.createElement('div');
+    scrim.className = 'tj-menu-scrim';
+    scrim.setAttribute('aria-hidden', 'true');
+    document.body.append(scrim);
     const setOpen = (open: boolean) => {
       container.classList.toggle('is-open', open);
+      scrim.classList.toggle('is-open', open);
       button.setAttribute('aria-expanded', String(open));
     };
-    button.addEventListener('click', () => setOpen(button.getAttribute('aria-expanded') !== 'true'));
+    const isOpen = () => button.getAttribute('aria-expanded') === 'true';
+    button.addEventListener('click', () => setOpen(!isOpen()));
 
     $$('a', container).forEach((link) => link.addEventListener('click', () => setOpen(false)));
+
+    // A tap outside only closes the menu: it is caught before it reaches the page, so it does not
+    // also follow a link or open a dialog the person could not see under the open menu.
+    window.addEventListener('click', (event) => {
+      if (!isOpen() || container.contains(event.target as Node)) return;
+      event.preventDefault();
+      event.stopPropagation();
+      setOpen(false);
+    }, true);
+    document.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape' || !isOpen()) return;
+      setOpen(false);
+      button.focus();
+    });
+    // Tabbing past the last item closes it too, so it never stays open behind the focus. Keyboard
+    // only: a press on an outside link moves focus before its click, which the handler above eats.
+    let keyboard = false;
+    window.addEventListener('keydown', () => { keyboard = true; }, true);
+    window.addEventListener('pointerdown', () => { keyboard = false; }, true);
+    container.addEventListener('focusout', (event) => {
+      const next = event.relatedTarget as Node | null;
+      if (keyboard && next && !container.contains(next)) setOpen(false);
+    });
   });
 }
 
-/** The link of the section crossing the band just below the sticky header is marked current. */
+/**
+ * The link of the section crossing a thin reading line at a third of the viewport is marked current.
+ * A line, not a band: a band also catches the last strip of the previous section after a menu jump.
+ */
 function initialiseNavScrollSpy(): void {
   const links = $$<HTMLAnchorElement>('[data-nav] a').filter((link) => link.hash && link.pathname === window.location.pathname);
   const sectionOf = (hash: string) => document.getElementById(hash.slice(1))?.closest('section') ?? null;
@@ -61,13 +95,13 @@ function initialiseNavScrollSpy(): void {
   const visible = new Set<Element>();
   const observer = new IntersectionObserver((entries) => {
     entries.forEach((entry) => (entry.isIntersecting ? visible.add(entry.target) : visible.delete(entry.target)));
-    const current = sections.find((section) => visible.has(section));
+    const current = [...sections].reverse().find((section) => visible.has(section));
     links.forEach((link) => {
       if (current && sectionOf(link.hash) === current) link.setAttribute('aria-current', 'true');
       else link.removeAttribute('aria-current');
     });
     dropStaleHash(current);
-  }, { rootMargin: '-90px 0px -55% 0px' });
+  }, { rootMargin: '-33% 0px -66% 0px' });
   sections.forEach((section) => observer.observe(section));
 
   // A clicked section anchor (#kontakt) leaves the address once that section is scrolled away,
@@ -129,7 +163,8 @@ function initialiseHeader(): void {
     header.classList.remove('is-compact');
     // At phone widths CSS already hides the link row and shows the hamburger.
     if (getComputedStyle(nav).display === 'none') return;
-    header.classList.toggle('is-compact', inner.scrollWidth > inner.clientWidth + 1);
+    // The link row may also overflow inside the nav, which shrinks to fit (min-width: 0).
+    header.classList.toggle('is-compact', inner.scrollWidth > inner.clientWidth + 1 || nav.scrollWidth > nav.clientWidth + 1);
   };
   new ResizeObserver(fit).observe(inner);
   void document.fonts?.ready.then(fit);
@@ -137,11 +172,47 @@ function initialiseHeader(): void {
   onScrolledPast('64px', '0px', (past) => header.classList.toggle('is-scrolled', past));
 }
 
-/** "Back to top" appears once the visitor is about two screens down. */
+/**
+ * "Back to top" appears once the visitor is about two screens down. It steps aside over the footer (its links sit in
+ * that corner), and on a phone, where it covers the text being read, it shows only while the visitor scrolls back up.
+ */
 function initialiseBackToTop(): void {
   const button = $<HTMLAnchorElement>('[data-to-top]');
   if (!button) return;
-  onScrolledPast('1px', '200%', (past) => button.classList.toggle('is-shown', past));
+  const phone = window.matchMedia('(width < 48rem)');
+  let past = false;
+  let footer = false;
+  let rising = false;
+  const update = () => button.classList.toggle('is-shown', past && !footer && (rising || !phone.matches));
+  onScrolledPast('1px', '200%', (value) => {
+    past = value;
+    update();
+  });
+  const end = $('body > footer');
+  if (end) {
+    new IntersectionObserver(([entry]) => {
+      footer = entry.isIntersecting;
+      update();
+    }).observe(end);
+  }
+  // Direction only, read once a frame: a small dead zone keeps the button from flickering on a jittery finger.
+  let last = window.scrollY;
+  let queued = false;
+  window.addEventListener('scroll', () => {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(() => {
+      queued = false;
+      const delta = window.scrollY - last;
+      if (Math.abs(delta) < 12) return;
+      last = window.scrollY;
+      if (rising !== delta < 0) {
+        rising = delta < 0;
+        update();
+      }
+    });
+  }, { passive: true });
+  phone.addEventListener('change', update);
   button.addEventListener('click', (event) => {
     event.preventDefault();
     window.scrollTo({ top: 0, behavior: reducedMotion() ? 'auto' : 'smooth' });
@@ -150,12 +221,53 @@ function initialiseBackToTop(): void {
   });
 }
 
-/** The social rail steps aside while the footer, which has the same links, is on screen. */
+/** Stories this visitor has opened, newest first (localStorage; without it, private mode, nothing is remembered). */
+const newsReadKey = 'tj-news-read';
+function readNews(): string[] {
+  try {
+    const value: unknown = JSON.parse(localStorage.getItem(newsReadKey) ?? '[]');
+    return Array.isArray(value) ? value.map(String) : [];
+  } catch {
+    return [];
+  }
+}
+
+/** Remembers an opened story and takes its "Novinka!" away at once. */
+function markNewsRead(id: string): void {
+  try {
+    localStorage.setItem(newsReadKey, JSON.stringify([id, ...readNews().filter((item) => item !== id)].slice(0, 50)));
+  } catch {
+    // Storage full or blocked: the badge stays, nothing breaks.
+  }
+  $$<HTMLElement>(`[data-news-new="${CSS.escape(id)}"]`).forEach((badge) => (badge.hidden = true));
+}
+
+/**
+ * "Novinka!" on the newest story shows until this visitor opens it, any way: its card on the homepage (the dialog),
+ * the arrows of a dialog stepping onto it (updatePager) or the post's own page.
+ */
+function initialiseNewsBadge(): void {
+  const opened = $<HTMLElement>('[data-news-read]')?.dataset.newsRead;
+  if (opened) markNewsRead(opened);
+  const seen = new Set(readNews());
+  $$<HTMLElement>('[data-news-new]').forEach((badge) => {
+    const id = badge.dataset.newsNew ?? '';
+    badge.hidden = seen.has(id);
+    // The badge sits inside the story's own link.
+    badge.closest('[data-news-id]')?.addEventListener('click', () => markNewsRead(id));
+  });
+}
+
+/** The social rail steps aside while the homepage's first screen or the footer, which have the same links, is on screen. */
 function initialiseSocialRail(): void {
   const rail = $('[data-social-rail]');
-  const footer = $('body > footer');
-  if (!rail || !footer) return;
-  new IntersectionObserver(([entry]) => rail.classList.toggle('is-away', entry.isIntersecting)).observe(footer);
+  if (!rail) return;
+  const covering = new Set<Element>();
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => (entry.isIntersecting ? covering.add(entry.target) : covering.delete(entry.target)));
+    rail.classList.toggle('is-away', covering.size > 0);
+  });
+  [$('[aria-labelledby="hero-title"]'), $('body > footer')].forEach((element) => element && observer.observe(element));
 }
 
 /** Past seasons: phones start with the latest six; the ticker of their names can be paused. */
@@ -306,7 +418,7 @@ const lockScroll = () => {
  * ← → keys or a sideways swipe, without closing: the current item slides
  * out, the next one slides in from its side. No wrap-around.
  */
-type Step = (link: HTMLAnchorElement, direction: number) => void;
+type Step = (link: HTMLAnchorElement, direction: number) => void | Promise<unknown>;
 const sequences = new WeakMap<HTMLDialogElement, { items: HTMLAnchorElement[]; index: number; step: Step }>();
 const sequenceTitle = (link: HTMLAnchorElement) => link.dataset.sequenceTitle ?? link.textContent?.trim() ?? '';
 
@@ -336,6 +448,8 @@ function updatePager(dialog: HTMLDialogElement, link: HTMLAnchorElement | null, 
     return;
   }
   sequences.set(dialog, { items, index, step });
+  // Stepping onto the newest story counts as opening it.
+  if (link?.dataset.newsId) markNewsRead(link.dataset.newsId);
   const position = $('[data-dialog-position]', dialog);
   if (position) position.textContent = `${index + 1} / ${items.length}`;
   $$<HTMLButtonElement>('[data-dialog-step]', dialog).forEach((button) => {
@@ -400,18 +514,57 @@ function scrollsSideways(target: EventTarget | null, dialog: HTMLDialogElement):
   return false;
 }
 
+/**
+ * Items of one list differ in length (people's stories most): after a step the dialog
+ * grows or shrinks to its new height smoothly instead of jumping. Seasons swap dialogs,
+ * so the height is taken from the one that was open.
+ */
+function easeHeight(from: number): void {
+  const dialog = $$<HTMLDialogElement>('.tj-dialog[open]').pop();
+  if (!dialog || reducedMotion()) return;
+  const to = dialog.getBoundingClientRect().height;
+  if (Math.abs(to - from) < 2) return;
+  dialog.animate(
+    [{ height: `${from}px`, overflowY: 'hidden' }, { height: `${to}px`, overflowY: 'hidden' }],
+    { duration: Math.min(320, 160 + Math.abs(to - from) / 4), easing: slideEasing },
+  );
+}
+
 function initialiseDialogSequences(): void {
   const leaving = new WeakSet<HTMLDialogElement>();
+  // Presses that come while a step is under way: browsing quickly through people goes on
+  // from where the step lands instead of losing them.
+  let queued: { direction: number; count: number } | null = null;
+  const openDialog = () => $$<HTMLDialogElement>('.tj-dialog[open]').pop() ?? null;
+  /** Runs the step and settles the height; then takes the next queued press. */
+  const land = (sequence: { step: Step }, neighbour: HTMLAnchorElement, direction: number, height: number, dialog: HTMLDialogElement) => {
+    void Promise.resolve(sequence.step(neighbour, direction)).catch(() => undefined).then(() => {
+      leaving.delete(dialog);
+      easeHeight(height);
+      const next = queued;
+      const current = openDialog();
+      if (!next || !current) return;
+      queued = next.count > 1 ? { direction: next.direction, count: next.count - 1 } : null;
+      if (!go(current, next.direction)) queued = null;
+    });
+  };
   /** Slides the current item out towards the opposite side, then shows the neighbour. False at the ends. */
   const go = (dialog: HTMLDialogElement, direction: number): boolean => {
     const sequence = sequences.get(dialog);
     const neighbour = sequence?.items[sequence.index + direction];
     if (!sequence || !neighbour) return false;
-    // A step already under way takes this press too.
-    if (leaving.has(dialog)) return true;
+    // A step already under way: this press waits for it and the slide-out ends at once.
+    if (leaving.has(dialog)) {
+      queued = queued?.direction === direction ? { direction, count: queued.count + 1 } : { direction, count: 1 };
+      const slide = slideOf(dialog);
+      if (slide) slidOut.get(slide)?.finish();
+      return true;
+    }
+    const height = dialog.getBoundingClientRect().height;
     const slide = slideOf(dialog);
     if (!slide || reducedMotion()) {
-      sequence.step(neighbour, direction);
+      leaving.add(dialog);
+      land(sequence, neighbour, direction, height, dialog);
       return true;
     }
     // A button or key starts from rest and accelerates away; a swipe keeps going the way
@@ -427,8 +580,7 @@ function initialiseDialogSequences(): void {
     slidOut.set(slide, out);
     leaving.add(dialog);
     void out.finished.then(() => {
-      leaving.delete(dialog);
-      sequence.step(neighbour, direction);
+      land(sequence, neighbour, direction, height, dialog);
       // The neighbour's slide-in shows the item again; this only guards a step that never got there.
       window.setTimeout(() => { if (slidOut.get(slide) === out) clearSlideOut(slide); }, 1200);
     }, () => leaving.delete(dialog));
@@ -677,8 +829,9 @@ function initialisePageDialog(): void {
     const url = opensHere(link);
     if (!url) return;
     const current = request;
-    void Promise.race([load(url).catch(() => undefined), new Promise((resolve) => { window.setTimeout(resolve, 400); })]).then(() => {
-      if (current === request && dialog.open) void show(link, url, direction);
+    // Resolves once the neighbour is in (initialiseDialogSequences then eases the dialog's height).
+    return Promise.race([load(url).catch(() => undefined), new Promise((resolve) => { window.setTimeout(resolve, 400); })]).then(() => {
+      if (current === request && dialog.open) return show(link, url, direction);
     });
   };
   const show = async (link: HTMLAnchorElement, url: URL, direction: number) => {
@@ -1191,6 +1344,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initialiseHeader();
   initialiseBackToTop();
   initialiseSocialRail();
+  initialiseNewsBadge();
   initialiseSeasons();
   initialiseExclusiveDetails();
   initialiseSeasonArticles();

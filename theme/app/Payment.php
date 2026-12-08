@@ -66,7 +66,12 @@ final class Payment
 <p>{qr}</p>
 <p>Fakturu pro zaměstnavatele (příspěvek z FKSP) nebo potvrzení pro pojišťovnu rádi vystavíme, stačí odpovědět na tento e-mail. Do kdy zaplatit a jak funguje storno, najdete v <a href="https://taborovajizda.cz/podminky-prihlasky/">podmínkách přihlášky</a>.</p>
 HTML,
-            'off' => '<h3>Platba</h3><p>Pokyny k platbě s QR kódem vám pošleme e-mailem, až budou připravené. Zatím prosím nic neplaťte. Do kdy zaplatit a jak funguje storno, najdete v <a href="https://taborovajizda.cz/podminky-prihlasky/">podmínkách přihlášky</a>.</p>',
+            // While the payment is off (the binding reservation until the association is registered): why, and what comes next.
+            'off' => '<h3>Zapisujeme se jako spolek</h3>'
+                . '<p>Táborová jízda se právě zapisuje do spolkového rejstříku. Dokud nebude zápis úředně hotový, slouží přihláška jako <strong>závazná rezervace místa</strong> a <strong>zatím prosím nic neplaťte</strong>.</p>'
+                . '<p>Jakmile bude spolek zapsaný, ozveme se Vám e-mailem:</p>'
+                . '<ul><li>pošleme <strong>pokyny k platbě</strong> s QR kódem,</li><li>dáme vědět, že jsou na webu připravené <strong>dokumenty potřebné k odjezdu</strong>.</li></ul>'
+                . '<p>Do kdy zaplatit a jak funguje storno, najdete v <a href="https://taborovajizda.cz/podminky-prihlasky/">podmínkách přihlášky</a>.</p>',
         ];
     }
 
@@ -139,7 +144,7 @@ HTML,
             $symbol = PaymentQr::symbol($child['reference']);
             $codes .= '<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:14px 0"><tr>'
                 . '<td style="padding:0 16px 0 0;vertical-align:middle"><img src="' . esc_url($url) . '" width="150" height="150" alt="QR kód pro platbu: ' . esc_attr($child['name']) . '" style="display:block;width:150px;height:150px;border:0"></td>'
-                . '<td style="vertical-align:middle;font-size:15px;line-height:1.5;color:#14263a"><strong>' . esc_html($child['name']) . '</strong><br>' . esc_html(self::money($amount) . (isset($child['amount']) ? ' (doplatek)' : ($isSibling ? ' (sourozenec)' : '')))
+                . '<td style="vertical-align:middle;font-size:15px;line-height:1.5;color:' . MailLayout::INK . '"><strong>' . esc_html($child['name']) . '</strong><br>' . esc_html(self::money($amount) . (isset($child['amount']) ? ' (doplatek)' : ($isSibling ? ' (sourozenec)' : '')))
                 . ($symbol === '' || count($children) === 1 ? '' : '<br>Variabilní symbol: <strong>' . esc_html($symbol) . '</strong>') . '</td>'
                 . '</tr></table>';
         }
@@ -149,7 +154,7 @@ HTML,
         $hint .= $children !== [] && ($children[0]['sibling'] ?? false)
             ? ' Cenu pro sourozence jsme použili, protože už máme přihlášku se stejným e-mailem nebo telefonem. Kdyby to nesedělo, odpovězte nám.'
             : (count($children) === 1 ? ' Další sourozenec platí ' . self::money($sibling) . '.' : '');
-        $codes .= '<p style="margin:0 0 16px;font-size:13px;line-height:1.5;color:#4a5c6e">' . esc_html($hint) . '</p>';
+        $codes .= '<p style="margin:0 0 16px;font-size:13px;line-height:1.5;color:' . MailLayout::MUTED . '">' . esc_html($hint) . '</p>';
 
         // Texts saved before {variabilni_symbol} existed get the value too.
         $text = str_replace('<strong>rodné číslo dítěte</strong> bez lomítka.', '<strong>{variabilni_symbol}</strong>', $settings['text']);

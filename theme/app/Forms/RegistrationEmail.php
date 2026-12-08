@@ -104,14 +104,8 @@ final class RegistrationEmail
 <p>Dobrý den,<br>děkujeme, přihláška pro <strong>{jmeno_ditete}</strong> na tábor <strong>{tabor}</strong> ({termin} {rok}, <a href="{mapa}">{misto}</a>) k nám v pořádku dorazila.</p>
 <p>{obsazeno}</p>
 <p>{platba}</p>
-<h3>Co dítě odevzdá v den odjezdu</h3>
-<ul>
-<li><strong>Potvrzení lékaře o zdravotní způsobilosti</strong> – platí dva roky, poslouží i potvrzení ze školní akce nebo jiného tábora.</li>
-<li><strong>Prohlášení o bezinfekčnosti a souhlas s fotografiemi</strong> – datum nesmí být starší než 24 hodin.</li>
-<li><strong>Zmocnění pro zdravotníka</strong></li>
-<li><strong>Kopii kartičky zdravotní pojišťovny</strong></li>
-</ul>
-<p>Formuláře k odevzdání zveřejníme v <a href="https://taborovajizda.cz/dokumenty/">dokumentech</a> na webu, až bude hotový náš zápis do spolkového rejstříku, a dáme Vám vědět e-mailem. Co zabalit, poradí <a href="https://taborovajizda.cz/obsah-taboroveho-kufru/">obsah táborového kufru</a>. Časy vlaků zveřejníme na webu nejpozději 14 dní před odjezdem.</p>
+<h3>Než vyrazíte</h3>
+<p>Co zabalit, poradí <a href="https://taborovajizda.cz/obsah-taboroveho-kufru/">obsah táborového kufru</a>. Časy vlaků zveřejníme na webu nejpozději 14 dní před odjezdem.</p>
 <h3>Shrnutí přihlášky</h3>
 <p>{souhrn_deti}</p>
 <p>Kontakt: {kontakt_jmeno}, {kontakt_telefon}, {kontakt_email}</p>

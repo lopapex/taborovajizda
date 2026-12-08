@@ -29,8 +29,10 @@
 @theme static {
   --breakpoint-sm: 35rem;
   --breakpoint-md: 48rem;
-  /* The season face is used only for the season name (hero stamp). */
+  /* The season face is used only for the active season's name in the hero; past seasons keep the heading face. */
   --font-season: themed-font, var(--wp--preset--font-family--heading);
+  /* Film titles of the past seasons' ticker: one face for every year. */
+  --font-film: "Bebas Neue", var(--wp--preset--font-family--heading);
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 
   /* Palette "Večer u ohně": warm paper, deep evening blue, the fire of the logo. */
@@ -128,6 +130,14 @@
     cursor: zoom-in;
   }
 
+  /* On phones the WordPress admin bar scrolls away with the page (position: absolute), yet
+     WordPress keeps its 46px scroll-padding, so menu jumps stopped short for signed-in users. */
+  @media screen and (max-width: 600px) {
+    html:has(> body.admin-bar) {
+      scroll-padding-top: 0 !important;
+    }
+  }
+
   @media (prefers-reduced-motion: no-preference) {
     html {
       scroll-behavior: smooth;
@@ -174,7 +184,8 @@
   /* A band in one of the logo colours: night text, and everything muted or linked follows it. */
   .tj-vivid {
     /* Utilities read the theme.json presets, components the tj tokens: set both. */
-    --wp--preset--color--muted: color-mix(in srgb, var(--tj-color-night) 84%, var(--tj-band));
+    /* 90 %: at least 4.5 : 1 on every band, the red one included. */
+    --wp--preset--color--muted: color-mix(in srgb, var(--tj-color-night) 90%, var(--tj-band));
     --wp--preset--color--link: var(--tj-color-night);
     --tj-color-muted: var(--wp--preset--color--muted);
     --tj-color-link: var(--tj-color-night);
@@ -238,6 +249,11 @@
     color: color-mix(in srgb, currentColor 78%, transparent);
     font-size: 1.1rem;
     line-height: 1.55;
+  }
+
+  /* On a coloured band a see-through ink fell under 4.5 : 1 (red); the band's own muted ink holds it. */
+  .tj-vivid .tj-lead {
+    color: var(--tj-color-muted);
   }
 
   .tj-btn {
@@ -432,12 +448,21 @@
     user-select: none;
   }
 
+  /*
+   * The row runs as a film strip: perforations along both edges travel with the titles. Each copy of the row ends on
+   * a whole hole (round), so the seam between the two copies does not show.
+   */
   .tj-ticker > * {
     display: flex;
     flex: none;
     margin: 0;
-    padding: 0;
+    padding: 1.35rem 0;
     list-style: none;
+    background:
+      linear-gradient(90deg, var(--tj-hole) 0 55%, transparent 55%) left 0.4rem / 1.5rem 0.55rem round no-repeat,
+      linear-gradient(90deg, var(--tj-hole) 0 55%, transparent 55%) left bottom 0.4rem / 1.5rem 0.55rem round no-repeat,
+      var(--tj-color-black);
+    --tj-hole: color-mix(in srgb, var(--tj-color-on-night) 80%, transparent);
   }
 
   @keyframes tj-ticker {
@@ -555,6 +580,27 @@
 
   .tj-lightbox::backdrop {
     background: transparent;
+  }
+
+  /* Dims the page under the open mobile menu like a dialog backdrop (initialiseMobileMenu).
+     Below the header (z 20), above the social rail and the back-to-top button (z 15). */
+  .tj-menu-scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 19;
+    display: none;
+    background: --alpha(var(--tj-color-night) / 60%);
+    opacity: 0;
+    transition: opacity 0.18s ease-out, display 0.18s allow-discrete;
+  }
+
+  .tj-menu-scrim.is-open {
+    display: block;
+    opacity: 1;
+
+    @starting-style {
+      opacity: 0;
+    }
   }
 
   .tj-lightbox figure {

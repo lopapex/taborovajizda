@@ -7,23 +7,30 @@ namespace TaborovaJizda\Theme;
 use TaborovaJizda\Theme\Season\Season;
 
 /**
- * The look of every e-mail the site sends parents: the logo on paper, the
- * four-colour stripe of the logo, the text on a white card and a night footer
- * with the contacts. Tables and inline styles, because mail clients ignore
- * most of CSS; the colours are the site's palette.
+ * The look of every e-mail the site sends parents, in the active season's
+ * look (2027: an old printed comic, like resources/css/season.css): the logo
+ * on yellowed paper, the season's name on a yellow inked strip, the text in a
+ * panel outlined in ink and a night footer with the contacts. Tables and
+ * inline styles, because mail clients ignore most of CSS. Without a season
+ * name (tests) an ink line stands in for the strip.
  */
 final class MailLayout
 {
-    private const PAPER = '#f6efe2';
-    private const SURFACE = '#fffdf8';
-    private const INK = '#14263a';
-    private const MUTED = '#4a5c6e';
-    private const LINK = '#a13a12';
-    private const NIGHT = '#0f2133';
-    private const ON_NIGHT = '#f6efe2';
-    private const ON_NIGHT_MUTED = '#b5c3d1';
-    private const STRIPE = ['#ffb703', '#ff6b2c', '#56ccf2', '#3ddc97'];
+    private const PAPER = '#f6ebcf';
+    private const SURFACE = '#fffbee';
+    /** Text colours, also for the parts other classes put into the message (payment QR codes, quoted mail). */
+    public const INK = '#1f1b17';
+    public const MUTED = '#5b5147';
+    /** The left rule of a quoted message. */
+    public const RULE = '#d9bb85';
+    private const LINK = '#b11f24';
+    private const NIGHT = '#1b1816';
+    private const ON_NIGHT = '#f6ebcf';
+    private const ON_NIGHT_MUTED = '#c7bba7';
+    private const ACCENT = '#ffe01a';
     private const FONT = "Arial,'Helvetica Neue',Helvetica,sans-serif";
+    /** Heavy capitals for the strip and headings; Arial Black is on nearly every system, bold Arial elsewhere. */
+    private const DISPLAY = "'Arial Black',Arial,'Helvetica Neue',Helvetica,sans-serif";
     private const TEST_ADDRESS = 'tj_test_email';
     /** The footer's social links as 96 px icons in web_images, shown at 32 px. */
     private const SOCIAL_ICONS = ['YouTube' => 'mail-youtube.png', 'Instagram' => 'mail-instagram.png', 'Facebook' => 'mail-facebook.png'];
@@ -35,14 +42,14 @@ final class MailLayout
     public static function wrap(string $body, string $note = '', string $logoUrl = ''): string
     {
         $logoUrl = $logoUrl !== '' ? $logoUrl : self::logoUrl();
-        $stripe = implode('', array_map(
-            static fn (string $color): string => '<td style="height:6px;line-height:6px;font-size:0;background:' . $color . '">&nbsp;</td>',
-            self::STRIPE
-        ));
+        $name = self::seasonName();
+        $strip = $name === ''
+            ? '<td style="height:4px;line-height:4px;font-size:0;background:' . self::NIGHT . '">&nbsp;</td>'
+            : '<td align="center" style="background:' . self::ACCENT . ';border:3px solid ' . self::NIGHT . ';padding:10px 16px;font-family:' . self::DISPLAY . ';font-size:15px;line-height:1.3;font-weight:900;letter-spacing:1px;text-transform:uppercase;color:' . self::NIGHT . '">' . self::esc($name) . '</td>';
 
         return '<!doctype html><html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
             . '<meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light"><style>'
-            . '.tj-mail h2{margin:0 0 16px;font-size:24px;line-height:1.25;color:' . self::INK . '}'
+            . '.tj-mail h2{margin:0 0 16px;font-family:' . self::DISPLAY . ';font-size:23px;line-height:1.2;font-weight:900;text-transform:uppercase;color:' . self::INK . '}'
             . '.tj-mail h3{margin:28px 0 10px;font-size:18px;line-height:1.3;color:' . self::INK . '}'
             . '.tj-mail p{margin:0 0 14px}.tj-mail ul,.tj-mail ol{margin:0 0 14px;padding-left:22px}.tj-mail li{margin:0 0 6px}'
             . '.tj-mail a{color:' . self::LINK . ';font-weight:bold}.tj-mail strong{color:' . self::INK . '}'
@@ -52,9 +59,9 @@ final class MailLayout
             . '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:' . self::PAPER . '"><tr><td align="center" style="padding:24px 12px">'
             . '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px">'
             . '<tr><td align="center" style="padding:0 0 18px"><a href="' . self::esc(self::homeUrl()) . '"><img src="' . self::esc($logoUrl) . '" width="160" alt="Táborová jízda" style="display:block;width:160px;max-width:60%;height:auto;border:0"></a></td></tr>'
-            . '<tr><td><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>' . $stripe . '</tr></table></td></tr>'
-            . '<tr><td class="tj-card tj-mail" style="background:' . self::SURFACE . ';padding:32px 36px;font-family:' . self::FONT . ';font-size:16px;line-height:1.6;color:' . self::INK . '">' . $body . '</td></tr>'
-            . '<tr><td style="background:' . self::NIGHT . ';padding:24px 36px;font-family:' . self::FONT . ';font-size:14px;line-height:1.6;color:' . self::ON_NIGHT_MUTED . '">'
+            . '<tr><td><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>' . $strip . '</tr></table></td></tr>'
+            . '<tr><td class="tj-card tj-mail" style="background:' . self::SURFACE . ';border:3px solid ' . self::NIGHT . ';border-top:0;border-bottom:0;padding:32px 36px;font-family:' . self::FONT . ';font-size:16px;line-height:1.6;color:' . self::INK . '">' . $body . '</td></tr>'
+            . '<tr><td style="background:' . self::NIGHT . ';border:3px solid ' . self::NIGHT . ';padding:24px 36px;font-family:' . self::FONT . ';font-size:14px;line-height:1.6;color:' . self::ON_NIGHT_MUTED . '">'
             . self::footer($note)
             . '</td></tr></table></td></tr></table></body></html>';
     }
@@ -196,7 +203,7 @@ final class MailLayout
 
     private static function logoUrl(): string
     {
-        return self::imageUrl('logo_color_320.png');
+        return Home::logoUrl(self::imageUrl(''));
     }
 
     /** PNG, because mail clients do not show SVG. */
@@ -214,6 +221,18 @@ final class MailLayout
     {
         try {
             return Season::current()->contactEmail();
+        } catch (\Throwable) {
+            return '';
+        }
+    }
+
+    /** "Za tajemstvím Rychlých šípů 2027"; '' when the season cannot be read. */
+    private static function seasonName(): string
+    {
+        try {
+            $season = Season::current();
+
+            return trim(str_replace(' - ', ' – ', $season->title()) . ' ' . $season->year());
         } catch (\Throwable) {
             return '';
         }
