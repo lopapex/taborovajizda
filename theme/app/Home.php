@@ -304,13 +304,56 @@ final class Home
         ];
     }
 
-    /** @return WP_Post[] The head leader always opens the team list. */
+    /**
+     * Team groups in their fixed order, as patterns matched against the role.
+     * The kitchen tile takes the place of its group.
+     */
+    private const GROUPS = [
+        '/hlavní\s+vedoucí/u',
+        '/kuch/u',
+        '/zdravot/u',
+        '/fotograf/u',
+        '/vedoucí/u',
+    ];
+
+    /** Group index of the kitchen tile, see GROUPS. */
+    public const KITCHEN_GROUP = 1;
+
+    /**
+     * @return WP_Post[] Grouped by role in the order of GROUPS, someone with
+     * two roles in the later one; within a group in the order they were added.
+     */
     public static function people(): array
     {
-        $posts = self::posts('lide');
-        usort($posts, static fn (WP_Post $a, WP_Post $b): int => (int) str_contains($b->post_title, 'hlavní vedoucí') <=> (int) str_contains($a->post_title, 'hlavní vedoucí'));
+        $posts = self::posts('lide', ['orderby' => ['date' => 'ASC', 'ID' => 'ASC']]);
+        $groups = array_map(self::group(...), $posts);
+        array_multisort($groups, SORT_NUMERIC, array_keys($posts), $posts);
 
         return $posts;
+    }
+
+    /**
+     * Index of the person's group in GROUPS: the last one their role matches.
+     * Roles of no group follow, entries that are not a person close the list.
+     */
+    public static function group(WP_Post $post): int
+    {
+        $person = self::person($post);
+        if ($person['initials'] === null) {
+            return count(self::GROUPS) + 1;
+        }
+
+        $group = count(self::GROUPS);
+        $role = mb_strtolower($person['role']);
+        foreach (self::GROUPS as $index => $pattern) {
+            if (preg_match($pattern, $role)) {
+                $group = $index;
+                // "hlavní vedoucí" is not also an ordinary leader.
+                $role = preg_replace($pattern, '', $role);
+            }
+        }
+
+        return $group;
     }
 
     /**
