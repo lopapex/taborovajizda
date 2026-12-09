@@ -320,8 +320,7 @@ final class Home
     public const KITCHEN_GROUP = 1;
 
     /**
-     * @return WP_Post[] Grouped by role in the order of GROUPS, someone with
-     * two roles in the later one; within a group oldest date first, so a new one comes last (the old profiles' dates are set to keep their order).
+     * @return WP_Post[] Grouped by the first role in the order of GROUPS; within a group oldest date first, so a new one comes last (the old profiles' dates are set to keep their order).
      */
     public static function people(): array
     {
@@ -333,7 +332,8 @@ final class Home
     }
 
     /**
-     * Index of the person's group in GROUPS: the last one their role matches.
+     * Index of the person's group in GROUPS by the role named first:
+     * "vedoucí a fotografka" is a leader, "fotografka a vedoucí" a photographer.
      * Roles of no group follow, entries that are not a person close the list.
      */
     public static function group(WP_Post $post): int
@@ -344,12 +344,11 @@ final class Home
         }
 
         $group = count(self::GROUPS);
-        $role = mb_strtolower($person['role']);
+        $first = PHP_INT_MAX;
         foreach (self::GROUPS as $index => $pattern) {
-            if (preg_match($pattern, $role)) {
-                $group = $index;
-                // "hlavní vedoucí" is not also an ordinary leader.
-                $role = preg_replace($pattern, '', $role);
+            // At the same place the earlier group wins: "hlavní vedoucí" before "vedoucí".
+            if (preg_match($pattern, mb_strtolower($person['role']), $match, PREG_OFFSET_CAPTURE) && $match[0][1] < $first) {
+                [$group, $first] = [$index, $match[0][1]];
             }
         }
 
