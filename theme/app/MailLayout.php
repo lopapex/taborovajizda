@@ -139,7 +139,7 @@ final class MailLayout
             $icon = self::SOCIAL_ICONS[$label] ?? '';
             $icons .= $icon === ''
                 ? '<td style="padding:0 14px 0 0"><a href="' . self::esc($url) . '" style="color:' . self::ON_NIGHT . '">' . self::esc($label) . '</a></td>'
-                : '<td style="padding:0 9px 0 0"><a href="' . self::esc($url) . '" title="' . self::esc($label) . '"><img src="' . self::esc(self::imageUrl($icon)) . '" width="43" height="43" alt="' . self::esc($label) . '" style="display:block;width:43px;height:43px;border:0"></a></td>';
+                : '<td style="padding:0 9px 0 0"><a href="' . self::esc($url) . '" title="' . self::esc($label) . '"><img src="' . self::esc(self::iconUrl($icon)) . '" width="43" height="43" alt="' . self::esc($label) . '" style="display:block;width:43px;height:43px;border:0"></a></td>';
         }
         if ($icons !== '') {
             $html .= '<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:14px 0 2px"><tr>' . $icons . '</tr></table>';
@@ -240,6 +240,17 @@ final class MailLayout
     private static function imageUrl(string $file): string
     {
         return function_exists('get_theme_file_uri') ? get_theme_file_uri('/web_images/' . $file) : 'https://taborovajizda.cz/wp-content/themes/taborovajizda/web_images/' . $file;
+    }
+
+    /**
+     * A footer icon's address with a fingerprint of its content: Gmail's image proxy keeps a picture by its
+     * address, so a redrawn icon under the same name would stay old in every new e-mail.
+     */
+    private static function iconUrl(string $file): string
+    {
+        $hash = @md5_file(dirname(__DIR__) . '/web_images/' . $file);
+
+        return self::imageUrl($file) . ($hash ? '?v=' . substr($hash, 0, 8) : '');
     }
 
     private static function homeUrl(): string
