@@ -6,9 +6,13 @@ namespace TaborovaJizda\Theme\Forms;
 
 final class FormResponse
 {
+    /**
+     * Local sites only pretend to send. Stage runs the real path (external database
+     * and confirmation e-mail), so a registration tested there proves production.
+     */
     public function simulateLocally(string $type): void
     {
-        if (wp_get_environment_type() === 'production') {
+        if (in_array(wp_get_environment_type(), ['production', 'staging'], true)) {
             return;
         }
         // Siblings come as nested arrays; personal IDs and birth dates never reach the log.

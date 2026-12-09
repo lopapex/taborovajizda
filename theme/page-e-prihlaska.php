@@ -57,7 +57,7 @@ get_header();
 			<?php
 			$notice = match (true) {
 				! $acceptsRegistrations => '<p><strong>Přihlášky na ročník ' . esc_html((string) $season->year()) . ' jsou uzavřené.</strong> Termín dalšího ročníku zveřejníme na <a href="' . esc_url(home_url('/')) . '">hlavní stránce</a>.</p>'
-					. ($debugForm ? '<p class="tj-debug">Ladicí zobrazení: formulář je vidět jen mimo produkci (lokál a stage) a odeslání se pouze simuluje.</p>' : ''),
+					. ($debugForm ? '<p class="tj-debug">Ladicí zobrazení: formulář je vidět jen mimo produkci (lokál a stage). ' . (wp_get_environment_type() === 'staging' ? 'Odeslání zapíše přihlášku do databáze a pošle potvrzení jako na produkci.' : 'Odeslání se pouze simuluje.') . '</p>' : ''),
 				$season->isFull() => '<p><strong>Tábor je již obsazen.</strong> Přihlášku zařadíme na seznam náhradníků. Když se uvolní místo, ozveme se.</p>',
 				$remainingPlaces !== null && $remainingPlaces < 20 => '<p><strong>Tábor se rychle plní.</strong> Počet volných míst: ' . esc_html((string) $remainingPlaces) . '.</p>',
 				default => '',

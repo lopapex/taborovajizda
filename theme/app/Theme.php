@@ -41,7 +41,7 @@ final class Theme
         add_filter('wp_iframe_tag_add_loading_attr', static fn ($value) => is_front_page() ? 'lazy' : $value);
 
         if (wp_get_environment_type() !== 'production') {
-            add_filter('pre_wp_mail', static fn ($return) => $return ?? true);
+            add_filter('pre_wp_mail', [self::class, 'simulateMail']);
         }
 
         (new Forms())->register();
@@ -61,6 +61,12 @@ final class Theme
             (new RegistrationEmail())->register();
             (new Payment())->register();
         }
+    }
+
+    /** Outside production wp_mail only pretends to send (see the registration handler for stage's exception). */
+    public static function simulateMail(mixed $return): mixed
+    {
+        return $return ?? true;
     }
 
     public static function setup(): void

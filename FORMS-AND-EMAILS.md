@@ -99,13 +99,15 @@ Newsletter byl 12. 11. 2026 zrušen: web už adresy nesbírá, při publikaci ak
 
 ## LocalWP a stage
 
-V prostředí, jehož `wp_get_environment_type()` není `production`, se po stejné vstupní validaci:
+V prostředí `local` (a každém jiném kromě `production` a `staging`) se po stejné vstupní validaci:
 
 - nezapisuje do externí produkční databáze;
 - neposílají skutečné e-maily;
 - vrací simulovaný úspěšný výsledek a zapisuje diagnostiku do lokálního PHP logu.
 
-Stage musí mít `WP_ENVIRONMENT_TYPE` nastavený na `staging`. Jinak by se mohl chovat jako produkce.
+Stage (`staging`) zpracuje přihlášku stejně jako produkce, aby test na stage ověřil celou cestu před spuštěním ročníku: zapíše ji do sdílené externí databáze (ročník podle `externalSeasonKey` stage) a pošle skutečné potvrzení na zadaný e-mail s kopií na `contactEmail` (`RegistrationHandler` na chvíli vypne `Theme::simulateMail`). Ostatní e-maily (Pošta, Napsat rodičům, zkoušky) stage dál jen simuluje. Testovací přihlášky ze stage jsou v databázi jako skutečné, blokují stejné rodné číslo (chyba 5) a počítají se do sourozenců; před spuštěním ročníku je smažte (phpMyAdmin) a na stage jde testovat jen s připojenou databází přihlášek. QR kód v potvrzení ze stage se v poštovním klientu nemusí načíst, protože stage je za přihlašovací zdí WP Staging.
+
+Stage musí mít `WP_ENVIRONMENT_TYPE` nastavený na `staging`.
 
 V prostředích `local` a `staging` je přihláška vidět i při uzavřeném ročníku (ladicí zobrazení), aby šla otestovat; vypnout ji lze `define('TJ_DEBUG_REGISTRATION_CTA', false);`. Na stage formuláře odesílají na `/test/index.php/odeslat-dotaz/`, protože jiné cesty pod `/test/` obsluhuje produkční server.
 
@@ -115,7 +117,7 @@ V prostředích `local` a `staging` je přihláška vidět i při uzavřeném ro
 2. Zapsat jeho přidělené ID jako řetězec do `registration.externalSeasonKey`.
 3. Zkontrolovat `contactEmail`, `price.amount` a `price.siblingDiscount`.
 4. V E-mail po přihlášce na produkci v části Platba zkontrolovat účet a termín a platbu zapnout, až je účet připravený; zkontrolovat, že text má `{platba}` (jinak „Obnovit výchozí text“). Napsat rodičům má vlastní nastavení platby, předvyplněné z posledního rozesílání.
-5. Otestovat přihlášku mimo produkci v simulačním režimu.
+5. Otestovat přihlášku na stage (zapisuje do databáze a posílá potvrzení) a testovací řádky pak smazat.
 6. Po nasazení provést jednu kontrolovanou produkční přihlášku a ověřit databázový řádek i doručení zpráv.
 
 ## Ochrana osobních údajů v nástrojích
