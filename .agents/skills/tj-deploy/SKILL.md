@@ -53,7 +53,7 @@ When the user wants the next season live on production: mirror (stage → main P
 
 ### Season 2027 on production (prepared 8. 12. 2026, not launched)
 
-The split is merged: PR #32 made `main` identical to `stage` (season 2027, camp 9, `registration.status` `open`, binding reservation). Production still runs the 2026 theme (`releases/taborovajizda-theme-main-2026-12-06-b7896a13.zip`, the rollback). Uploading a `main` ZIP opens the 2027 registrations at once, so it happens only on the user's explicit request (planned with the announced start of registrations, 24. 12. 2026). Launch day:
+The split is merged: PR #32 made `main` identical to `stage` (season 2027, camp 9, `registration.status` `open`, binding reservation). Production still runs the 2026 theme. `main` is 2027, so a production fix before the launch goes on a branch from the 2026 production commit (cherry-pick from `stage`, keep only the fix, keep the 2026 look) and its ZIP is built from that branch with a scratch copy of the release script that accepts any local branch. Last one: `change/2026-12-09-poradi-lidi-prod` (team order), ZIP `releases/taborovajizda-theme-prod2026-2026-12-09-d0a96229.zip` — once uploaded, that is the rollback; before it, `releases/taborovajizda-theme-main-2026-12-06-b7896a13.zip`. Uploading a `main` ZIP opens the 2027 registrations at once, so it happens only on the user's explicit request (planned with the announced start of registrations, 24. 12. 2026). Launch day:
 
 1. **Branches still mirrored:** `git fetch -q origin; git diff origin/main stage --stat` is empty. If stage got more commits, mirror again (section 2) before building.
 2. **The user backs up production** (Backup Migration plugin) and keeps the rollback ZIP above.
