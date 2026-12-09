@@ -276,10 +276,6 @@ $newsSection = static function () use ($part, $year, $pinned, $plain): void {
 	<section class="tj-section tj:text-on-night tj:[--tj-band:var(--tj-color-night)] tj:[--tj-play:2.75rem]" aria-labelledby="archive-heading" data-post-content-url="<?php echo esc_url(Home::postContentUrl()); ?>">
 		<?php $part('section-heading', ['anchor' => 'minule-rocniky', 'id' => 'archive-heading', 'title' => 'Minulé ročníky', 'lead' => 'Každý rok jiný příběh. Pusťte si trailer a přečtěte si, jak to tehdy dopadlo.']); ?>
 		<div class="tj:relative tj:left-[calc(50%-50vw)] tj:mt-9 tj:w-screen">
-		<button class="tj:absolute tj:top-1/2 tj:right-3 tj:z-1 tj:grid tj:size-11 tj:-translate-y-1/2 tj:cursor-pointer tj:place-items-center tj:rounded-full tj:border-0 tj:bg-night tj:text-on-night tj:shadow-[0_0_0_1.5px_var(--tj-color-on-night-muted)] tj:nojs:hidden tj:motion-reduce:hidden" type="button" data-ticker-toggle aria-pressed="false" aria-label="Zastavit běžící názvy ročníků">
-			<span class="tj:flex tj:gap-[.25rem] tj:in-aria-pressed:hidden" aria-hidden="true"><span class="tj:h-[.9rem] tj:w-[.25rem] tj:rounded-[1px] tj:bg-current"></span><span class="tj:h-[.9rem] tj:w-[.25rem] tj:rounded-[1px] tj:bg-current"></span></span>
-			<svg class="tj:hidden tj:size-[.9rem] tj:in-aria-pressed:block" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 1.2v9.6a.6.6 0 0 0 .92.5l7.5-4.8a.6.6 0 0 0 0-1L2.92.7A.6.6 0 0 0 2 1.2Z" fill="currentColor"/></svg>
-		</button>
 		<div class="tj-ticker tj:font-film tj:text-[clamp(1.9rem,4vw,3rem)] tj:leading-none tj:tracking-[.03em] tj:text-sun tj:uppercase" aria-hidden="true">
 			<?php foreach ([0, 1] as $copy) : ?>
 				<ul>
@@ -290,13 +286,23 @@ $newsSection = static function () use ($part, $year, $pinned, $plain): void {
 			<?php endforeach; ?>
 		</div>
 		</div>
+		<?php // The strip moves by itself, so it has to be stoppable: a small button under its right end, off the titles. ?>
+		<div class="tj:mt-3 tj:flex tj:justify-end tj:nojs:hidden tj:motion-reduce:hidden">
+			<button class="tj-ticker-toggle tj:inline-flex tj:min-h-11 tj:cursor-pointer tj:items-center tj:gap-2 tj:rounded-full tj:border tj:border-on-night-muted/50 tj:bg-transparent tj:px-4 tj:text-[.9rem] tj:font-semibold tj:text-on-night" type="button" data-ticker-toggle aria-pressed="false" aria-label="Zastavit běžící názvy ročníků">
+				<span class="tj:flex tj:gap-[.2rem] tj:in-aria-pressed:hidden" aria-hidden="true"><span class="tj:h-[.75rem] tj:w-[.22rem] tj:rounded-[1px] tj:bg-current"></span><span class="tj:h-[.75rem] tj:w-[.22rem] tj:rounded-[1px] tj:bg-current"></span></span>
+				<svg class="tj:hidden tj:size-[.75rem] tj:in-aria-pressed:block" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 1.2v9.6a.6.6 0 0 0 .92.5l7.5-4.8a.6.6 0 0 0 0-1L2.92.7A.6.6 0 0 0 2 1.2Z" fill="currentColor"/></svg>
+				<span class="tj:in-aria-pressed:hidden">Zastavit</span><span class="tj:hidden tj:in-aria-pressed:inline">Spustit</span>
+			</button>
+		</div>
+		<?php // Every card spans two half columns, so the cards of a last row that is not full sit in the middle of it (centre: the classes in $lastRow), not at the left edge. ?>
 		<?php // Phones show the six latest seasons; the button reveals the rest and hides it again (a shared "#rocnik-…" link reveals it too). ?>
-		<ul class="tj-flow tj-tilt tj:m-0 tj:mt-10 tj:grid tj:list-none tj:grid-cols-2 tj:gap-x-5 tj:gap-y-8 tj:p-0 tj:md:grid-cols-3 tj:lg:grid-cols-4" id="rocniky" data-seasons data-dialog-sequence>
+		<?php $lastRow = 'tj:max-md:[&:nth-child(2n+1):last-child]:[grid-column:2/span_2] tj:md:max-lg:[&:nth-child(3n+1):last-child]:[grid-column:3/span_2] tj:md:max-lg:[&:nth-child(3n+1):nth-last-child(2)]:[grid-column:2/span_2] tj:lg:[&:nth-child(4n+1):last-child]:[grid-column:4/span_2] tj:lg:[&:nth-child(4n+1):nth-last-child(2)]:[grid-column:3/span_2] tj:lg:[&:nth-child(4n+1):nth-last-child(3)]:[grid-column:2/span_2]'; ?>
+		<ul class="tj-flow tj-tilt tj:m-0 tj:mt-10 tj:grid tj:list-none tj:grid-cols-4 tj:gap-x-5 tj:gap-y-8 tj:p-0 tj:md:grid-cols-6 tj:lg:grid-cols-8" id="rocniky" data-seasons data-dialog-sequence>
 			<?php foreach ($pastSeasons as $index => $past) :
 				$dialogId = 'rocnik-' . $past['year'];
 				$title = Home::dashes($past['title']);
 				?>
-				<li class="tj:min-w-0 <?php echo $index >= 6 ? 'tj:max-md:[html.js_[data-seasons]:not(.is-all)_&]:hidden' : ''; ?>">
+				<li class="tj:col-span-2 tj:min-w-0 <?php echo $lastRow; ?> <?php echo $index >= 6 ? 'tj:max-md:[html.js_[data-seasons]:not(.is-all)_&]:hidden' : ''; ?>">
 					<a class="tj:group tj:block tj:text-inherit tj:no-underline" href="#<?php echo esc_attr($dialogId); ?>" data-dialog-open="<?php echo esc_attr($dialogId); ?>" data-sequence-title="<?php echo esc_attr($past['year'] . ' – ' . $title); ?>">
 						<span class="tj-frame tj:relative tj:aspect-video tj:bg-night tj:shadow-deep">
 							<img src="<?php echo esc_url($youtubeThumbnail($past)); ?>" alt="" loading="lazy" width="480" height="270"<?php echo isset($past['thumbnailZoom']) ? ' style="scale:' . esc_attr((string) $past['thumbnailZoom']) . '"' : ''; ?>>
@@ -313,10 +319,10 @@ $newsSection = static function () use ($part, $year, $pinned, $plain): void {
 							$player($past, sprintf('Trailer tábora %d: %s', $past['year'], $title));
 							if ($past['posts']) : ?>
 								<h3 class="tj-h3 tj:mt-9 tj:mb-4">Články a fotografie</h3>
-								<div class="tj:border-t tj:border-ink/14" data-exclusive-accordion>
+								<div class="tj-articles tj:border-t tj:border-ink/14" data-exclusive-accordion>
 									<?php foreach ($past['posts'] as $post) : ?>
 										<details class="tj:group tj:scroll-mt-4 tj:border-b tj:border-ink/14" name="<?php echo esc_attr($dialogId . '-articles'); ?>">
-											<summary class="tj:flex tj:min-h-[56px] tj:cursor-pointer tj:list-none tj:items-center tj:gap-4 tj:py-3 tj:transition-colors tj:duration-150 tj:hover:text-link tj:[&::-webkit-details-marker]:hidden tj:after:mr-[.35rem] tj:after:size-[.55rem] tj:after:flex-none tj:after:rotate-45 tj:after:border-r-2 tj:after:border-b-2 tj:after:border-current tj:after:transition-[rotate] tj:after:duration-200 tj:group-open:after:rotate-[-135deg]"><span class="tj:flex-1 tj:leading-[1.3] tj:font-bold"><?php echo esc_html($plain(get_the_title($post))); ?></span><span class="tj:text-[.85rem] tj:whitespace-nowrap tj:text-muted tj:tabular-nums"><?php echo esc_html(get_the_date('j. n. Y', $post)); ?></span></summary>
+											<summary class="tj:flex tj:min-h-[56px] tj:cursor-pointer tj:list-none tj:items-center tj:gap-4 tj:py-3 tj:transition-colors tj:duration-150 tj:hover:text-link tj:[&::-webkit-details-marker]:hidden tj:after:mr-[.35rem] tj:after:size-[.55rem] tj:after:flex-none tj:after:rotate-45 tj:after:border-r-2 tj:after:border-b-2 tj:after:border-current tj:after:transition-[rotate] tj:after:duration-200 tj:group-open:after:rotate-[-135deg]"><span class="tj:flex-1 tj:leading-[1.3] tj:font-bold"><?php echo esc_html($plain(get_the_title($post))); ?></span><span class="tj-article-date tj:text-[.85rem] tj:whitespace-nowrap tj:text-muted tj:tabular-nums"><?php echo esc_html(get_the_date('j. n. Y', $post)); ?></span></summary>
 											<div class="tj-prose tj:pt-1 tj:pb-6 tj:text-[1rem]" data-article-body data-post-id="<?php echo esc_attr((string) $post->ID); ?>">
 												<p class="tj:js:in-[[data-article-body]:not([data-error])]:hidden"><a href="<?php echo esc_url(get_permalink($post)); ?>">Přečíst článek</a></p>
 											</div>

@@ -316,6 +316,9 @@ final class Home
         '/vedoucí/u',
     ];
 
+    /** Pages for the parents; their dialog is headed "Pro rodiče". */
+    private const PARENTS_PAGES = ['informace-pro-rodice', 'obsah-taboroveho-kufru', 'podminky-prihlasky', 'dokumenty'];
+
     /** Group index of the kitchen tile, see GROUPS. */
     public const KITCHEN_GROUP = 1;
 
@@ -486,8 +489,10 @@ final class Home
         $lead = has_post_thumbnail($post) && ! str_contains($content, '<img')
             ? '<figure class="tj:m-0 tj:mb-6 tj:[&_img]:block tj:[&_img]:h-auto tj:[&_img]:w-full tj:[&_img]:rounded-2xl" data-zoom>' . get_the_post_thumbnail($post, 'large') . '</figure>'
             : '';
+        // Every dialog names where it belongs above its title, pages too, so the title starts at the same height everywhere.
         $meta = match (true) {
-            $post->post_type !== 'post' => '',
+            $post->post_type === 'page' && in_array($post->post_name, self::PARENTS_PAGES, true) => 'Pro rodiče',
+            $post->post_type !== 'post' => 'Táborová jízda',
             has_category('taborove_aktivity', $post) => 'Program tábora',
             // A date never wraps (non-breaking spaces), also in the dialog header next to its buttons.
             default => str_replace(' ', "\u{00A0}", get_the_date('', $post)),

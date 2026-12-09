@@ -445,6 +445,159 @@
   box-shadow: 0.2rem 0.2rem 0 var(--tj-ink);
 }
 
+/*
+ * A trailer's play badge is a yellow inked sticker "▶ Přehrát" in the lower left corner: big enough to read as the
+ * thing to press, and off the middle, where the trailers' own title cards are.
+ */
+.season-2027 .youtube-player .play {
+  inset: auto auto 0.9rem 0.9rem;
+  display: flex;
+  width: auto;
+  height: auto;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.45rem 1rem 0.4rem 0.8rem;
+  border: 3px solid var(--tj-ink);
+  border-radius: 0.3rem;
+  box-shadow: 0.25rem 0.25rem 0 var(--tj-ink);
+  color: var(--tj-color-ink);
+  font-family: Bangers, var(--tj-font-heading);
+  font-weight: 400;
+  font-synthesis: none;
+  font-size: clamp(1.05rem, 2.4vw, 1.35rem);
+  letter-spacing: 0.04em;
+  line-height: 1;
+  rotate: -2deg;
+  text-transform: uppercase;
+  translate: none;
+  transition: translate 0.15s var(--tj-ease-out), box-shadow 0.15s var(--tj-ease-out);
+}
+
+.season-2027 .youtube-player .play::before {
+  margin: 0;
+  border-block-width: 0.5rem;
+  border-left-width: 0.8rem;
+  border-left-color: var(--tj-color-ink);
+}
+
+.season-2027 .youtube-player .play::after {
+  content: "Přehrát";
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .season-2027 .youtube-player__button:hover .play {
+    box-shadow: 0.1rem 0.1rem 0 var(--tj-ink);
+    scale: none;
+    translate: 0.15rem 0.15rem;
+  }
+}
+
+/* The film strip's stop button under the strip is a small yellow-outlined caption in the comic face; it fills on hover. */
+.season-2027 .tj-ticker-toggle {
+  border: 2px solid var(--tj-color-sun);
+  border-radius: 0.3rem;
+  color: var(--tj-color-sun);
+  font-family: Bangers, var(--tj-font-heading);
+  font-size: 1.05rem;
+  font-synthesis: none;
+  font-weight: 400;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .season-2027 .tj-ticker-toggle:hover {
+    background: var(--tj-color-sun);
+    color: var(--tj-color-ink);
+  }
+}
+
+/* A past season's articles are small inked panels like the parents' questions: the open one has its title on a yellow strip. */
+.season-2027 .tj-articles {
+  border-top: 0;
+}
+
+.season-2027 .tj-articles > details {
+  margin-bottom: 0.5rem;
+  border: 2px solid var(--tj-ink);
+  border-radius: 0.25rem;
+  background: var(--tj-color-surface);
+}
+
+.season-2027 .tj-articles > details[open] {
+  border-width: 2.5px;
+  box-shadow: 0.2rem 0.2rem 0 var(--tj-ink);
+}
+
+.season-2027 .tj-articles summary {
+  min-height: 3.1rem;
+  padding: 0.55rem 0.85rem 0.55rem 1rem;
+  transition: background-color 0.15s ease;
+}
+
+.season-2027 .tj-articles summary::after {
+  border-width: 0 3px 3px 0;
+}
+
+.season-2027 .tj-articles details[open] summary {
+  border-bottom: 2.5px solid var(--tj-ink);
+  background: var(--tj-color-sun);
+  color: var(--tj-color-ink);
+}
+
+/* The date is a small stamp on the strip. */
+.season-2027 .tj-article-date {
+  padding: 0.15rem 0.45rem;
+  border: 1.5px solid var(--tj-ink);
+  border-radius: 0.2rem;
+  background: var(--tj-color-white);
+  color: var(--tj-color-ink);
+  font-weight: 600;
+}
+
+.season-2027 .tj-articles [data-article-body] {
+  padding-inline: 1rem;
+  padding-top: 1rem;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .season-2027 .tj-articles details:not([open]) summary:hover {
+    background: var(--tj-color-sun-light);
+    color: var(--tj-color-ink);
+  }
+}
+
+/* While an article loads, it says so in a speech bubble. */
+.season-2027 .tj-loading {
+  position: relative;
+  display: inline-block;
+  margin-block: 0.25rem 1.1rem;
+  padding: 0.5rem 0.95rem;
+  border: 2px solid var(--tj-ink);
+  border-radius: 1.2rem;
+  background: var(--tj-color-white);
+  color: var(--tj-color-ink);
+  font-family: Bangers, var(--tj-font-heading);
+  font-weight: 400;
+  font-synthesis: none;
+  letter-spacing: 0.03em;
+}
+
+.season-2027 .tj-loading::after {
+  position: absolute;
+  bottom: -0.6rem;
+  left: 1.4rem;
+  width: 0.9rem;
+  height: 0.9rem;
+  border-right: 2px solid var(--tj-ink);
+  border-bottom: 2px solid var(--tj-ink);
+  background: var(--tj-color-white);
+  content: "";
+  rotate: 45deg;
+  skew: -12deg -12deg;
+}
+
 /* Dialogs are one big panel over a dotted shade; their photos, buttons and the steps at the bottom are inked as well. */
 .season-2027 .tj-dialog {
   border: 3px solid var(--tj-ink);
@@ -1142,4 +1295,117 @@ html:has(> body.season-2027) {
   .season-2027 [aria-labelledby="hero-title"] .tj-btn:not(.tj-btn-quiet) {
     animation: tj-pop 0.42s ease-out 0.85s both;
   }
+}
+
+/*
+ * Headings inside articles and dialogs are in the comic face like the dialog's own title, a step smaller, with a short
+ * yellow stroke under them. Sizes picked in the editor ("large" …) are evened out, so a page's headings never outgrow
+ * the dialog title above them.
+ */
+.season-2027 .tj-prose :is(h2, h3, h4) {
+  font-family: Bangers, var(--tj-font-heading);
+  font-synthesis: none;
+  font-weight: 400;
+  letter-spacing: 0.03em;
+  line-height: 1.1;
+}
+
+.season-2027 .tj-prose :is(h2, h3, h4)::after {
+  display: block;
+  width: 2.5rem;
+  height: 0.22rem;
+  margin-top: 0.35rem;
+  border-radius: 1px;
+  background: var(--tj-color-sun);
+  box-shadow: 0.12rem 0.12rem 0 var(--tj-ink);
+  content: "";
+}
+
+.season-2027 .tj-prose h2,
+.season-2027 .tj-prose h2[class*="-font-size"] {
+  font-size: 1.65rem !important;
+}
+
+.season-2027 .tj-prose h3,
+.season-2027 .tj-prose h3[class*="-font-size"] {
+  font-size: 1.4rem !important;
+}
+
+.season-2027 .tj-prose h4,
+.season-2027 .tj-prose h4[class*="-font-size"] {
+  font-size: 1.15rem !important;
+}
+
+/* The photo viewer: the photo is an inked panel and the buttons are the dialogs' inked buttons, over the dotted shade. */
+.season-2027 .tj-lightbox {
+  background:
+    radial-gradient(circle, rgb(255 255 255 / 0.07) 1.3px, transparent 1.9px) 0 0 / 7px 7px,
+    color-mix(in srgb, var(--tj-color-night) 95%, transparent);
+}
+
+/* On the dark shade the photo is a paper-edged panel with a yellow shadow, like the past seasons' cards on the night band. */
+.season-2027 .tj-lightbox img {
+  border: 3px solid var(--tj-color-surface);
+  border-radius: 0.25rem;
+  box-shadow: 0.5rem 0.5rem 0 var(--tj-color-sun);
+}
+
+.season-2027 .tj-lightbox .tj-arrow,
+.season-2027 .tj-lightbox [data-dir="close"] {
+  border: 2.5px solid var(--tj-ink);
+  border-radius: 0.3rem;
+  background: var(--tj-color-surface);
+  color: var(--tj-ink);
+  box-shadow: 0.2rem 0.2rem 0 var(--tj-color-sun);
+}
+
+.season-2027 .tj-lightbox .tj-arrow:active {
+  box-shadow: 0 0 0 var(--tj-color-sun);
+  transform: translate(0.2rem, 0.2rem);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .season-2027 .tj-lightbox .tj-arrow:hover {
+    background: var(--tj-color-sun);
+  }
+}
+
+/* "3 / 12" under the photo is a small inked label. */
+.season-2027 .tj-lightbox p {
+  padding: 0.15rem 0.55rem 0.05rem;
+  border: 2px solid var(--tj-ink);
+  border-radius: 0.2rem;
+  background: var(--tj-color-surface);
+  color: var(--tj-ink);
+  font-family: Bangers, var(--tj-font-heading);
+  font-weight: 400;
+  letter-spacing: 0.06em;
+}
+
+.season-2027 .tj-lightbox figcaption {
+  color: var(--tj-color-on-night);
+}
+
+.season-2027 .tj-lightbox p:empty {
+  display: none;
+}
+
+/*
+ * A list the editor marked red ("Extra potřeby" in the packing list, the must-haves before leaving) is a yellow inked
+ * note box, the comic's way of saying "don't forget". Its item sizes are evened to a slightly larger text.
+ */
+.season-2027 .tj-prose ul.has-vivid-red-color {
+  margin-inline: 0;
+  padding: 0.85rem 1.1rem 0.85rem 2.3rem;
+  border: 2.5px solid var(--tj-ink);
+  border-radius: 0.25rem;
+  background: var(--tj-color-sun-light);
+  box-shadow: 0.25rem 0.25rem 0 var(--tj-ink);
+  color: var(--tj-color-ink) !important;
+  rotate: -0.6deg;
+}
+
+.season-2027 .tj-prose ul.has-vivid-red-color li,
+.season-2027 .tj-prose ul.has-vivid-red-color li[style*="font-size"] {
+  font-size: 1.1rem !important;
 }

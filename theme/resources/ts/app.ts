@@ -293,7 +293,7 @@ function initialiseSeasons(): void {
     sync();
   }
   const toggle = $<HTMLButtonElement>('[data-ticker-toggle]');
-  const ticker = toggle?.parentElement && $('.tj-ticker', toggle.parentElement);
+  const ticker = toggle && $('.tj-ticker', toggle.closest('section') ?? document);
   if (!toggle || !ticker) return;
   toggle.addEventListener('click', () => {
     const paused = ticker.classList.toggle('is-paused');
@@ -345,7 +345,7 @@ function initialiseSeasonArticles(): void {
       body.dataset.loaded = 'loading';
       const fallback = body.innerHTML;
       body.setAttribute('aria-busy', 'true');
-      body.innerHTML = '<p class="tj:text-muted">Načítám článek…</p>';
+      body.innerHTML = '<p class="tj-loading tj:text-muted">Načítám článek…</p>';
       try {
         body.innerHTML = (await fetchContent(endpoint, `id=${encodeURIComponent(body.dataset.postId ?? '')}`)).html || '';
         if (!body.innerHTML) throw new Error('empty');
