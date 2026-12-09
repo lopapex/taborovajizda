@@ -77,6 +77,22 @@ final class Home
         return preg_replace(['/ - /u', '/(?<=\d)-(?=\d)/u'], [' – ', "–\u{2060}"], $text) ?? $text;
     }
 
+    /** "248 dní", "3 dny", "1 den". */
+    public static function days(int $days): string
+    {
+        return $days . "\u{00A0}" . self::dayWord($days);
+    }
+
+    /** The noun after a number of days: "den", "dny" or "dní" (the same rule as initialiseCountdown in app.ts). */
+    public static function dayWord(int $days): string
+    {
+        return match (true) {
+            $days === 1 => 'den',
+            $days >= 2 && $days <= 4 => 'dny',
+            default => 'dní',
+        };
+    }
+
     /** The homepage h1 says what the site is; the season name lives in the hero stamp. */
     public static function heroTitle(Season $season): string
     {

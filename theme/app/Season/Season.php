@@ -9,6 +9,8 @@ use JsonSerializable;
 
 final class Season implements JsonSerializable
 {
+    /** Buses leave at 8:00 on the start day; the homepage countdown runs to then. */
+    private const DEPARTURE = '08:00:00';
     private const REGISTRATION_STATUSES = ['hidden', 'coming-soon', 'open', 'full', 'closed'];
     private static ?self $current = null;
     private static ?string $configurationPath = null;
@@ -247,6 +249,24 @@ final class Season implements JsonSerializable
     public function acceptsRegistrations(?DateTimeImmutable $today = null): bool
     {
         return in_array($this->registrationStatus(), ['open', 'full'], true) && ! $this->hasEnded($today);
+    }
+
+    /**
+     * The moment the homepage countdown runs to (the start day at the departure time, 8:00 local time), only while registrations are
+     * open (or full) and that moment is still ahead: it disappears when the camp leaves and comes back with the next
+     * season's registrations.
+     */
+    public function countdownTarget(?DateTimeImmutable $now = null): ?DateTimeImmutable
+    {
+        $start = $this->startDate();
+        $timezone = function_exists('wp_timezone') ? wp_timezone() : new \DateTimeZone('Europe/Prague');
+        $now ??= new DateTimeImmutable('now', $timezone);
+        if (! $start || ! $this->acceptsRegistrations($now)) {
+            return null;
+        }
+
+        $target = new DateTimeImmutable($start->format('Y-m-d') . ' ' . self::DEPARTURE, $timezone);
+        return $target > $now ? $target : null;
     }
 
     public function registrationStatus(): string

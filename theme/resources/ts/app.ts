@@ -303,6 +303,44 @@ function initialiseSeasons(): void {
 }
 
 /** Accordions where only one item may be open (FAQ, past season articles). */
+/**
+ * The hero countdown to the departure (front-page.php): ticks every second from the visitor's clock, so a cached page
+ * stays right, and removes itself at zero. The word after the days follows the number like Home::dayWord().
+ */
+function initialiseCountdown(): void {
+  const boxes = [...document.querySelectorAll<HTMLElement>('[data-countdown]')];
+  const target = Date.parse(boxes[0]?.dataset.countdown ?? '');
+  if (!boxes.length || Number.isNaN(target)) return;
+
+  const pad = (value: number) => String(value).padStart(2, '0');
+  const set = (el: Element | null, text: string) => {
+    if (el && el.textContent !== text) el.textContent = text;
+  };
+  const tick = (): void => {
+    const left = Math.floor((target - Date.now()) / 1000);
+    if (left <= 0) {
+      boxes.forEach((box) => box.remove());
+      window.clearInterval(timer);
+      return;
+    }
+    const days = Math.floor(left / 86400);
+    const values: Record<string, string> = {
+      d: String(days),
+      h: pad(Math.floor((left % 86400) / 3600)),
+      m: pad(Math.floor((left % 3600) / 60)),
+      s: pad(left % 60),
+    };
+    for (const box of boxes) {
+      for (const el of box.querySelectorAll<HTMLElement>('[data-countdown-unit]')) {
+        set(el, values[el.dataset.countdownUnit ?? ''] ?? '');
+      }
+      set(box.querySelector('[data-countdown-word]'), days === 1 ? 'den' : days >= 2 && days <= 4 ? 'dny' : 'dní');
+    }
+  };
+  const timer = window.setInterval(tick, 1000);
+  tick();
+}
+
 function initialiseExclusiveDetails(): void {
   $$('[data-exclusive-details], [data-exclusive-accordion]').forEach((group) => {
     const items = $$<HTMLDetailsElement>('details', group);
@@ -1346,6 +1384,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initialiseSocialRail();
   initialiseNewsBadge();
   initialiseSeasons();
+  initialiseCountdown();
   initialiseExclusiveDetails();
   initialiseSeasonArticles();
   initialiseLightbox();

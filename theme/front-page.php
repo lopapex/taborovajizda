@@ -88,13 +88,44 @@ $newsSection = static function () use ($part, $year, $pinned, $plain): void {
 	</section>
 	<?php
 };
+// The countdown to the departure, from the opening of registrations (Season::countdownTarget). Wide screens: a
+// narration box on the picture's plain red. Phones: a row of the facts under the button (template-parts/facts.php),
+// where the date is, because the picture is too small for a box there. The page may come from a cache, so
+// initialiseCountdown counts again from the visitor's clock every second and removes both at zero.
+$countdown = null;
+if ($countdownTarget = $season->countdownTarget()) {
+	$left = max(0, $countdownTarget->getTimestamp() - time());
+	$countdown = [
+		'target' => $countdownTarget->format(DATE_ATOM),
+		'days' => intdiv($left, 86400),
+		'clock' => ['h' => intdiv($left % 86400, 3600), 'm' => intdiv($left % 3600, 60), 's' => $left % 60],
+	];
+}
+$countdownClock = static fn (array $clock): string => implode(':', array_map(
+	static fn (string $unit, int $value): string => '<span data-countdown-unit="' . esc_attr($unit) . '">' . esc_html(str_pad((string) $value, 2, '0', STR_PAD_LEFT)) . '</span>',
+	array_keys($clock),
+	$clock,
+));
 ?>
 <main id="main-content">
 	<?php // Fills the first screen (viewport minus the header, plus the part the next band's curve covers); the illustration takes whatever height the text leaves. ?>
 	<section class="tj:flex tj:min-h-[calc(100svh-4.5rem+clamp(1.5rem,4vw,3.25rem))] tj:flex-col tj:bg-night tj:text-on-night" aria-labelledby="hero-title">
 		<?php // The whole illustration always stays visible: the stage around it takes the colours of its edges, and once it is as tall as the picture the text below takes the rest of the screen. ?>
-		<div class="tj-hero-stage tj:grid tj:min-h-[clamp(8rem,26vw,22rem)] tj:flex-1 tj:place-items-center tj:overflow-hidden">
+		<div class="tj-hero-stage tj:relative tj:grid tj:min-h-[clamp(8rem,26vw,22rem)] tj:flex-1 tj:place-items-center tj:overflow-hidden">
 			<div class="tj-hero-art" role="img" aria-label="<?php echo esc_attr(sprintf('Ilustrace ročníku %d: %s', $year, Home::dashes($season->title()))); ?>"></div>
+			<?php if ($countdown) : ?>
+				<div class="tj-countdown tj-countdown-stage" data-countdown="<?php echo esc_attr($countdown['target']); ?>">
+					<p class="tj-countdown-label">Do odjezdu zbývá</p>
+					<p class="tj-countdown-time" aria-hidden="true">
+						<b class="tj-countdown-days" data-countdown-unit="d"><?php echo esc_html((string) $countdown['days']); ?></b>
+						<span class="tj-countdown-rest">
+							<span class="tj-countdown-word" data-countdown-word><?php echo esc_html(Home::dayWord($countdown['days'])); ?></span>
+							<span class="tj-countdown-clock"><?php echo $countdownClock($countdown['clock']); // phpcs:ignore WordPress.Security.EscapeOutput -- escaped inside ?></span>
+						</span>
+					</p>
+					<p class="tj:sr-only"><?php echo esc_html(sprintf('Do odjezdu na tábor zbývá %s.', Home::days($countdown['days']))); ?></p>
+				</div>
+			<?php endif; ?>
 		</div>
 		<div class="tj-container tj:relative tj:grid tj:grow-[.001] tj:content-start tj:gap-x-16 tj:gap-y-7 tj:pt-[clamp(2.75rem,5vw,3.75rem)] tj:pb-[clamp(5rem,10vw,8rem)] tj:min-[60rem]:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] tj:min-[60rem]:grid-rows-[auto_1fr]">
 			<p class="tj-season-name tj:absolute tj:top-0 tj:left-0 tj:-translate-y-[62%]"><span><?php echo esc_html(Home::dashes($season->title()) . ' ' . $year); ?></span></p>
@@ -108,7 +139,7 @@ $newsSection = static function () use ($part, $year, $pinned, $plain): void {
 			</div>
 			<?php // Phones: the buttons come before the facts, so the main action stays on the first screen. ?>
 			<div class="tj-enter tj:flex tj:min-w-0 tj:flex-col tj:min-[60rem]:col-start-2 tj:min-[60rem]:row-span-2 tj:min-[60rem]:row-start-1 tj:min-[60rem]:pt-2">
-				<?php $part('facts', ['facts' => Home::facts($season, true), 'map' => $map['google'], 'sibling' => $season->siblingDiscount() > 0 ? $season->formattedSiblingPrice() : null]); ?>
+				<?php $part('facts', ['facts' => Home::facts($season, true), 'map' => $map['google'], 'sibling' => $season->siblingDiscount() > 0 ? $season->formattedSiblingPrice() : null, 'countdown' => $countdown, 'clock' => $countdownClock]); ?>
 				<div class="tj:mt-7 tj:flex tj:flex-wrap tj:gap-3 tj:max-[60rem]:order-first tj:max-[60rem]:mt-0 tj:max-[60rem]:mb-8">
 					<?php if ($registers || $debugCta) : ?>
 						<a class="tj-btn <?php echo $debugCta ? 'tj-debug' : ''; ?>" href="<?php echo esc_url(Home::registrationUrl()); ?>"><?php echo esc_html(Home::registrationCta($season)); ?></a>

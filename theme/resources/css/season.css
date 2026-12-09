@@ -1409,3 +1409,127 @@ html:has(> body.season-2027) {
 .season-2027 .tj-prose ul.has-vivid-red-color li[style*="font-size"] {
   font-size: 1.1rem !important;
 }
+
+/*
+ * The countdown to the departure (front-page.php, initialiseCountdown). The days are the news, big; the hours,
+ * minutes and seconds tick quietly under the word "dní" as a clock, so the seconds do not pull the eye from the
+ * button. Each pair of clock digits has a fixed width: the box never twitches with the seconds.
+ * Wide screens only: on the picture's plain red, top left. Phones show it as a row of the facts (facts.php).
+ */
+.tj-countdown {
+  width: fit-content;
+  padding: 0.55em 0.95em 0.65em;
+  border-radius: 0.75rem;
+  background: var(--tj-color-sun);
+  color: var(--tj-color-night);
+  font-size: clamp(0.8rem, 1.2vw, 1.1rem);
+  line-height: 1;
+}
+
+.tj-countdown p {
+  margin: 0;
+}
+
+.tj-countdown-label {
+  font-size: 0.9em;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.tj-countdown-time {
+  display: flex;
+  align-items: center;
+  gap: 0.3em;
+  margin-top: 0.25em !important;
+}
+
+.tj-countdown-days {
+  font-size: 3.2em;
+  line-height: 0.9;
+}
+
+.tj-countdown-rest {
+  display: grid;
+  gap: 0.15em;
+}
+
+.tj-countdown-word {
+  font-size: 1.35em;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.tj-countdown-clock {
+  display: flex;
+  font-size: 1.05em;
+  font-weight: 700;
+}
+
+.tj-countdown-clock span {
+  width: 1.3em;
+  text-align: center;
+}
+
+.tj-countdown-stage {
+  position: absolute;
+  top: clamp(1rem, 5%, 2.75rem);
+  left: clamp(1rem, 3vw, 3rem);
+  z-index: 1;
+}
+
+@media (max-width: 59.999rem) {
+  .tj-countdown-stage {
+    display: none;
+  }
+}
+
+/* The same pop as the sign-up button, one beat after it (arrow, button, countdown), so the button is seen first. */
+@media (prefers-reduced-motion: no-preference) {
+  .tj-countdown {
+    animation: tj-pop 0.42s ease-out 1.3s both;
+  }
+}
+
+/*
+ * 2027: a comic narration box ("Meanwhile…"): nobody in the picture says it. Cream paper and ink like the dialogs, the
+ * days in the pennant's red, tilted like the season arrow. Yellow stays the colour of the sign-up button.
+ */
+.season-2027 .tj-countdown {
+  border: 2.5px solid var(--tj-ink);
+  border-radius: 0.15rem;
+  background: var(--tj-color-surface);
+  color: var(--tj-ink);
+  box-shadow: 0.25rem 0.25rem 0 var(--tj-ink);
+  rotate: -1.5deg;
+}
+
+.season-2027 :is(.tj-countdown-label, .tj-countdown-days, .tj-countdown-word, .tj-countdown-clock) {
+  font-family: Bangers, var(--tj-font-heading);
+  font-synthesis: none;
+  font-weight: 400;
+  letter-spacing: 0.05em;
+}
+
+.season-2027 .tj-countdown-label {
+  font-size: 1.1em;
+}
+
+.season-2027 .tj-countdown-days {
+  color: var(--tj-flag-deep);
+  font-size: 3.7em;
+  letter-spacing: 0.02em;
+}
+
+.season-2027 .tj-countdown-word {
+  font-size: 1.5em;
+}
+
+.season-2027 .tj-countdown-clock {
+  color: color-mix(in srgb, var(--tj-ink) 72%, transparent);
+  font-size: 1.2em;
+}
+
+.season-2027 .tj-countdown-clock span {
+  width: 1.15em;
+}
