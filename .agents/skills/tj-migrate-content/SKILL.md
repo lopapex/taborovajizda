@@ -277,3 +277,7 @@ Stage and production: upload the theme with the date-ascending order, then run `
 The group comes from the role named first in the title. Elen Cholevová's title became „Elen Cholevová (vedoucí a fotografka)“ (was „fotografka a vedoucí“), local, stage and production, 9. 12. 2026; slug unchanged.
 
 Console scripts here are written for pasting by hand and ask with `window.confirm`. Claude runs them itself in the user's Chrome (`$tj-deploy` section 6) with the confirm stripped, since a dialog freezes the browser extension.
+
+## Packing list year and the climbing title (9. 12. 2026)
+
+Local, stage and production, done 9. 12. 2026 (Claude, REST in the user's Chrome): page `obsah-taboroveho-kufru` „<strong>2026:</strong> Bílé tričko“ → „<strong>2027:</strong> Bílé tričko“ in the red "Extra potřeby" list (the 2027 look shows red-marked lists as a yellow note box); post `horolezectvi` title „Horolezectví“ without the quotes. Change the year again at the next season migration.
