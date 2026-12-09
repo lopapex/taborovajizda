@@ -15,7 +15,7 @@ Na produkci má být `externalSeasonKey` nastaven explicitně. Hodnota `null` po
 
 ## Elektronická přihláška
 
-Jedna přihláška může mít víc dětí: tlačítko „+ Přidat sourozence“ v prvním kroku přidá další kartu dítěte (jméno, příjmení, narození, rodné číslo, stan, nástup, výstup), kolikrát je potřeba (nejvýš 10 dětí); zdravotní potřeby má každé dítě vlastní v kroku Zdraví a kontrola je vypíše všechny. Adresa a kontakt jsou společné. Bez JavaScriptu formulář přihlásí jedno dítě. Sourozenci se posílají jako `sourozenci[n][…]`.
+Jedna přihláška může mít víc dětí: tlačítko „+ Přidat sourozence“ v prvním kroku přidá další kartu dítěte (jméno, příjmení, narození, rodné číslo, stan, nástup, výstup), kolikrát je potřeba (nejvýš 10 dětí); zdravotní potřeby má každé dítě vlastní v kroku Zdraví a kontrola je vypíše všechny. Adresa a kontakt jsou společné. Bez JavaScriptu formulář přihlásí jedno dítě. Sourozenci se posílají jako `sourozenci[n][…]`. Tlačítko „Závazně přihlásit“ přihlášku hned neodešle: otevře potvrzovací okno (`#potvrzeni-prihlasky`, `initialiseRegistrationConfirm`) se jmény dětí a e-mailem pro potvrzení (tučně, každé jméno i e-mail se zalomí jen celé, s čárkou nebo tečkou) a teprve jeho tlačítko formulář odešle; „Zpět ke kontrole“, křížek, Esc i klik vedle okno zavřou. Bez JavaScriptu se okno neukáže a formulář se odešle rovnou.
 
 1. Handler ověří nonce, adresu, e-mail a u každého dítěte povinná pole a rodné číslo; stejné rodné číslo dvakrát v jedné přihlášce odmítne (chyba 16).
 2. Podle `externalSeasonKey` načte ročník z tabulky `tabory`.

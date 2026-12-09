@@ -1375,6 +1375,65 @@ function initialiseRegistrationSteps(): void {
   show(0, false);
 }
 
+/**
+ * A binding registration is sent only after a last confirmation in a dialog that
+ * names the children and the e-mail for the confirmation. Runs after the steps'
+ * own submit check, so an invalid form goes back to its step instead.
+ */
+function initialiseRegistrationConfirm(): void {
+  const form = $<HTMLFormElement>('[data-registration-form]');
+  const dialog = $<HTMLDialogElement>('[data-registration-confirm]');
+  const confirm = dialog && $<HTMLButtonElement>('[data-confirm-submit]', dialog);
+  if (!form || !dialog || !confirm) return;
+  let confirmed = false;
+  const text = (selector: string) => $<HTMLInputElement>(selector, form)?.value.trim() ?? '';
+  const names = () => {
+    const first = `${text('[name="jmeno"]')} ${text('[name="prijmeni"]')}`.trim();
+    const siblings = $$<HTMLInputElement>('[name^="sourozenci["][name$="[jmeno]"]', form).map((field) => {
+      const surname = $<HTMLInputElement>(`[name="${field.name.replace('[jmeno]', '[prijmeni]')}"]`, form)?.value.trim() ?? '';
+      return `${field.value.trim()} ${surname}`.trim();
+    }).filter(Boolean);
+    // "Anna Nová, Petr Nový a Ema Nová.": every name in bold and on one line with its comma or the full stop.
+    return [first, ...siblings].flatMap((name, index, all) => {
+      const last = index === all.length - 1;
+      const holder = document.createElement('span');
+      holder.className = 'tj:inline-block tj:max-w-full tj:wrap-anywhere';
+      const strong = document.createElement('strong');
+      strong.textContent = name;
+      holder.append(strong, last ? '.' : index === all.length - 2 ? '' : ',');
+      return index === 0 ? [holder] : [last ? ' a ' : ' ', holder];
+    });
+  };
+
+  form.addEventListener('submit', (event) => {
+    if (event.defaultPrevented || confirmed) return;
+    event.preventDefault();
+    const children = $('[data-confirm-children]', dialog);
+    const email = $('[data-confirm-email]', dialog);
+    children?.replaceChildren(...names());
+    if (email) email.textContent = text('[name="kontakt_email"]');
+    confirm.textContent = $<HTMLButtonElement>('button[type="submit"]', form)?.textContent ?? 'Závazně přihlásit';
+    dialog.scrollTop = 0;
+    dialog.showModal();
+    lockScroll();
+    confirm.focus();
+  });
+  confirm.addEventListener('click', () => {
+    // One registration per click: the button stays off while the page leaves.
+    confirmed = true;
+    confirm.disabled = true;
+    confirm.textContent = 'Odesílám…';
+    form.submit();
+  });
+  // Back from the result page restores this page from the cache: the button works again.
+  window.addEventListener('pageshow', (event) => {
+    if (!event.persisted) return;
+    confirmed = false;
+    confirm.disabled = false;
+    if (dialog.open) dialog.close();
+  });
+}
+
 document.addEventListener('DOMContentLoaded', () => {
   initialiseMobileMenu();
   initialiseNavScrollSpy();
@@ -1396,5 +1455,6 @@ document.addEventListener('DOMContentLoaded', () => {
   initialisePersonalIdValidation();
   initialiseSiblings();
   initialiseRegistrationSteps();
+  initialiseRegistrationConfirm();
   $$('.youtube-player').forEach(createYouTubePreview);
 });

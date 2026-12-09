@@ -183,6 +183,27 @@ get_header();
 					<?php $stepNav(true, 'Závazně přihlásit dítě', 'submit'); ?>
 				</fieldset>
 			</form>
+			<?php
+			// Last word before a binding registration (initialiseRegistrationConfirm): who is registered and where the confirmation goes.
+			// Without JavaScript it never opens and the form sends straight away.
+			get_template_part('template-parts/dialog', null, [
+				'id' => 'potvrzeni-prihlasky',
+				'meta' => 'Přihláška',
+				'title' => 'Odeslat přihlášku?',
+				'close' => 'Zpět ke kontrole',
+				'attributes' => ' data-registration-confirm',
+				'content' => static function () use ($reservation): void {
+					?>
+					<p class="tj:m-0 tj:text-[1.1rem] tj:leading-normal"><?php // Names and the e-mail never break inside: each moves to the next line whole, and only one longer than a line breaks. ?>Přihlašujete <span data-confirm-children></span> Potvrzení pošleme na <span class="tj:inline-block tj:max-w-full tj:wrap-anywhere"><strong data-confirm-email></strong>.</span></p>
+					<p class="tj:mt-4 tj:mb-0 tj:leading-normal tj:text-muted">Odeslaná přihláška je závazná.<?php echo $reservation ? ' Místo tím závazně rezervujete, pokyny k platbě pošleme později.' : ''; ?> Když je potřeba něco opravit, vraťte se ke kontrole.</p>
+					<div class="tj:mt-8 tj:flex tj:flex-wrap tj:justify-between tj:gap-3">
+						<button class="tj-btn tj-btn-quiet" type="button" data-dialog-close>Zpět ke kontrole</button>
+						<button class="tj-btn" type="button" data-confirm-submit></button>
+					</div>
+					<?php
+				},
+			]);
+			?>
 			<?php endif; ?>
 		</div>
 	</article>
