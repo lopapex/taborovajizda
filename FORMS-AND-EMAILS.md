@@ -115,10 +115,11 @@ V prostředích `local` a `staging` je přihláška vidět i při uzavřeném ro
 
 1. V externí tabulce `tabory` vytvořit řádek s rokem, názvem, cenou a termínem.
 2. Zapsat jeho přidělené ID jako řetězec do `registration.externalSeasonKey`.
-3. Zkontrolovat `contactEmail`, `price.amount` a `price.siblingDiscount`.
-4. V E-mail po přihlášce na produkci v části Platba zkontrolovat účet a termín a platbu zapnout, až je účet připravený; zkontrolovat, že text má `{platba}` (jinak „Obnovit výchozí text“). Napsat rodičům má vlastní nastavení platby, předvyplněné z posledního rozesílání.
-5. Otestovat přihlášku na stage (zapisuje do databáze a posílá potvrzení) a testovací řádky pak smazat.
-6. Po nasazení provést jednu kontrolovanou produkční přihlášku a ověřit databázový řádek i doručení zpráv.
+3. V phpMyAdminu vytvořit pohled `Tábor <rok>` jako u předchozích ročníků (přihlášky ročníku pro prohlížení a export): ``CREATE VIEW `Tábor 2027` AS SELECT id, jmeno, prijmeni, datum_nar, rc, adresa, id_tabora, spolubydlici, kontakt_jmeno, kontakt_tel, kontakt_email, is_sourozenec, poznamka, nastup, vystup FROM prihlasky WHERE id_tabora = 9`` (ID z kroku 2). Pohled `Tábor 2027` existuje od 9. 12. 2026.
+4. Zkontrolovat `contactEmail`, `price.amount` a `price.siblingDiscount`.
+5. V E-mail po přihlášce na produkci v části Platba zkontrolovat účet a termín a platbu zapnout, až je účet připravený; zkontrolovat, že text má `{platba}` (jinak „Obnovit výchozí text“). Napsat rodičům má vlastní nastavení platby, předvyplněné z posledního rozesílání.
+6. Otestovat přihlášku na stage (zapisuje do databáze a posílá potvrzení) a testovací řádky pak smazat.
+7. Po nasazení provést jednu kontrolovanou produkční přihlášku a ověřit databázový řádek i doručení zpráv.
 
 ## Ochrana osobních údajů v nástrojích
 
