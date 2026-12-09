@@ -132,11 +132,11 @@ Release vzniká pouze z čistého otestovaného commitu:
 
 Zdrojová větev je povinná a může být pouze `stage` nebo `main`. Skript musí exportovat commit explicitně zvolené lokální větve, spustit `npm ci` a `npm run build`, zabalit pouze runtime whitelist a ověřit jediný kořen `taborovajizda/`. Reportuj větev, ZIP, manifest, commit, tag, velikost, počet položek a SHA-256.
 
-Release artefakty necommituj, nenahrávej a nenasazuj bez samostatného požadavku. Použij `$tj-create-release`.
+Release artefakty necommituj a nenasazuj bez požadavku uživatele („nasaď“ nebo jmenovaná prostředí). Použij `$tj-create-release`.
 
 ## Produkční nasazení
 
-Před nahráním ukaž ZIP, manifest, rollback a kontrolní kroky a vyžádej samostatné potvrzení. Nasazení probíhá ručně přes Vzhled → Šablony → Instalovat → Nahrát. Po nahrazení vyčisti cache a proveď produkční smoke test.
+Nasazení dělá Claude sám v Chromu uživatele (Claude in Chrome, přihlášená administrace): nahraje ZIP přes Vzhled → Šablony → Instalovat → Nahrát, spustí obsahové skripty, vyčistí cache a provede smoke test. Uživatel nic nedělá ručně. Postup je ve skillu `$tj-deploy`, sekce 6. Po nasazení nahlas ZIP, kontrolu a rollback ZIP.
 
 ## Migrace obsahu a stage
 
