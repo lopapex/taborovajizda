@@ -267,3 +267,9 @@ Page 289, both environments, with `console/page-289-bubu-a.js` (same use as the 
 - Co Vaše dítě na táboře čeká: "posouvají jednotlivé skupiny v ději a směrem" → "… v ději směrem".
 
 "Nejzkušenější harcovník" is intended, not a typo.
+
+## Team order: the profiles' dates (9. 12. 2026)
+
+The homepage team list goes by role groups (hlavní vedoucí, kuchyně, zdravotnice, fotograf, vedoucí; `Home::people()`) and, within a group, oldest date first, so a new profile comes last. The old profiles had hand-set dates of 18. 11. 2018 meant for newest-first, so they were mirrored once: local done 9. 12. 2026 (backup of the rows before the change in the session scratchpad only, the old dates are also in `console/people-order-dates.js` history: the mirror of each new date). Hlavní vedoucí keeps his 2021 date.
+
+Stage and production: upload the theme with the date-ascending order, then run `console/people-order-dates.js` in the admin console (same use as the page 289 scripts: finds the profiles by slug, shows a table, saves after a confirm, reads back). Until the script runs, the leaders show in reverse order. Status: stage —, production —.
