@@ -321,11 +321,11 @@ final class Home
 
     /**
      * @return WP_Post[] Grouped by role in the order of GROUPS, someone with
-     * two roles in the later one; within a group in the order they were added (post ID), so a new one comes last whatever its date.
+     * two roles in the later one; within a group oldest date first, so a new one comes last (the old profiles' dates are set to keep their order).
      */
     public static function people(): array
     {
-        $posts = self::posts('lide', ['orderby' => ['ID' => 'ASC']]);
+        $posts = self::posts('lide', ['orderby' => ['date' => 'ASC', 'ID' => 'ASC']]);
         $groups = array_map(self::group(...), $posts);
         array_multisort($groups, SORT_NUMERIC, array_keys($posts), $posts);
 
