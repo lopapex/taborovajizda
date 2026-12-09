@@ -32,7 +32,11 @@ final class MailLayout
     /** Heavy capitals for the strip and headings; Arial Black is on nearly every system, bold Arial elsewhere. */
     private const DISPLAY = "'Arial Black',Arial,'Helvetica Neue',Helvetica,sans-serif";
     private const TEST_ADDRESS = 'tj_test_email';
-    /** The footer's social links as 96 px icons in web_images, shown at 32 px. */
+    /**
+     * The footer's social links as the site footer's stickers (.tj-social in season.css): paper square, light
+     * border, yellow hard shadow, ink icon. All of it is in the PNG (129 px, shown at 43: a 40 px square and its
+     * 3 px shadow), because mail clients drop SVG and box-shadow. Redraw them when the season's look changes.
+     */
     private const SOCIAL_ICONS = ['YouTube' => 'mail-youtube.png', 'Instagram' => 'mail-instagram.png', 'Facebook' => 'mail-facebook.png'];
 
     /**
@@ -109,10 +113,10 @@ final class MailLayout
             $icon = self::SOCIAL_ICONS[$label] ?? '';
             $icons .= $icon === ''
                 ? '<td style="padding:0 14px 0 0"><a href="' . self::esc($url) . '" style="color:' . self::ON_NIGHT . '">' . self::esc($label) . '</a></td>'
-                : '<td style="padding:0 10px 0 0"><a href="' . self::esc($url) . '" title="' . self::esc($label) . '"><img src="' . self::esc(self::imageUrl($icon)) . '" width="32" height="32" alt="' . self::esc($label) . '" style="display:block;width:32px;height:32px;border:0;border-radius:7px"></a></td>';
+                : '<td style="padding:0 9px 0 0"><a href="' . self::esc($url) . '" title="' . self::esc($label) . '"><img src="' . self::esc(self::imageUrl($icon)) . '" width="43" height="43" alt="' . self::esc($label) . '" style="display:block;width:43px;height:43px;border:0"></a></td>';
         }
         if ($icons !== '') {
-            $html .= '<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:12px 0 2px"><tr>' . $icons . '</tr></table>';
+            $html .= '<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:14px 0 2px"><tr>' . $icons . '</tr></table>';
         }
         if ($note !== '') {
             $html .= '<p style="margin:12px 0 0;font-size:13px;color:' . self::ON_NIGHT_MUTED . '">' . self::esc($note) . '</p>';
