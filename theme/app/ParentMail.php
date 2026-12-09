@@ -940,7 +940,7 @@ final class ParentMail
         $names = array_values(array_filter(array_map(static fn (array $child): string => (string) ($child['name'] ?? ''), $children)));
         $list = count($names) > 1 ? implode(', ', array_slice($names, 0, -1)) . ' a ' . end($names) : (string) ($names[0] ?? '');
         $perChild = static function (string $key, array $labels = []) use ($children): string {
-            $values = array_map(static fn (array $child): string => trim($labels[$child[$key] ?? ''] ?? (string) ($child[$key] ?? '')), $children);
+            $values = array_map(static fn (array $child): string => trim($labels === [] ? (string) ($child[$key] ?? '') : Forms\RegistrationHandler::mailPlace((string) ($child[$key] ?? ''), $labels)), $children);
             if ($values === [] || count(array_unique($values)) === 1) {
                 return ($values[0] ?? '') === '' ? '-' : $values[0];
             }

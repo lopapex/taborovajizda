@@ -31,6 +31,8 @@ final class MailLayout
     private const FONT = "Arial,'Helvetica Neue',Helvetica,sans-serif";
     /** Heavy capitals for the strip and headings; Arial Black is on nearly every system, bold Arial elsewhere. */
     private const DISPLAY = "'Arial Black',Arial,'Helvetica Neue',Helvetica,sans-serif";
+    /** Depth of the panel's hard ink shadow in px (shadowed()). */
+    private const SHADOW = 6;
     private const TEST_ADDRESS = 'tj_test_email';
     /**
      * The footer's social links as the site footer's stickers (.tj-social in season.css): paper square, light
@@ -63,11 +65,35 @@ final class MailLayout
             . '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:' . self::PAPER . '"><tr><td align="center" style="padding:24px 12px">'
             . '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px">'
             . '<tr><td align="center" style="padding:0 0 18px"><a href="' . self::esc(self::homeUrl()) . '"><img src="' . self::esc($logoUrl) . '" width="160" alt="Táborová jízda" style="display:block;width:160px;max-width:60%;height:auto;border:0"></a></td></tr>'
-            . '<tr><td><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>' . $strip . '</tr></table></td></tr>'
-            . '<tr><td class="tj-card tj-mail" style="background:' . self::SURFACE . ';border:3px solid ' . self::NIGHT . ';border-top:0;border-bottom:0;padding:32px 36px;font-family:' . self::FONT . ';font-size:16px;line-height:1.6;color:' . self::INK . '">' . $body . '</td></tr>'
-            . '<tr><td style="background:' . self::NIGHT . ';border:3px solid ' . self::NIGHT . ';padding:24px 36px;font-family:' . self::FONT . ';font-size:14px;line-height:1.6;color:' . self::ON_NIGHT_MUTED . '">'
-            . self::footer($note)
-            . '</td></tr></table></td></tr></table></body></html>';
+            . '<tr><td>' . self::shadowed(
+                '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">'
+                . '<tr><td><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>' . $strip . '</tr></table></td></tr>'
+                . '<tr><td class="tj-card tj-mail" style="background:' . self::SURFACE . ';border:3px solid ' . self::NIGHT . ';border-top:0;border-bottom:0;padding:32px 36px;font-family:' . self::FONT . ';font-size:16px;line-height:1.6;color:' . self::INK . '">' . $body . '</td></tr>'
+                . '<tr><td style="background:' . self::NIGHT . ';border:3px solid ' . self::NIGHT . ';padding:24px 36px;font-family:' . self::FONT . ';font-size:14px;line-height:1.6;color:' . self::ON_NIGHT_MUTED . '">'
+                . self::footer($note)
+                . '</td></tr></table>'
+            ) . '</td></tr></table></td></tr></table></body></html>';
+    }
+
+    /**
+     * The panel's hard ink shadow, like the site's comic panels, built from table cells: mail clients
+     * drop box-shadow. An ink column on the right and an ink row below, each starting SHADOW px in,
+     * where a paper patch covers the ink.
+     */
+    private static function shadowed(string $panel): string
+    {
+        $px = self::SHADOW . 'px';
+        $gap = 'font-size:0;line-height:0;mso-line-height-rule:exactly';
+
+        return '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">'
+            . '<tr><td style="vertical-align:top">' . $panel . '</td>'
+            . '<td width="' . self::SHADOW . '" style="width:' . $px . ';background:' . self::NIGHT . ';vertical-align:top;' . $gap . '">'
+            . '<div style="height:' . $px . ';background:' . self::PAPER . ';' . $gap . '">&nbsp;</div></td></tr>'
+            . '<tr><td style="height:' . $px . ';' . $gap . '"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>'
+            . '<td width="' . self::SHADOW . '" style="width:' . $px . ';height:' . $px . ';background:' . self::PAPER . ';' . $gap . '">&nbsp;</td>'
+            . '<td style="height:' . $px . ';background:' . self::NIGHT . ';' . $gap . '">&nbsp;</td></tr></table></td>'
+            . '<td width="' . self::SHADOW . '" style="width:' . $px . ';height:' . $px . ';background:' . self::NIGHT . ';' . $gap . '">&nbsp;</td></tr>'
+            . '</table>';
     }
 
     /** Plain text typed by an administrator as HTML: paragraphs, line breaks and clickable links. */

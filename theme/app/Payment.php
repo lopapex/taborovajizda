@@ -142,8 +142,9 @@ HTML,
             $amount = $child['amount'] ?? ($isSibling ? $sibling : $price);
             $url = PaymentQr::url($child['reference'], $settings['account'], $amount);
             $symbol = PaymentQr::symbol($child['reference']);
+            // The code framed in ink like the site's photos; its own white quiet zone keeps it readable inside the frame.
             $codes .= '<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:14px 0"><tr>'
-                . '<td style="padding:0 16px 0 0;vertical-align:middle"><img src="' . esc_url($url) . '" width="150" height="150" alt="QR kód pro platbu: ' . esc_attr($child['name']) . '" style="display:block;width:150px;height:150px;border:0"></td>'
+                . '<td style="padding:0 16px 0 0;vertical-align:middle"><img src="' . esc_url($url) . '" width="150" height="150" alt="QR kód pro platbu: ' . esc_attr($child['name']) . '" style="display:block;width:150px;height:150px;border:3px solid ' . MailLayout::INK . '"></td>'
                 . '<td style="vertical-align:middle;font-size:15px;line-height:1.5;color:' . MailLayout::INK . '"><strong>' . esc_html($child['name']) . '</strong><br>' . esc_html(self::money($amount) . (isset($child['amount']) ? ' (doplatek)' : ($isSibling ? ' (sourozenec)' : '')))
                 . ($symbol === '' || count($children) === 1 ? '' : '<br>Variabilní symbol: <strong>' . esc_html($symbol) . '</strong>') . '</td>'
                 . '</tr></table>';

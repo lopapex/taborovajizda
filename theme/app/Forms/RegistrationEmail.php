@@ -232,8 +232,8 @@ HTML,
             '{kontakt_telefon}' => Registrations::phone((string) ($registration['contactPhone'] ?? '')),
             '{kontakt_email}' => (string) ($registration['email'] ?? ''),
             '{spolubydlici}' => (string) ($registration['roommate'] ?? ''),
-            '{nastup}' => RegistrationHandler::ARRIVALS[$registration['arrival'] ?? ''] ?? (string) ($registration['arrival'] ?? ''),
-            '{vystup}' => RegistrationHandler::DEPARTURES[$registration['departure'] ?? ''] ?? (string) ($registration['departure'] ?? ''),
+            '{nastup}' => RegistrationHandler::mailPlace((string) ($registration['arrival'] ?? ''), RegistrationHandler::ARRIVALS),
+            '{vystup}' => RegistrationHandler::mailPlace((string) ($registration['departure'] ?? ''), RegistrationHandler::DEPARTURES),
             '{poznamka}' => (string) ($registration['note'] ?? ''),
         ];
     }
@@ -559,8 +559,8 @@ HTML,
         foreach ($sets as $set) {
             $html .= '<p><strong>' . $show($set['{jmeno_ditete}']) . '</strong>, datum narození ' . $show($set['{datum_narozeni}'])
                 . '<br>Ve stanu s: ' . $show($set['{spolubydlici}'])
-                . '<br>Připojí se: ' . $show($set['{nastup}'])
-                . '<br>Z tábora pojede: ' . $show($set['{vystup}']) . '</p>';
+                . '<br>Nástup: ' . $show($set['{nastup}'])
+                . '<br>Výstup: ' . $show($set['{vystup}']) . '</p>';
         }
 
         return $html;

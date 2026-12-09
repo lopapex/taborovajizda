@@ -15,6 +15,14 @@ final class RegistrationHandler
     public const ARRIVALS = ['ŽBK' => 'Žamberk', 'HK' => 'Hradec Králové', 'MS' => 'Malá Skála', 'JINÉ' => 'Dám ještě vědět'];
     /** Where the child goes after the camp: stored code => label. */
     public const DEPARTURES = ['ŽBK' => 'Žamberk', 'HK' => 'Hradec Králové', 'TÁBOR' => 'Budu vyzvednut na táboře', 'JINÉ' => 'Dám ještě vědět'];
+    /** In e-mails to parents the choices the form words as the child speaking read as a plain fact, for a girl too. */
+    private const MAIL_PLACES = ['TÁBOR' => 'vyzvednutí na táboře', 'JINÉ' => 'upřesníte později'];
+
+    /** A stored ARRIVALS or DEPARTURES code as the e-mails to parents show it. */
+    public static function mailPlace(string $code, array $places): string
+    {
+        return self::MAIL_PLACES[$code] ?? $places[$code] ?? $code;
+    }
 
     public function __construct(private FormResponse $response, private PersonalIdValidator $personalIdValidator)
     {
