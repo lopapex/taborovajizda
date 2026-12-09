@@ -11,6 +11,7 @@ use TaborovaJizda\Theme\Payment;
 use TaborovaJizda\Theme\PaymentQr;
 use TaborovaJizda\Theme\Registrations;
 use TaborovaJizda\Theme\Season\Season;
+use TaborovaJizda\Theme\Theme;
 
 /**
  * The e-mail parents get after the registration, and Přihlášky → E-mail po
@@ -290,10 +291,10 @@ HTML,
             // The test shows the text of the chosen mode.
             $to = MailLayout::requestedTestAddress();
             $from = Season::current()->contactEmail();
-            $sent = $to !== '' && wp_mail($to, '[Zkouška] ' . $mail['subject'], $mail['html'], [
+            $sent = $to !== '' && Theme::sendOnStage(static fn (): bool => wp_mail($to, '[Zkouška] ' . $mail['subject'], $mail['html'], [
                 "From: Táborová jízda <$from>",
                 'Content-Type: text/html; charset=UTF-8',
-            ]);
+            ]));
             $done = $sent ? 'tested' : 'test-failed';
         }
         wp_safe_redirect(add_query_arg(['tj_done' => $done, 'tj_draft' => 1], $back));
@@ -319,7 +320,9 @@ HTML,
         $notices = [
             'saved' => ['success', self::reservation() ? 'Uloženo. Přihláška je závazná rezervace: další přihlášky dostanou místo platby text „Když je platba vypnutá“.' : 'Uloženo. Další přihlášky dostanou tento e-mail.'],
             'reset' => ['success', 'Obnoven výchozí text e-mailu.'],
-            'tested' => ['success', "Zkušební e-mail s ukázkovou přihláškou odešel na $to. Text zatím není uložený."],
+            'tested' => Theme::testMailSimulated()
+                ? ['warning', "Zkušební e-mail na $to se v tomto prostředí (" . wp_get_environment_type() . ') jen simuloval, nic neodešlo. Skutečně ho pošle stage nebo produkce. Text zatím není uložený.']
+                : ['success', "Zkušební e-mail s ukázkovou přihláškou odešel na $to. Text zatím není uložený."],
             'test-failed' => ['error', 'Zkušební e-mail se nepodařilo odeslat; zkontrolujte adresu. Text zatím není uložený.'],
             'preview' => ['warning', 'Náhled ukazuje neuložený návrh.'],
             'empty' => ['error', 'Předmět ani text e-mailu nesmí být prázdný. Nic se neuložilo.'],
@@ -354,7 +357,7 @@ HTML,
                 <div class="notice notice-<?php echo esc_attr($notices[$done][0]); ?> inline"><p><?php echo esc_html($notices[$done][1]); ?></p></div>
             <?php endif; ?>
             <?php if (wp_get_environment_type() !== 'production') : ?>
-                <div class="notice notice-warning inline"><p>Text se ukládá jen do tohoto prostředí (<?php echo esc_html(wp_get_environment_type()); ?>) a e-maily se tu jen simulují. Na produkci ho upravte v její administraci.</p></div>
+                <div class="notice notice-warning inline"><p>Text se ukládá jen do tohoto prostředí (<?php echo esc_html(wp_get_environment_type()); ?>) <?php echo wp_get_environment_type() === 'staging' ? 'a potvrzení přihlášky i zkušební e-mail tu odcházejí naostro (zkouška jen na zadanou adresu)' : 'a e-maily se tu jen simulují'; ?>. Na produkci ho upravte v její administraci.</p></div>
             <?php endif; ?>
 
             <?php if ($template['reservation']) : ?>

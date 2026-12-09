@@ -112,18 +112,11 @@ final class RegistrationHandler
         ]);
         $contactEmail = $season->contactEmail();
         // Stage sends the real confirmation, so a test registration there shows what parents will get.
-        $staging = wp_get_environment_type() === 'staging';
-        if ($staging) {
-            remove_filter('pre_wp_mail', [Theme::class, 'simulateMail']);
-        }
-        $sent = wp_mail($email, $mail['subject'], $mail['html'], [
+        $sent = Theme::sendOnStage(static fn (): bool => wp_mail($email, $mail['subject'], $mail['html'], [
             "From: Táborová jízda <$contactEmail>",
             'Content-Type: text/html; charset=UTF-8',
             "Cc: Táborová jízda <$contactEmail>",
-        ]);
-        if ($staging) {
-            add_filter('pre_wp_mail', [Theme::class, 'simulateMail']);
-        }
+        ]));
         if ($sent && ! $full && Payment::confirmationHasPayment($camp) && RegistrationEmail::hasPaymentPlace()) {
             foreach ($ids as $id) {
                 Payment::rememberSent($id);

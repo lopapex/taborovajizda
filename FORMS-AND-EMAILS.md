@@ -58,7 +58,7 @@ Napsat rodičům (`app/ParentMail.php`) na téže stránce rozešle organizačn�
 - po dokončení nebo zastavení odejde na `contactEmail` shrnutí s počty, neúspěšnými adresami a textem zprávy; stránka ukazuje posledních 20 rozesílání bez adres (`tj_parent_mail_log`);
 - všem ročníkům najednou web nerozesílá: na to je Kopírovat adresy (Skrytá kopie) nebo CSV pro rozesílací službu.
 
-Mimo produkci se e-maily jen simulují (viz níže), stránka přesto hlásí odeslání. Limit odeslaných e-mailů za hodinu určuje hosting nebo SMTP; neúspěšná odeslání shrnutí vypíše.
+Mimo produkci se rozesílání jen simuluje (viz níže), stránka přesto hlásí odeslání; zkušební e-mail na stage odchází naostro, lokálně hláška řekne, že jde o simulaci. Limit odeslaných e-mailů za hodinu určuje hosting nebo SMTP; neúspěšná odeslání shrnutí vypíše.
 
 ## Seznam dětí
 
@@ -105,7 +105,7 @@ V prostředí `local` (a každém jiném kromě `production` a `staging`) se po 
 - neposílají skutečné e-maily;
 - vrací simulovaný úspěšný výsledek a zapisuje diagnostiku do lokálního PHP logu.
 
-Stage (`staging`) zpracuje přihlášku stejně jako produkce, aby test na stage ověřil celou cestu před spuštěním ročníku: zapíše ji do sdílené externí databáze (ročník podle `externalSeasonKey` stage) a pošle skutečné potvrzení na zadaný e-mail s kopií na `contactEmail` (`RegistrationHandler` na chvíli vypne `Theme::simulateMail`). Ostatní e-maily (Pošta, Napsat rodičům, zkoušky) stage dál jen simuluje. Testovací přihlášky ze stage jsou v databázi jako skutečné, blokují stejné rodné číslo (chyba 5) a počítají se do sourozenců; před spuštěním ročníku je smažte (phpMyAdmin) a na stage jde testovat jen s připojenou databází přihlášek. QR kód v potvrzení ze stage se v poštovním klientu nemusí načíst, protože stage je za přihlašovací zdí WP Staging.
+Stage (`staging`) zpracuje přihlášku stejně jako produkce, aby test na stage ověřil celou cestu před spuštěním ročníku: zapíše ji do sdílené externí databáze (ročník podle `externalSeasonKey` stage) a pošle skutečné potvrzení na zadaný e-mail s kopií na `contactEmail` (`Theme::sendOnStage` na chvíli vypne `Theme::simulateMail`). Stejně naostro odchází zkušební e-mail z E-mail po přihlášce i z Napsat rodičům, ale jen na adresu, kterou administrátor zadá. Ostatní e-maily (Pošta, rozesílání rodičům) stage dál jen simuluje. Lokálně se simuluje všechno a hláška u zkoušky to přizná. Testovací přihlášky ze stage jsou v databázi jako skutečné, blokují stejné rodné číslo (chyba 5) a počítají se do sourozenců; před spuštěním ročníku je smažte (phpMyAdmin) a na stage jde testovat jen s připojenou databází přihlášek. QR kód v potvrzení ze stage se v poštovním klientu nemusí načíst, protože stage je za přihlašovací zdí WP Staging.
 
 Stage musí mít `WP_ENVIRONMENT_TYPE` nastavený na `staging`.
 

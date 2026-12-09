@@ -72,12 +72,14 @@ final class ParentMail
             $this->fail('Zadejte platný e-mail pro zkušební zprávu.');
         }
         $files = $this->uploads(false);
-        $sent = wp_mail($to, '[Zkouška] ' . $draft['subject'], self::message($draft, $draft['contacts'][0]), self::headers(true), array_column($files, 'path'));
+        $sent = Theme::sendOnStage(static fn (): bool => wp_mail($to, '[Zkouška] ' . $draft['subject'], self::message($draft, $draft['contacts'][0]), self::headers(true), array_column($files, 'path')));
         self::removeFiles($files);
         if (! $sent) {
             $this->fail('Zkušební e-mail se nepodařilo odeslat.');
         }
-        wp_send_json_success(['message' => "Zkušební e-mail odešel na $to."]);
+        wp_send_json_success(['message' => Theme::testMailSimulated()
+            ? "Zkušební e-mail na $to se v tomto prostředí (" . wp_get_environment_type() . ') jen simuloval, nic neodešlo.'
+            : "Zkušební e-mail odešel na $to."]);
     }
 
     public function start(): never
@@ -215,7 +217,7 @@ final class ParentMail
             data-tabor="<?php echo esc_attr((string) $selected); ?>"
             data-placeholder="<?php echo esc_attr(Payment::PLACEHOLDER); ?>">
             <?php if ($simulated) : ?>
-                <div class="notice notice-warning inline"><p>V tomto prostředí (<?php echo esc_html(wp_get_environment_type()); ?>) se e-maily jen simulují: nic neodejde, i když stránka hlásí odeslání.</p></div>
+                <div class="notice notice-warning inline"><p>V tomto prostředí (<?php echo esc_html(wp_get_environment_type()); ?>) <?php echo wp_get_environment_type() === 'staging' ? 'se rozesílání rodičům jen simuluje: nic neodejde, i když stránka hlásí odeslání. Zkušební e-mail na zadanou adresu odchází naostro.' : 'se e-maily jen simulují: nic neodejde, i když stránka hlásí odeslání.'; ?></p></div>
             <?php endif; ?>
 
             <div data-job class="tj-card"<?php echo is_array($job) ? '' : ' hidden'; ?>>
