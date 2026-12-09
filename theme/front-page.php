@@ -173,9 +173,33 @@ $newsSection = static function () use ($part, $year, $pinned, $plain): void {
 
 	<section class="tj-section" aria-labelledby="people-heading">
 		<?php $part('section-heading', ['anchor' => 'lide', 'id' => 'people-heading', 'title' => 'Lidé, kteří tábor tvoří', 'lead' => 'Mnozí z nás sem kdysi jezdili jako děti. Dnes tábor vedeme, fotíme a vaříme na něm. Klikněte na kohokoli a přečtěte si o něm víc.']); ?>
+		<?php // The cooks share one page, so they are one ordinary tile in the kitchen's place in the team order: their portraits fill its frame two by two (an odd count gives the first one a whole row) and zoom as one picture. The line below the title names the chef; everyone is in the dialog.
+		$kitchenTile = static function (): void {
+			if (! ($kitchen = Home::kitchen()) || ! $kitchen['cooks']) {
+				return;
+			} ?>
+					<li class="tj:min-w-0">
+						<a class="tj:group tj:block tj:text-inherit tj:no-underline" href="<?php echo esc_url($kitchen['url']); ?>" data-sequence-title="<?php echo esc_attr($kitchen['title']); ?>">
+							<span class="tj-frame tj:relative tj:aspect-4/5">
+								<span class="tj:absolute tj:inset-0 tj:grid tj:auto-rows-[minmax(0,1fr)] tj:grid-cols-2 tj:transition-transform tj:duration-450 tj:ease-(--tj-ease-out) tj:group-hover:scale-[1.04] tj:[&_img]:transform-none! <?php echo count($kitchen['cooks']) % 2 ? 'tj:[&_img:first-child]:col-span-2' : ''; ?>">
+									<?php foreach ($kitchen['cooks'] as [$photo]) {
+										echo wp_get_attachment_image($photo, 'medium', false, ['loading' => 'lazy', 'alt' => '']);
+									} ?>
+								</span>
+							</span>
+							<span class="tj:mt-[.6rem] tj:block tj:leading-[1.25] tj:font-bold tj:transition-colors tj:duration-150 tj:group-hover:text-link"><?php echo esc_html($kitchen['title']); ?></span>
+							<span class="tj:block tj:text-[.9rem] tj:leading-[1.35] tj:text-muted">Áda a spol.</span>
+						</a>
+					</li>
+		<?php }; ?>
 		<?php if ($people = Home::people()) : ?>
 			<ul class="tj-flow tj-tilt tj:m-0 tj:mt-10 tj:grid tj:list-none tj:grid-cols-3 tj:gap-x-3 tj:gap-y-6 tj:p-0 tj:max-sm:text-[.85rem] tj:sm:gap-x-5 tj:sm:gap-y-8 tj:md:grid-cols-4 tj:lg:grid-cols-6" data-dialog-sequence>
-				<?php foreach ($people as $post) :
+				<?php $kitchenShown = false;
+				foreach ($people as $post) :
+					if (! $kitchenShown && Home::group($post) > Home::KITCHEN_GROUP) {
+						$kitchenTile();
+						$kitchenShown = true;
+					}
 					$person = Home::person($post);
 					if ($person['initials'] === null) : ?>
 						<li class="tj:grid tj:min-w-0 tj:place-items-center tj:rounded-2xl tj:border tj:border-dashed tj:border-ink/25 tj:p-3 tj:text-center tj:font-semibold tj:text-muted"><?php echo esc_html($person['name']); ?></li>
@@ -194,23 +218,10 @@ $newsSection = static function () use ($part, $year, $pinned, $plain): void {
 							<?php if ($person['role']) : ?><span class="tj:block tj:text-[.9rem] tj:leading-[1.35] tj:text-muted"><?php echo esc_html($person['role']); ?></span><?php endif; ?>
 						</a>
 					</li>
-				<?php endforeach; ?>
-				<?php // The cooks share one page, so they are one ordinary tile at the end: their portraits fill its frame two by two (an odd count gives the first one a whole row) and zoom as one picture. The line below the title names the chef; everyone is in the dialog. ?>
-				<?php if (($kitchen = Home::kitchen()) && $kitchen['cooks']) : ?>
-					<li class="tj:min-w-0">
-						<a class="tj:group tj:block tj:text-inherit tj:no-underline" href="<?php echo esc_url($kitchen['url']); ?>" data-sequence-title="<?php echo esc_attr($kitchen['title']); ?>">
-							<span class="tj-frame tj:relative tj:aspect-4/5">
-								<span class="tj:absolute tj:inset-0 tj:grid tj:auto-rows-[minmax(0,1fr)] tj:grid-cols-2 tj:transition-transform tj:duration-450 tj:ease-(--tj-ease-out) tj:group-hover:scale-[1.04] tj:[&_img]:transform-none! <?php echo count($kitchen['cooks']) % 2 ? 'tj:[&_img:first-child]:col-span-2' : ''; ?>">
-									<?php foreach ($kitchen['cooks'] as [$photo]) {
-										echo wp_get_attachment_image($photo, 'medium', false, ['loading' => 'lazy', 'alt' => '']);
-									} ?>
-								</span>
-							</span>
-							<span class="tj:mt-[.6rem] tj:block tj:leading-[1.25] tj:font-bold tj:transition-colors tj:duration-150 tj:group-hover:text-link"><?php echo esc_html($kitchen['title']); ?></span>
-							<span class="tj:block tj:text-[.9rem] tj:leading-[1.35] tj:text-muted">Áda a spol.</span>
-						</a>
-					</li>
-				<?php endif; ?>
+				<?php endforeach;
+				if (! $kitchenShown) {
+					$kitchenTile();
+				} ?>
 			</ul>
 		<?php else : ?>
 			<p class="tj-lead">Představení týmu brzy doplníme.</p>
