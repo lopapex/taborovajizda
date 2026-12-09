@@ -196,7 +196,8 @@ get_header();
 					?>
 					<p class="tj:m-0 tj:text-[1.1rem] tj:leading-normal"><?php // Names and the e-mail never break inside: each moves to the next line whole, and only one longer than a line breaks. ?>Přihlašujete <span data-confirm-children></span> Potvrzení pošleme na <span class="tj:inline-block tj:max-w-full tj:wrap-anywhere"><strong data-confirm-email></strong>.</span></p>
 					<p class="tj:mt-4 tj:mb-0 tj:leading-normal tj:text-muted">Odeslaná přihláška je závazná.<?php echo $reservation ? ' Místo tím závazně rezervujete, pokyny k platbě pošleme později.' : ''; ?> Když je potřeba něco opravit, vraťte se ke kontrole.</p>
-					<div class="tj:mt-8 tj:flex tj:flex-wrap tj:justify-between tj:gap-3">
+					<?php // On phones both buttons span the width, the registering one on top, next to the thumb. ?>
+					<div class="tj:mt-8 tj:flex tj:flex-wrap tj:justify-between tj:gap-3 tj:max-sm:flex-col-reverse tj:max-sm:[&>.tj-btn]:w-full">
 						<button class="tj-btn tj-btn-quiet" type="button" data-dialog-close>Zpět ke kontrole</button>
 						<button class="tj-btn" type="button" data-confirm-submit></button>
 					</div>
