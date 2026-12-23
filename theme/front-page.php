@@ -44,16 +44,20 @@ $newsSection = static function () use ($part, $year, $pinned, $plain): void {
 				$solo = ! $rest && ! $image;
 				// The newest story is marked as new until this visitor opens it (remembered in the browser, initialiseNewsBadge), and for six weeks at most: a new visitor does not get an old story as new.
 				$fresh = (time() - (int) get_post_time('U', true, $lead)) < 42 * DAY_IN_SECONDS;
-				// Without a photo the lead story fills the height of the list beside it and speaks through type.
-				$leadCard = $image ? 'tj:lg:sticky tj:lg:top-26' : 'tj:lg:h-full';
+				// The lead story and the list beside it start and end level: the card fills the row (its photo takes the extra
+				// height). Only beside a long list would the photo grow out of shape, so there the card follows the scroll.
+				$leadSticky = $image && count($rest) > 8;
+				$leadCard = $leadSticky ? 'tj-news-sticky tj:lg:sticky tj:lg:top-26 tj:lg:self-start' : 'tj:lg:h-full';
+				// One to three stories fill the height of the lead card with their opening words; up to eight are rows that share it.
+				$openWords = [1 => 120, 2 => 40, 3 => 20][count($rest)] ?? 0;
 				?>
 				<?php // The lead story is a night card: on the yellow band it reads as part of the hero above, not as a white box. ?>
 				<?php // Hover: the card lifts and tips a little like a picked-up note, the title lights up in sun and "Číst dál" slides its arrow. ?>
 				<article class="tj-card tj:relative tj:border-0 tj:bg-night tj:text-on-night tj:[&_:focus-visible]:outline-sun tj:[--tj-color-muted:var(--tj-color-on-night-muted)] tj:[--wp--preset--color--muted:var(--tj-color-on-night-muted)] tj:transition-[transform,box-shadow] tj:duration-300 tj:ease-(--tj-ease-out) tj:hover:shadow-[0_1.25rem_2.5rem_rgb(15_33_51/.35)] tj:motion-safe:hover:[transform:translateY(-6px)_rotate(-.6deg)] tj:active:[transform:translateY(-2px)_scale(.99)] <?php echo $leadCard; ?>">
 					<a class="tj:group/lead tj:flex tj:h-full tj:flex-col tj:text-inherit tj:no-underline" data-news-id="<?php echo esc_attr((string) $lead->ID); ?>" href="<?php echo esc_url(get_permalink($lead)); ?>" data-sequence-title="<?php echo esc_attr($plain(get_the_title($lead))); ?>">
-						<?php if ($image) : ?><span class="tj-frame tj:aspect-16/9 tj:rounded-none"><?php echo $image; // phpcs:ignore WordPress.Security.EscapeOutput -- core image markup ?></span><?php endif; ?>
+						<?php if ($image) : ?><span class="tj-frame tj:aspect-16/9 tj:rounded-none <?php echo $leadSticky ? '' : 'tj:lg:relative tj:lg:grow tj:lg:[&_img]:absolute tj:lg:[&_img]:inset-0'; ?>"><?php echo $image; // phpcs:ignore WordPress.Security.EscapeOutput -- core image markup ?></span><?php endif; ?>
 						<?php if ($fresh) : ?><span hidden data-news-new="<?php echo esc_attr((string) $lead->ID); ?>" class="tj-burst tj:absolute tj:top-3 tj:right-3 tj:z-2 tj:rounded-full tj:bg-ember tj:px-3 tj:py-1 tj:text-[.85rem] tj:font-bold tj:text-white"><span>Novinka!</span></span><?php endif; ?>
-						<span class="tj:flex tj:flex-1 tj:flex-col tj:justify-center tj:p-[clamp(1.25rem,3vw,2.25rem)] <?php echo $solo ? 'tj:lg:grid tj:lg:grid-cols-[minmax(0,.85fr)_minmax(0,1.15fr)] tj:lg:items-start tj:lg:gap-x-12 tj:lg:px-[clamp(2rem,4vw,3.5rem)]' : ''; ?>">
+						<span class="tj:flex tj:flex-col tj:justify-center tj:p-[clamp(1.25rem,3vw,2.25rem)] <?php echo $image ? '' : 'tj:flex-1'; ?> <?php echo $solo ? 'tj:lg:grid tj:lg:grid-cols-[minmax(0,.85fr)_minmax(0,1.15fr)] tj:lg:items-start tj:lg:gap-x-12 tj:lg:px-[clamp(2rem,4vw,3.5rem)]' : ''; ?>">
 							<span class="tj:block">
 							<span class="tj-meta tj:block"><span class="tj:whitespace-nowrap"><?php echo esc_html(get_the_date('', $lead)); ?></span><?php echo in_array($lead->ID, $pinned, true) ? ' · důležité' : ''; ?></span>
 							<span class="tj-h3 tj:block tj:transition-colors tj:duration-200 tj:group-hover/lead:text-sun <?php echo $image ? 'tj:text-[1.5rem]' : 'tj:text-[clamp(1.6rem,2.8vw,2.4rem)] tj:leading-[1.1]'; ?>"><?php echo esc_html($plain(get_the_title($lead))); ?></span>
@@ -67,14 +71,18 @@ $newsSection = static function () use ($part, $year, $pinned, $plain): void {
 				</article>
 				<?php if ($rest) : ?>
 				<div>
-						<ul class="tj-news-list tj:m-0 tj:list-none tj:p-0">
+						<ul class="tj-news-list tj:m-0 tj:list-none tj:p-0 <?php echo $leadSticky ? '' : 'tj:lg:flex tj:lg:h-full tj:lg:flex-col'; ?>">
 							<?php foreach ($rest as $post) : ?>
-								<li class="tj:border-b tj:border-ink/12 tj:first:border-t">
+								<li class="tj:border-b tj:border-ink/12 tj:first:border-t <?php echo $leadSticky ? '' : 'tj:lg:flex-1'; ?>">
 									<?php // On hover a light pill rises behind the row, the title nudges right and the arrow slides in; on touch the faint arrow alone says "open". ?>
-									<a class="tj:group tj:relative tj:isolate tj:grid tj:min-h-[56px] tj:gap-x-5 tj:py-4 tj:pr-10 tj:text-inherit tj:no-underline tj:sm:grid-cols-[6.5rem_minmax(0,1fr)] tj:sm:items-baseline tj:before:absolute tj:before:inset-x-[-.75rem] tj:before:inset-y-1.5 tj:before:-z-1 tj:before:rounded-xl tj:before:bg-surface/0 tj:before:scale-[.97] tj:before:transition-[background-color,scale] tj:before:duration-200 tj:before:ease-(--tj-ease-out) tj:hover:before:bg-surface/70 tj:hover:before:scale-100 tj:focus-visible:before:bg-surface/70 tj:active:before:scale-[.98]" href="<?php echo esc_url(get_permalink($post)); ?>" data-sequence-title="<?php echo esc_attr($plain(get_the_title($post))); ?>">
+									<a class="tj:group tj:relative tj:isolate tj:grid tj:min-h-[56px] tj:gap-x-5 tj:py-4 tj:pr-10 tj:text-inherit tj:no-underline tj:sm:grid-cols-[6.5rem_minmax(0,1fr)] tj:sm:items-baseline tj:before:absolute tj:before:inset-x-[-.75rem] tj:before:inset-y-1.5 tj:before:-z-1 tj:before:rounded-xl tj:before:bg-surface/0 tj:before:scale-[.97] tj:before:transition-[background-color,scale] tj:before:duration-200 tj:before:ease-(--tj-ease-out) tj:hover:before:bg-surface/70 tj:hover:before:scale-100 tj:focus-visible:before:bg-surface/70 tj:active:before:scale-[.98] <?php echo $openWords ? 'tj-news-open tj:lg:flex tj:lg:h-full tj:lg:flex-col tj:lg:items-start' : ($leadSticky ? '' : 'tj:lg:h-full tj:lg:content-center'); ?>" href="<?php echo esc_url(get_permalink($post)); ?>" data-sequence-title="<?php echo esc_attr($plain(get_the_title($post))); ?>">
 										<span class="tj:text-[.9rem] tj:font-semibold tj:whitespace-nowrap tj:text-muted tj:tabular-nums"><?php echo esc_html(get_the_date('j. n. Y', $post)); ?></span>
 										<span class="tj-news-title tj:text-[1.1rem] tj:leading-snug tj:font-bold tj:transition-[color,translate] tj:duration-200 tj:ease-(--tj-ease-out) tj:group-hover:text-link tj:motion-safe:group-hover:translate-x-1"><?php echo esc_html($plain(get_the_title($post))); ?></span>
-										<svg class="tj:absolute tj:top-1/2 tj:right-1 tj:size-5 tj:-translate-y-1/2 tj:text-link tj:opacity-35 tj:transition-[opacity,translate] tj:duration-200 tj:ease-(--tj-ease-out) tj:group-hover:opacity-100 tj:motion-safe:group-hover:translate-x-1 tj:group-focus-visible:opacity-100" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M4 10h11m-4.5-4.5L15 10l-4.5 4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+										<?php if ($openWords) : ?>
+											<span class="tj:mt-3 tj:hidden tj:leading-[1.6] tj:text-muted tj:lg:block"><?php echo esc_html(Home::excerpt($post, $openWords)); ?></span>
+											<span class="tj-cue tj:mt-auto tj:hidden tj:items-center tj:gap-2 tj:pt-5 tj:font-bold tj:lg:inline-flex" aria-hidden="true">Číst dál<svg class="tj:size-5 tj:transition-transform tj:duration-200 tj:ease-(--tj-ease-out) tj:motion-safe:group-hover:translate-x-1.5" viewBox="0 0 20 20" fill="none"><path d="M4 10h11m-4.5-4.5L15 10l-4.5 4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+										<?php endif; ?>
+										<svg class="<?php echo $openWords ? 'tj:lg:hidden' : ''; ?> tj:absolute tj:top-1/2 tj:right-1 tj:size-5 tj:-translate-y-1/2 tj:text-link tj:opacity-35 tj:transition-[opacity,translate] tj:duration-200 tj:ease-(--tj-ease-out) tj:group-hover:opacity-100 tj:motion-safe:group-hover:translate-x-1 tj:group-focus-visible:opacity-100" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M4 10h11m-4.5-4.5L15 10l-4.5 4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
 									</a>
 								</li>
 							<?php endforeach; ?>
