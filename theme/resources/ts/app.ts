@@ -293,7 +293,7 @@ function initialiseSeasons(): void {
     sync();
   }
   const toggle = $<HTMLButtonElement>('[data-ticker-toggle]');
-  const ticker = toggle?.parentElement && $('.tj-ticker', toggle.parentElement);
+  const ticker = toggle && $('.tj-ticker', toggle.closest('section') ?? document);
   if (!toggle || !ticker) return;
   toggle.addEventListener('click', () => {
     const paused = ticker.classList.toggle('is-paused');
@@ -303,6 +303,44 @@ function initialiseSeasons(): void {
 }
 
 /** Accordions where only one item may be open (FAQ, past season articles). */
+/**
+ * The hero countdown to the departure (front-page.php): ticks every second from the visitor's clock, so a cached page
+ * stays right, and removes itself at zero. The word after the days follows the number like Home::dayWord().
+ */
+function initialiseCountdown(): void {
+  const boxes = [...document.querySelectorAll<HTMLElement>('[data-countdown]')];
+  const target = Date.parse(boxes[0]?.dataset.countdown ?? '');
+  if (!boxes.length || Number.isNaN(target)) return;
+
+  const pad = (value: number) => String(value).padStart(2, '0');
+  const set = (el: Element | null, text: string) => {
+    if (el && el.textContent !== text) el.textContent = text;
+  };
+  const tick = (): void => {
+    const left = Math.floor((target - Date.now()) / 1000);
+    if (left <= 0) {
+      boxes.forEach((box) => box.remove());
+      window.clearInterval(timer);
+      return;
+    }
+    const days = Math.floor(left / 86400);
+    const values: Record<string, string> = {
+      d: String(days),
+      h: pad(Math.floor((left % 86400) / 3600)),
+      m: pad(Math.floor((left % 3600) / 60)),
+      s: pad(left % 60),
+    };
+    for (const box of boxes) {
+      for (const el of box.querySelectorAll<HTMLElement>('[data-countdown-unit]')) {
+        set(el, values[el.dataset.countdownUnit ?? ''] ?? '');
+      }
+      set(box.querySelector('[data-countdown-word]'), days === 1 ? 'den' : days >= 2 && days <= 4 ? 'dny' : 'dní');
+    }
+  };
+  const timer = window.setInterval(tick, 1000);
+  tick();
+}
+
 function initialiseExclusiveDetails(): void {
   $$('[data-exclusive-details], [data-exclusive-accordion]').forEach((group) => {
     const items = $$<HTMLDetailsElement>('details', group);
@@ -345,7 +383,7 @@ function initialiseSeasonArticles(): void {
       body.dataset.loaded = 'loading';
       const fallback = body.innerHTML;
       body.setAttribute('aria-busy', 'true');
-      body.innerHTML = '<p class="tj:text-muted">Načítám článek…</p>';
+      body.innerHTML = '<p class="tj-loading tj:text-muted">Načítám článek…</p>';
       try {
         body.innerHTML = (await fetchContent(endpoint, `id=${encodeURIComponent(body.dataset.postId ?? '')}`)).html || '';
         if (!body.innerHTML) throw new Error('empty');
@@ -1337,6 +1375,65 @@ function initialiseRegistrationSteps(): void {
   show(0, false);
 }
 
+/**
+ * A binding registration is sent only after a last confirmation in a dialog that
+ * names the children and the e-mail for the confirmation. Runs after the steps'
+ * own submit check, so an invalid form goes back to its step instead.
+ */
+function initialiseRegistrationConfirm(): void {
+  const form = $<HTMLFormElement>('[data-registration-form]');
+  const dialog = $<HTMLDialogElement>('[data-registration-confirm]');
+  const confirm = dialog && $<HTMLButtonElement>('[data-confirm-submit]', dialog);
+  if (!form || !dialog || !confirm) return;
+  let confirmed = false;
+  const text = (selector: string) => $<HTMLInputElement>(selector, form)?.value.trim() ?? '';
+  const names = () => {
+    const first = `${text('[name="jmeno"]')} ${text('[name="prijmeni"]')}`.trim();
+    const siblings = $$<HTMLInputElement>('[name^="sourozenci["][name$="[jmeno]"]', form).map((field) => {
+      const surname = $<HTMLInputElement>(`[name="${field.name.replace('[jmeno]', '[prijmeni]')}"]`, form)?.value.trim() ?? '';
+      return `${field.value.trim()} ${surname}`.trim();
+    }).filter(Boolean);
+    // "Anna Nová, Petr Nový a Ema Nová.": every name in bold and on one line with its comma or the full stop.
+    return [first, ...siblings].flatMap((name, index, all) => {
+      const last = index === all.length - 1;
+      const holder = document.createElement('span');
+      holder.className = 'tj:inline-block tj:max-w-full tj:wrap-anywhere';
+      const strong = document.createElement('strong');
+      strong.textContent = name;
+      holder.append(strong, last ? '.' : index === all.length - 2 ? '' : ',');
+      return index === 0 ? [holder] : [last ? ' a ' : ' ', holder];
+    });
+  };
+
+  form.addEventListener('submit', (event) => {
+    if (event.defaultPrevented || confirmed) return;
+    event.preventDefault();
+    const children = $('[data-confirm-children]', dialog);
+    const email = $('[data-confirm-email]', dialog);
+    children?.replaceChildren(...names());
+    if (email) email.textContent = text('[name="kontakt_email"]');
+    confirm.textContent = $<HTMLButtonElement>('button[type="submit"]', form)?.textContent ?? 'Závazně přihlásit';
+    dialog.scrollTop = 0;
+    dialog.showModal();
+    lockScroll();
+    confirm.focus();
+  });
+  confirm.addEventListener('click', () => {
+    // One registration per click: the button stays off while the page leaves.
+    confirmed = true;
+    confirm.disabled = true;
+    confirm.textContent = 'Odesílám…';
+    form.submit();
+  });
+  // Back from the result page restores this page from the cache: the button works again.
+  window.addEventListener('pageshow', (event) => {
+    if (!event.persisted) return;
+    confirmed = false;
+    confirm.disabled = false;
+    if (dialog.open) dialog.close();
+  });
+}
+
 document.addEventListener('DOMContentLoaded', () => {
   initialiseMobileMenu();
   initialiseNavScrollSpy();
@@ -1346,6 +1443,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initialiseSocialRail();
   initialiseNewsBadge();
   initialiseSeasons();
+  initialiseCountdown();
   initialiseExclusiveDetails();
   initialiseSeasonArticles();
   initialiseLightbox();
@@ -1357,5 +1455,6 @@ document.addEventListener('DOMContentLoaded', () => {
   initialisePersonalIdValidation();
   initialiseSiblings();
   initialiseRegistrationSteps();
+  initialiseRegistrationConfirm();
   $$('.youtube-player').forEach(createYouTubePreview);
 });

@@ -3,7 +3,10 @@
  * Key facts about the camp (hero, registration page). Colours follow the
  * surrounding text, so the list works on paper and on the night hero.
  *
- * @var array{facts: array<string, string>, map?: ?string, sibling?: ?string, class?: string} $args
+ * On the home page the hero adds the countdown to the departure as one more row (phones only: wide screens show it on
+ * the picture, front-page.php), the days like the other values, the clock small like the sibling price.
+ *
+ * @var array{facts: array<string, string>, map?: ?string, sibling?: ?string, class?: string, countdown?: ?array{target: string, days: int, clock: array<string, int>}, clock?: callable} $args
  */
 use TaborovaJizda\Theme\Home;
 ?>
@@ -23,4 +26,14 @@ use TaborovaJizda\Theme\Home;
 			</dd>
 		</div>
 	<?php endforeach; ?>
+	<?php if (! empty($args['countdown']) && isset($args['clock'])) : ?>
+		<div class="tj:col-span-full tj:min-[60rem]:hidden" data-countdown="<?php echo esc_attr($args['countdown']['target']); ?>">
+			<dt class="tj:text-[.85rem] tj:font-semibold tj:opacity-70">Do odjezdu zbývá</dt>
+			<dd class="tj:m-0 tj:text-[1.1rem] tj:leading-snug tj:font-bold">
+				<span aria-hidden="true"><span data-countdown-unit="d"><?php echo esc_html((string) $args['countdown']['days']); ?></span>&nbsp;<span data-countdown-word><?php echo esc_html(Home::dayWord($args['countdown']['days'])); ?></span>
+				<span class="tj:ml-1 tj:text-[.85rem] tj:font-semibold tj:tabular-nums tj:opacity-80"><?php echo ($args['clock'])($args['countdown']['clock']); // phpcs:ignore WordPress.Security.EscapeOutput -- escaped inside ?></span></span>
+				<span class="tj:sr-only"><?php echo esc_html(Home::days($args['countdown']['days'])); ?></span>
+			</dd>
+		</div>
+	<?php endif; ?>
 </dl>

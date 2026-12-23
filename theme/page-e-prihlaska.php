@@ -57,7 +57,7 @@ get_header();
 			<?php
 			$notice = match (true) {
 				! $acceptsRegistrations => '<p><strong>Přihlášky na ročník ' . esc_html((string) $season->year()) . ' jsou uzavřené.</strong> Termín dalšího ročníku zveřejníme na <a href="' . esc_url(home_url('/')) . '">hlavní stránce</a>.</p>'
-					. ($debugForm ? '<p class="tj-debug">Ladicí zobrazení: formulář je vidět jen mimo produkci (lokál a stage) a odeslání se pouze simuluje.</p>' : ''),
+					. ($debugForm ? '<p class="tj-debug">Ladicí zobrazení: formulář je vidět jen mimo produkci (lokál a stage). ' . (wp_get_environment_type() === 'staging' ? 'Odeslání zapíše přihlášku do databáze a pošle potvrzení jako na produkci.' : 'Odeslání se pouze simuluje.') . '</p>' : ''),
 				$season->isFull() => '<p><strong>Tábor je již obsazen.</strong> Přihlášku zařadíme na seznam náhradníků. Když se uvolní místo, ozveme se.</p>',
 				$remainingPlaces !== null && $remainingPlaces < 20 => '<p><strong>Tábor se rychle plní.</strong> Počet volných míst: ' . esc_html((string) $remainingPlaces) . '.</p>',
 				default => '',
@@ -183,6 +183,28 @@ get_header();
 					<?php $stepNav(true, 'Závazně přihlásit dítě', 'submit'); ?>
 				</fieldset>
 			</form>
+			<?php
+			// Last word before a binding registration (initialiseRegistrationConfirm): who is registered and where the confirmation goes.
+			// Without JavaScript it never opens and the form sends straight away.
+			get_template_part('template-parts/dialog', null, [
+				'id' => 'potvrzeni-prihlasky',
+				'meta' => 'Přihláška',
+				'title' => 'Odeslat přihlášku?',
+				'close' => 'Zpět ke kontrole',
+				'attributes' => ' data-registration-confirm',
+				'content' => static function () use ($reservation): void {
+					?>
+					<p class="tj:m-0 tj:text-[1.1rem] tj:leading-normal"><?php // Names and the e-mail never break inside: each moves to the next line whole, and only one longer than a line breaks. ?>Přihlašujete <span data-confirm-children></span> Potvrzení pošleme na <span class="tj:inline-block tj:max-w-full tj:wrap-anywhere"><strong data-confirm-email></strong>.</span></p>
+					<p class="tj:mt-4 tj:mb-0 tj:leading-normal tj:text-muted">Odeslaná přihláška je závazná.<?php echo $reservation ? ' Místo tím závazně rezervujete, pokyny k platbě pošleme později.' : ''; ?> Když je potřeba něco opravit, vraťte se ke kontrole.</p>
+					<?php // On phones both buttons span the width, the registering one on top, next to the thumb. ?>
+					<div class="tj:mt-8 tj:flex tj:flex-wrap tj:justify-between tj:gap-3 tj:max-sm:flex-col-reverse tj:max-sm:[&>.tj-btn]:w-full">
+						<button class="tj-btn tj-btn-quiet" type="button" data-dialog-close>Zpět ke kontrole</button>
+						<button class="tj-btn" type="button" data-confirm-submit></button>
+					</div>
+					<?php
+				},
+			]);
+			?>
 			<?php endif; ?>
 		</div>
 	</article>

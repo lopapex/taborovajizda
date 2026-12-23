@@ -31,8 +31,14 @@ final class MailLayout
     private const FONT = "Arial,'Helvetica Neue',Helvetica,sans-serif";
     /** Heavy capitals for the strip and headings; Arial Black is on nearly every system, bold Arial elsewhere. */
     private const DISPLAY = "'Arial Black',Arial,'Helvetica Neue',Helvetica,sans-serif";
+    /** Depth of the panel's hard ink shadow in px (shadowed()). */
+    private const SHADOW = 6;
     private const TEST_ADDRESS = 'tj_test_email';
-    /** The footer's social links as 96 px icons in web_images, shown at 32 px. */
+    /**
+     * The footer's social links as the site footer's stickers (.tj-social in season.css): paper square, light
+     * border, yellow hard shadow, ink icon. All of it is in the PNG (129 px, shown at 43: a 40 px square and its
+     * 3 px shadow), because mail clients drop SVG and box-shadow. Redraw them when the season's look changes.
+     */
     private const SOCIAL_ICONS = ['YouTube' => 'mail-youtube.png', 'Instagram' => 'mail-instagram.png', 'Facebook' => 'mail-facebook.png'];
 
     /**
@@ -59,11 +65,35 @@ final class MailLayout
             . '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:' . self::PAPER . '"><tr><td align="center" style="padding:24px 12px">'
             . '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px">'
             . '<tr><td align="center" style="padding:0 0 18px"><a href="' . self::esc(self::homeUrl()) . '"><img src="' . self::esc($logoUrl) . '" width="160" alt="Táborová jízda" style="display:block;width:160px;max-width:60%;height:auto;border:0"></a></td></tr>'
-            . '<tr><td><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>' . $strip . '</tr></table></td></tr>'
-            . '<tr><td class="tj-card tj-mail" style="background:' . self::SURFACE . ';border:3px solid ' . self::NIGHT . ';border-top:0;border-bottom:0;padding:32px 36px;font-family:' . self::FONT . ';font-size:16px;line-height:1.6;color:' . self::INK . '">' . $body . '</td></tr>'
-            . '<tr><td style="background:' . self::NIGHT . ';border:3px solid ' . self::NIGHT . ';padding:24px 36px;font-family:' . self::FONT . ';font-size:14px;line-height:1.6;color:' . self::ON_NIGHT_MUTED . '">'
-            . self::footer($note)
-            . '</td></tr></table></td></tr></table></body></html>';
+            . '<tr><td>' . self::shadowed(
+                '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">'
+                . '<tr><td><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>' . $strip . '</tr></table></td></tr>'
+                . '<tr><td class="tj-card tj-mail" style="background:' . self::SURFACE . ';border:3px solid ' . self::NIGHT . ';border-top:0;border-bottom:0;padding:32px 36px;font-family:' . self::FONT . ';font-size:16px;line-height:1.6;color:' . self::INK . '">' . $body . '</td></tr>'
+                . '<tr><td style="background:' . self::NIGHT . ';border:3px solid ' . self::NIGHT . ';padding:24px 36px;font-family:' . self::FONT . ';font-size:14px;line-height:1.6;color:' . self::ON_NIGHT_MUTED . '">'
+                . self::footer($note)
+                . '</td></tr></table>'
+            ) . '</td></tr></table></td></tr></table></body></html>';
+    }
+
+    /**
+     * The panel's hard ink shadow, like the site's comic panels, built from table cells: mail clients
+     * drop box-shadow. An ink column on the right and an ink row below, each starting SHADOW px in,
+     * where a paper patch covers the ink.
+     */
+    private static function shadowed(string $panel): string
+    {
+        $px = self::SHADOW . 'px';
+        $gap = 'font-size:0;line-height:0;mso-line-height-rule:exactly';
+
+        return '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">'
+            . '<tr><td style="vertical-align:top">' . $panel . '</td>'
+            . '<td width="' . self::SHADOW . '" style="width:' . $px . ';background:' . self::NIGHT . ';vertical-align:top;' . $gap . '">'
+            . '<div style="height:' . $px . ';background:' . self::PAPER . ';' . $gap . '">&nbsp;</div></td></tr>'
+            . '<tr><td style="height:' . $px . ';' . $gap . '"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>'
+            . '<td width="' . self::SHADOW . '" style="width:' . $px . ';height:' . $px . ';background:' . self::PAPER . ';' . $gap . '">&nbsp;</td>'
+            . '<td style="height:' . $px . ';background:' . self::NIGHT . ';' . $gap . '">&nbsp;</td></tr></table></td>'
+            . '<td width="' . self::SHADOW . '" style="width:' . $px . ';height:' . $px . ';background:' . self::NIGHT . ';' . $gap . '">&nbsp;</td></tr>'
+            . '</table>';
     }
 
     /** Plain text typed by an administrator as HTML: paragraphs, line breaks and clickable links. */
@@ -109,10 +139,10 @@ final class MailLayout
             $icon = self::SOCIAL_ICONS[$label] ?? '';
             $icons .= $icon === ''
                 ? '<td style="padding:0 14px 0 0"><a href="' . self::esc($url) . '" style="color:' . self::ON_NIGHT . '">' . self::esc($label) . '</a></td>'
-                : '<td style="padding:0 10px 0 0"><a href="' . self::esc($url) . '" title="' . self::esc($label) . '"><img src="' . self::esc(self::imageUrl($icon)) . '" width="32" height="32" alt="' . self::esc($label) . '" style="display:block;width:32px;height:32px;border:0;border-radius:7px"></a></td>';
+                : '<td style="padding:0 9px 0 0"><a href="' . self::esc($url) . '" title="' . self::esc($label) . '"><img src="' . self::esc(self::iconUrl($icon)) . '" width="43" height="43" alt="' . self::esc($label) . '" style="display:block;width:43px;height:43px;border:0"></a></td>';
         }
         if ($icons !== '') {
-            $html .= '<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:12px 0 2px"><tr>' . $icons . '</tr></table>';
+            $html .= '<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:14px 0 2px"><tr>' . $icons . '</tr></table>';
         }
         if ($note !== '') {
             $html .= '<p style="margin:12px 0 0;font-size:13px;color:' . self::ON_NIGHT_MUTED . '">' . self::esc($note) . '</p>';
@@ -210,6 +240,17 @@ final class MailLayout
     private static function imageUrl(string $file): string
     {
         return function_exists('get_theme_file_uri') ? get_theme_file_uri('/web_images/' . $file) : 'https://taborovajizda.cz/wp-content/themes/taborovajizda/web_images/' . $file;
+    }
+
+    /**
+     * A footer icon's address with a fingerprint of its content: Gmail's image proxy keeps a picture by its
+     * address, so a redrawn icon under the same name would stay old in every new e-mail.
+     */
+    private static function iconUrl(string $file): string
+    {
+        $hash = @md5_file(dirname(__DIR__) . '/web_images/' . $file);
+
+        return self::imageUrl($file) . ($hash ? '?v=' . substr($hash, 0, 8) : '');
     }
 
     private static function homeUrl(): string

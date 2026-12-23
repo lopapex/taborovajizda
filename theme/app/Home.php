@@ -77,6 +77,22 @@ final class Home
         return preg_replace(['/ - /u', '/(?<=\d)-(?=\d)/u'], [' – ', "–\u{2060}"], $text) ?? $text;
     }
 
+    /** "248 dní", "3 dny", "1 den". */
+    public static function days(int $days): string
+    {
+        return $days . "\u{00A0}" . self::dayWord($days);
+    }
+
+    /** The noun after a number of days: "den", "dny" or "dní" (the same rule as initialiseCountdown in app.ts). */
+    public static function dayWord(int $days): string
+    {
+        return match (true) {
+            $days === 1 => 'den',
+            $days >= 2 && $days <= 4 => 'dny',
+            default => 'dní',
+        };
+    }
+
     /** The homepage h1 says what the site is; the season name lives in the hero stamp. */
     public static function heroTitle(Season $season): string
     {
@@ -304,13 +320,58 @@ final class Home
         ];
     }
 
-    /** @return WP_Post[] The head leader always opens the team list. */
+    /**
+     * Team groups in their fixed order, as patterns matched against the role.
+     * The kitchen tile takes the place of its group.
+     */
+    private const GROUPS = [
+        '/hlavní\s+vedoucí/u',
+        '/kuch/u',
+        '/zdravot/u',
+        '/fotograf/u',
+        '/vedoucí/u',
+    ];
+
+    /** Pages for the parents; their dialog is headed "Pro rodiče". */
+    private const PARENTS_PAGES = ['informace-pro-rodice', 'obsah-taboroveho-kufru', 'podminky-prihlasky', 'dokumenty'];
+
+    /** Group index of the kitchen tile, see GROUPS. */
+    public const KITCHEN_GROUP = 1;
+
+    /**
+     * @return WP_Post[] Grouped by the first role in the order of GROUPS; within a group oldest date first, so a new one comes last (the old profiles' dates are set to keep their order).
+     */
     public static function people(): array
     {
-        $posts = self::posts('lide');
-        usort($posts, static fn (WP_Post $a, WP_Post $b): int => (int) str_contains($b->post_title, 'hlavní vedoucí') <=> (int) str_contains($a->post_title, 'hlavní vedoucí'));
+        $posts = self::posts('lide', ['orderby' => ['date' => 'ASC', 'ID' => 'ASC']]);
+        $groups = array_map(self::group(...), $posts);
+        array_multisort($groups, SORT_NUMERIC, array_keys($posts), $posts);
 
         return $posts;
+    }
+
+    /**
+     * Index of the person's group in GROUPS by the role named first:
+     * "vedoucí a fotografka" is a leader, "fotografka a vedoucí" a photographer.
+     * Roles of no group follow, entries that are not a person close the list.
+     */
+    public static function group(WP_Post $post): int
+    {
+        $person = self::person($post);
+        if ($person['initials'] === null) {
+            return count(self::GROUPS) + 1;
+        }
+
+        $group = count(self::GROUPS);
+        $first = PHP_INT_MAX;
+        foreach (self::GROUPS as $index => $pattern) {
+            // At the same place the earlier group wins: "hlavní vedoucí" before "vedoucí".
+            if (preg_match($pattern, mb_strtolower($person['role']), $match, PREG_OFFSET_CAPTURE) && $match[0][1] < $first) {
+                [$group, $first] = [$index, $match[0][1]];
+            }
+        }
+
+        return $group;
     }
 
     /**
@@ -444,8 +505,10 @@ final class Home
         $lead = has_post_thumbnail($post) && ! str_contains($content, '<img')
             ? '<figure class="tj:m-0 tj:mb-6 tj:[&_img]:block tj:[&_img]:h-auto tj:[&_img]:w-full tj:[&_img]:rounded-2xl" data-zoom>' . get_the_post_thumbnail($post, 'large') . '</figure>'
             : '';
+        // Every dialog names where it belongs above its title, pages too, so the title starts at the same height everywhere.
         $meta = match (true) {
-            $post->post_type !== 'post' => '',
+            $post->post_type === 'page' && in_array($post->post_name, self::PARENTS_PAGES, true) => 'Pro rodiče',
+            $post->post_type !== 'post' => 'Táborová jízda',
             has_category('taborove_aktivity', $post) => 'Program tábora',
             // A date never wraps (non-breaking spaces), also in the dialog header next to its buttons.
             default => str_replace(' ', "\u{00A0}", get_the_date('', $post)),

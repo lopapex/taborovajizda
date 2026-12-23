@@ -41,7 +41,7 @@ final class Theme
         add_filter('wp_iframe_tag_add_loading_attr', static fn ($value) => is_front_page() ? 'lazy' : $value);
 
         if (wp_get_environment_type() !== 'production') {
-            add_filter('pre_wp_mail', static fn ($return) => $return ?? true);
+            add_filter('pre_wp_mail', [self::class, 'simulateMail']);
         }
 
         (new Forms())->register();
@@ -61,6 +61,36 @@ final class Theme
             (new RegistrationEmail())->register();
             (new Payment())->register();
         }
+    }
+
+    /** Outside production wp_mail only pretends to send (stage's exceptions go through sendOnStage()). */
+    public static function simulateMail(mixed $return): mixed
+    {
+        return $return ?? true;
+    }
+
+    /**
+     * Runs $send with real sending on stage: the registration confirmation and the test e-mails to the
+     * address an administrator typed, so a test on stage shows what production sends. Local sites keep
+     * simulating; production sends anyway.
+     */
+    public static function sendOnStage(callable $send): mixed
+    {
+        if (wp_get_environment_type() !== 'staging') {
+            return $send();
+        }
+        remove_filter('pre_wp_mail', [self::class, 'simulateMail']);
+        try {
+            return $send();
+        } finally {
+            add_filter('pre_wp_mail', [self::class, 'simulateMail']);
+        }
+    }
+
+    /** Whether test e-mails here only pretend to be sent (local sites). */
+    public static function testMailSimulated(): bool
+    {
+        return ! in_array(wp_get_environment_type(), ['production', 'staging'], true);
     }
 
     public static function setup(): void

@@ -88,13 +88,44 @@ $newsSection = static function () use ($part, $year, $pinned, $plain): void {
 	</section>
 	<?php
 };
+// The countdown to the departure, from the opening of registrations (Season::countdownTarget). Wide screens: a
+// narration box on the picture's plain red. Phones: a row of the facts under the button (template-parts/facts.php),
+// where the date is, because the picture is too small for a box there. The page may come from a cache, so
+// initialiseCountdown counts again from the visitor's clock every second and removes both at zero.
+$countdown = null;
+if ($countdownTarget = $season->countdownTarget()) {
+	$left = max(0, $countdownTarget->getTimestamp() - time());
+	$countdown = [
+		'target' => $countdownTarget->format(DATE_ATOM),
+		'days' => intdiv($left, 86400),
+		'clock' => ['h' => intdiv($left % 86400, 3600), 'm' => intdiv($left % 3600, 60), 's' => $left % 60],
+	];
+}
+$countdownClock = static fn (array $clock): string => implode(':', array_map(
+	static fn (string $unit, int $value): string => '<span data-countdown-unit="' . esc_attr($unit) . '">' . esc_html(str_pad((string) $value, 2, '0', STR_PAD_LEFT)) . '</span>',
+	array_keys($clock),
+	$clock,
+));
 ?>
 <main id="main-content">
 	<?php // Fills the first screen (viewport minus the header, plus the part the next band's curve covers); the illustration takes whatever height the text leaves. ?>
 	<section class="tj:flex tj:min-h-[calc(100svh-4.5rem+clamp(1.5rem,4vw,3.25rem))] tj:flex-col tj:bg-night tj:text-on-night" aria-labelledby="hero-title">
 		<?php // The whole illustration always stays visible: the stage around it takes the colours of its edges, and once it is as tall as the picture the text below takes the rest of the screen. ?>
-		<div class="tj-hero-stage tj:grid tj:min-h-[clamp(8rem,26vw,22rem)] tj:flex-1 tj:place-items-center tj:overflow-hidden">
+		<div class="tj-hero-stage tj:relative tj:grid tj:min-h-[clamp(8rem,26vw,22rem)] tj:flex-1 tj:place-items-center tj:overflow-hidden">
 			<div class="tj-hero-art" role="img" aria-label="<?php echo esc_attr(sprintf('Ilustrace ročníku %d: %s', $year, Home::dashes($season->title()))); ?>"></div>
+			<?php if ($countdown) : ?>
+				<div class="tj-countdown tj-countdown-stage" data-countdown="<?php echo esc_attr($countdown['target']); ?>">
+					<p class="tj-countdown-label">Do odjezdu zbývá</p>
+					<p class="tj-countdown-time" aria-hidden="true">
+						<b class="tj-countdown-days" data-countdown-unit="d"><?php echo esc_html((string) $countdown['days']); ?></b>
+						<span class="tj-countdown-rest">
+							<span class="tj-countdown-word" data-countdown-word><?php echo esc_html(Home::dayWord($countdown['days'])); ?></span>
+							<span class="tj-countdown-clock"><?php echo $countdownClock($countdown['clock']); // phpcs:ignore WordPress.Security.EscapeOutput -- escaped inside ?></span>
+						</span>
+					</p>
+					<p class="tj:sr-only"><?php echo esc_html(sprintf('Do odjezdu na tábor zbývá %s.', Home::days($countdown['days']))); ?></p>
+				</div>
+			<?php endif; ?>
 		</div>
 		<div class="tj-container tj:relative tj:grid tj:grow-[.001] tj:content-start tj:gap-x-16 tj:gap-y-7 tj:pt-[clamp(2.75rem,5vw,3.75rem)] tj:pb-[clamp(5rem,10vw,8rem)] tj:min-[60rem]:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] tj:min-[60rem]:grid-rows-[auto_1fr]">
 			<p class="tj-season-name tj:absolute tj:top-0 tj:left-0 tj:-translate-y-[62%]"><span><?php echo esc_html(Home::dashes($season->title()) . ' ' . $year); ?></span></p>
@@ -108,7 +139,7 @@ $newsSection = static function () use ($part, $year, $pinned, $plain): void {
 			</div>
 			<?php // Phones: the buttons come before the facts, so the main action stays on the first screen. ?>
 			<div class="tj-enter tj:flex tj:min-w-0 tj:flex-col tj:min-[60rem]:col-start-2 tj:min-[60rem]:row-span-2 tj:min-[60rem]:row-start-1 tj:min-[60rem]:pt-2">
-				<?php $part('facts', ['facts' => Home::facts($season, true), 'map' => $map['google'], 'sibling' => $season->siblingDiscount() > 0 ? $season->formattedSiblingPrice() : null]); ?>
+				<?php $part('facts', ['facts' => Home::facts($season, true), 'map' => $map['google'], 'sibling' => $season->siblingDiscount() > 0 ? $season->formattedSiblingPrice() : null, 'countdown' => $countdown, 'clock' => $countdownClock]); ?>
 				<div class="tj:mt-7 tj:flex tj:flex-wrap tj:gap-3 tj:max-[60rem]:order-first tj:max-[60rem]:mt-0 tj:max-[60rem]:mb-8">
 					<?php if ($registers || $debugCta) : ?>
 						<a class="tj-btn <?php echo $debugCta ? 'tj-debug' : ''; ?>" href="<?php echo esc_url(Home::registrationUrl()); ?>"><?php echo esc_html(Home::registrationCta($season)); ?></a>
@@ -189,9 +220,33 @@ $newsSection = static function () use ($part, $year, $pinned, $plain): void {
 
 	<section class="tj-section" aria-labelledby="people-heading">
 		<?php $part('section-heading', ['anchor' => 'lide', 'id' => 'people-heading', 'title' => 'Lidé, kteří tábor tvoří', 'lead' => 'Mnozí z nás sem kdysi jezdili jako děti. Dnes tábor vedeme, fotíme a vaříme na něm. Klikněte na kohokoli a přečtěte si o něm víc.']); ?>
+		<?php // The cooks share one page, so they are one ordinary tile in the kitchen's place in the team order: their portraits fill its frame two by two (an odd count gives the first one a whole row) and zoom as one picture. The line below the title names the chef; everyone is in the dialog.
+		$kitchenTile = static function (): void {
+			if (! ($kitchen = Home::kitchen()) || ! $kitchen['cooks']) {
+				return;
+			} ?>
+					<li class="tj:min-w-0">
+						<a class="tj:group tj:block tj:text-inherit tj:no-underline" href="<?php echo esc_url($kitchen['url']); ?>" data-sequence-title="<?php echo esc_attr($kitchen['title']); ?>">
+							<span class="tj-frame tj:relative tj:aspect-4/5">
+								<span class="tj:absolute tj:inset-0 tj:grid tj:auto-rows-[minmax(0,1fr)] tj:grid-cols-2 tj:transition-transform tj:duration-450 tj:ease-(--tj-ease-out) tj:group-hover:scale-[1.04] tj:[&_img]:transform-none! <?php echo count($kitchen['cooks']) % 2 ? 'tj:[&_img:first-child]:col-span-2' : ''; ?>">
+									<?php foreach ($kitchen['cooks'] as [$photo]) {
+										echo wp_get_attachment_image($photo, 'medium', false, ['loading' => 'lazy', 'alt' => '']);
+									} ?>
+								</span>
+							</span>
+							<span class="tj-person-name tj:mt-[.6rem] tj:block tj:leading-[1.25] tj:font-bold tj:transition-colors tj:duration-150 tj:group-hover:text-link"><?php echo esc_html($kitchen['title']); ?></span>
+							<span class="tj:block tj:text-[.9rem] tj:leading-[1.35] tj:text-muted">Áda a spol.</span>
+						</a>
+					</li>
+		<?php }; ?>
 		<?php if ($people = Home::people()) : ?>
 			<ul class="tj-flow tj-tilt tj:m-0 tj:mt-10 tj:grid tj:list-none tj:grid-cols-3 tj:gap-x-3 tj:gap-y-6 tj:p-0 tj:max-sm:text-[.85rem] tj:sm:gap-x-5 tj:sm:gap-y-8 tj:md:grid-cols-4 tj:lg:grid-cols-6" data-dialog-sequence>
-				<?php foreach ($people as $post) :
+				<?php $kitchenShown = false;
+				foreach ($people as $post) :
+					if (! $kitchenShown && Home::group($post) > Home::KITCHEN_GROUP) {
+						$kitchenTile();
+						$kitchenShown = true;
+					}
 					$person = Home::person($post);
 					if ($person['initials'] === null) : ?>
 						<li class="tj:grid tj:min-w-0 tj:place-items-center tj:rounded-2xl tj:border tj:border-dashed tj:border-ink/25 tj:p-3 tj:text-center tj:font-semibold tj:text-muted"><?php echo esc_html($person['name']); ?></li>
@@ -210,23 +265,10 @@ $newsSection = static function () use ($part, $year, $pinned, $plain): void {
 							<?php if ($person['role']) : ?><span class="tj:block tj:text-[.9rem] tj:leading-[1.35] tj:text-muted"><?php echo esc_html($person['role']); ?></span><?php endif; ?>
 						</a>
 					</li>
-				<?php endforeach; ?>
-				<?php // The cooks share one page, so they are one ordinary tile at the end: their portraits fill its frame two by two (an odd count gives the first one a whole row) and zoom as one picture. The line below the title names the chef; everyone is in the dialog. ?>
-				<?php if (($kitchen = Home::kitchen()) && $kitchen['cooks']) : ?>
-					<li class="tj:min-w-0">
-						<a class="tj:group tj:block tj:text-inherit tj:no-underline" href="<?php echo esc_url($kitchen['url']); ?>" data-sequence-title="<?php echo esc_attr($kitchen['title']); ?>">
-							<span class="tj-frame tj:relative tj:aspect-4/5">
-								<span class="tj:absolute tj:inset-0 tj:grid tj:auto-rows-[minmax(0,1fr)] tj:grid-cols-2 tj:transition-transform tj:duration-450 tj:ease-(--tj-ease-out) tj:group-hover:scale-[1.04] tj:[&_img]:transform-none! <?php echo count($kitchen['cooks']) % 2 ? 'tj:[&_img:first-child]:col-span-2' : ''; ?>">
-									<?php foreach ($kitchen['cooks'] as [$photo]) {
-										echo wp_get_attachment_image($photo, 'medium', false, ['loading' => 'lazy', 'alt' => '']);
-									} ?>
-								</span>
-							</span>
-							<span class="tj-person-name tj:mt-[.6rem] tj:block tj:leading-[1.25] tj:font-bold tj:transition-colors tj:duration-150 tj:group-hover:text-link"><?php echo esc_html($kitchen['title']); ?></span>
-							<span class="tj:block tj:text-[.9rem] tj:leading-[1.35] tj:text-muted">Áda a spol.</span>
-						</a>
-					</li>
-				<?php endif; ?>
+				<?php endforeach;
+				if (! $kitchenShown) {
+					$kitchenTile();
+				} ?>
 			</ul>
 		<?php else : ?>
 			<p class="tj-lead">Představení týmu brzy doplníme.</p>
@@ -265,10 +307,6 @@ $newsSection = static function () use ($part, $year, $pinned, $plain): void {
 	<section class="tj-section tj:text-on-night tj:[--tj-band:var(--tj-color-night)] tj:[--tj-play:2.75rem]" aria-labelledby="archive-heading" data-post-content-url="<?php echo esc_url(Home::postContentUrl()); ?>">
 		<?php $part('section-heading', ['anchor' => 'minule-rocniky', 'id' => 'archive-heading', 'title' => 'Minulé ročníky', 'lead' => 'Každý rok jiný příběh. Pusťte si trailer a přečtěte si, jak to tehdy dopadlo.']); ?>
 		<div class="tj:relative tj:left-[calc(50%-50vw)] tj:mt-9 tj:w-screen">
-		<button class="tj:absolute tj:top-1/2 tj:right-3 tj:z-1 tj:grid tj:size-11 tj:-translate-y-1/2 tj:cursor-pointer tj:place-items-center tj:rounded-full tj:border-0 tj:bg-night tj:text-on-night tj:shadow-[0_0_0_1.5px_var(--tj-color-on-night-muted)] tj:nojs:hidden tj:motion-reduce:hidden" type="button" data-ticker-toggle aria-pressed="false" aria-label="Zastavit běžící názvy ročníků">
-			<span class="tj:flex tj:gap-[.25rem] tj:in-aria-pressed:hidden" aria-hidden="true"><span class="tj:h-[.9rem] tj:w-[.25rem] tj:rounded-[1px] tj:bg-current"></span><span class="tj:h-[.9rem] tj:w-[.25rem] tj:rounded-[1px] tj:bg-current"></span></span>
-			<svg class="tj:hidden tj:size-[.9rem] tj:in-aria-pressed:block" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 1.2v9.6a.6.6 0 0 0 .92.5l7.5-4.8a.6.6 0 0 0 0-1L2.92.7A.6.6 0 0 0 2 1.2Z" fill="currentColor"/></svg>
-		</button>
 		<div class="tj-ticker tj:font-film tj:text-[clamp(1.9rem,4vw,3rem)] tj:leading-none tj:tracking-[.03em] tj:text-sun tj:uppercase" aria-hidden="true">
 			<?php foreach ([0, 1] as $copy) : ?>
 				<ul>
@@ -279,13 +317,23 @@ $newsSection = static function () use ($part, $year, $pinned, $plain): void {
 			<?php endforeach; ?>
 		</div>
 		</div>
+		<?php // The strip moves by itself, so it has to be stoppable: a small button under its right end, off the titles. ?>
+		<div class="tj:mt-3 tj:flex tj:justify-end tj:nojs:hidden tj:motion-reduce:hidden">
+			<button class="tj-ticker-toggle tj:inline-flex tj:min-h-11 tj:cursor-pointer tj:items-center tj:gap-2 tj:rounded-full tj:border tj:border-on-night-muted/50 tj:bg-transparent tj:px-4 tj:text-[.9rem] tj:font-semibold tj:text-on-night" type="button" data-ticker-toggle aria-pressed="false" aria-label="Zastavit běžící názvy ročníků">
+				<span class="tj:flex tj:gap-[.2rem] tj:in-aria-pressed:hidden" aria-hidden="true"><span class="tj:h-[.75rem] tj:w-[.22rem] tj:rounded-[1px] tj:bg-current"></span><span class="tj:h-[.75rem] tj:w-[.22rem] tj:rounded-[1px] tj:bg-current"></span></span>
+				<svg class="tj:hidden tj:size-[.75rem] tj:in-aria-pressed:block" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 1.2v9.6a.6.6 0 0 0 .92.5l7.5-4.8a.6.6 0 0 0 0-1L2.92.7A.6.6 0 0 0 2 1.2Z" fill="currentColor"/></svg>
+				<span class="tj:in-aria-pressed:hidden">Zastavit</span><span class="tj:hidden tj:in-aria-pressed:inline">Spustit</span>
+			</button>
+		</div>
+		<?php // Every card spans two half columns, so the cards of a last row that is not full sit in the middle of it (centre: the classes in $lastRow), not at the left edge. ?>
 		<?php // Phones show the six latest seasons; the button reveals the rest and hides it again (a shared "#rocnik-…" link reveals it too). ?>
-		<ul class="tj-flow tj-tilt tj:m-0 tj:mt-10 tj:grid tj:list-none tj:grid-cols-2 tj:gap-x-5 tj:gap-y-8 tj:p-0 tj:md:grid-cols-3 tj:lg:grid-cols-4" id="rocniky" data-seasons data-dialog-sequence>
+		<?php $lastRow = 'tj:max-md:[&:nth-child(2n+1):last-child]:[grid-column:2/span_2] tj:md:max-lg:[&:nth-child(3n+1):last-child]:[grid-column:3/span_2] tj:md:max-lg:[&:nth-child(3n+1):nth-last-child(2)]:[grid-column:2/span_2] tj:lg:[&:nth-child(4n+1):last-child]:[grid-column:4/span_2] tj:lg:[&:nth-child(4n+1):nth-last-child(2)]:[grid-column:3/span_2] tj:lg:[&:nth-child(4n+1):nth-last-child(3)]:[grid-column:2/span_2]'; ?>
+		<ul class="tj-flow tj-tilt tj:m-0 tj:mt-10 tj:grid tj:list-none tj:grid-cols-4 tj:gap-x-5 tj:gap-y-8 tj:p-0 tj:md:grid-cols-6 tj:lg:grid-cols-8" id="rocniky" data-seasons data-dialog-sequence>
 			<?php foreach ($pastSeasons as $index => $past) :
 				$dialogId = 'rocnik-' . $past['year'];
 				$title = Home::dashes($past['title']);
 				?>
-				<li class="tj:min-w-0 <?php echo $index >= 6 ? 'tj:max-md:[html.js_[data-seasons]:not(.is-all)_&]:hidden' : ''; ?>">
+				<li class="tj:col-span-2 tj:min-w-0 <?php echo $lastRow; ?> <?php echo $index >= 6 ? 'tj:max-md:[html.js_[data-seasons]:not(.is-all)_&]:hidden' : ''; ?>">
 					<a class="tj:group tj:block tj:text-inherit tj:no-underline" href="#<?php echo esc_attr($dialogId); ?>" data-dialog-open="<?php echo esc_attr($dialogId); ?>" data-sequence-title="<?php echo esc_attr($past['year'] . ' – ' . $title); ?>">
 						<span class="tj-frame tj:relative tj:aspect-video tj:bg-night tj:shadow-deep">
 							<img src="<?php echo esc_url($youtubeThumbnail($past)); ?>" alt="" loading="lazy" width="480" height="270"<?php echo isset($past['thumbnailZoom']) ? ' style="scale:' . esc_attr((string) $past['thumbnailZoom']) . '"' : ''; ?>>
@@ -302,10 +350,10 @@ $newsSection = static function () use ($part, $year, $pinned, $plain): void {
 							$player($past, sprintf('Trailer tábora %d: %s', $past['year'], $title));
 							if ($past['posts']) : ?>
 								<h3 class="tj-h3 tj:mt-9 tj:mb-4">Články a fotografie</h3>
-								<div class="tj:border-t tj:border-ink/14" data-exclusive-accordion>
+								<div class="tj-articles tj:border-t tj:border-ink/14" data-exclusive-accordion>
 									<?php foreach ($past['posts'] as $post) : ?>
 										<details class="tj:group tj:scroll-mt-4 tj:border-b tj:border-ink/14" name="<?php echo esc_attr($dialogId . '-articles'); ?>">
-											<summary class="tj:flex tj:min-h-[56px] tj:cursor-pointer tj:list-none tj:items-center tj:gap-4 tj:py-3 tj:transition-colors tj:duration-150 tj:hover:text-link tj:[&::-webkit-details-marker]:hidden tj:after:mr-[.35rem] tj:after:size-[.55rem] tj:after:flex-none tj:after:rotate-45 tj:after:border-r-2 tj:after:border-b-2 tj:after:border-current tj:after:transition-[rotate] tj:after:duration-200 tj:group-open:after:rotate-[-135deg]"><span class="tj:flex-1 tj:leading-[1.3] tj:font-bold"><?php echo esc_html($plain(get_the_title($post))); ?></span><span class="tj:text-[.85rem] tj:whitespace-nowrap tj:text-muted tj:tabular-nums"><?php echo esc_html(get_the_date('j. n. Y', $post)); ?></span></summary>
+											<summary class="tj:flex tj:min-h-[56px] tj:cursor-pointer tj:list-none tj:items-center tj:gap-4 tj:py-3 tj:transition-colors tj:duration-150 tj:hover:text-link tj:[&::-webkit-details-marker]:hidden tj:after:mr-[.35rem] tj:after:size-[.55rem] tj:after:flex-none tj:after:rotate-45 tj:after:border-r-2 tj:after:border-b-2 tj:after:border-current tj:after:transition-[rotate] tj:after:duration-200 tj:group-open:after:rotate-[-135deg]"><span class="tj:flex-1 tj:leading-[1.3] tj:font-bold"><?php echo esc_html($plain(get_the_title($post))); ?></span><span class="tj-article-date tj:text-[.85rem] tj:whitespace-nowrap tj:text-muted tj:tabular-nums"><?php echo esc_html(get_the_date('j. n. Y', $post)); ?></span></summary>
 											<div class="tj-prose tj:pt-1 tj:pb-6 tj:text-[1rem]" data-article-body data-post-id="<?php echo esc_attr((string) $post->ID); ?>">
 												<p class="tj:js:in-[[data-article-body]:not([data-error])]:hidden"><a href="<?php echo esc_url(get_permalink($post)); ?>">Přečíst článek</a></p>
 											</div>
@@ -330,7 +378,7 @@ $newsSection = static function () use ($part, $year, $pinned, $plain): void {
 		// One panel, a shade darker than the band (a white one glared). On a wide screen the facts are one ruled strip above a full-width map; narrower they stack as rows. Phones get two wide buttons in place of the phone and e-mail links, easy to hit with a thumb. The head leader's portrait and name come from his people post and open it.
 		// The organiser's address is in the footer's last line; the social links are in the footer just below.
 		$label = 'tj:text-[.85rem] tj:font-semibold tj:text-muted';
-		$value = 'tj-contact-value tj:font-heading tj:text-[1.25rem] tj:leading-tight tj:font-bold tj:lg:text-[1.15rem] tj:xl:text-[1.25rem]';
+		$value = 'tj:font-heading tj:text-[1.25rem] tj:leading-tight tj:font-bold tj:lg:text-[1.15rem] tj:xl:text-[1.25rem]';
 		$leader = current(array_filter(Home::people(), static fn (WP_Post $post): bool => str_contains($post->post_title, 'hlavní vedoucí'))) ?: null;
 		$leaderName = $leader ? trim(preg_replace('/\s*[„“"][^„“"]*[„“"]/u', '', Home::person($leader)['name'])) : 'Matěj Vašek';
 		$staticMap = Home::staticMap($season);
@@ -341,7 +389,7 @@ $newsSection = static function () use ($part, $year, $pinned, $plain): void {
 			<dl class="tj:m-0 tj:grid tj:divide-y tj:divide-night/12 tj:px-5 tj:sm:grid-cols-2 tj:sm:gap-x-8 tj:sm:px-7 tj:lg:grid-cols-[auto_auto_auto_minmax(0,1fr)] tj:lg:gap-x-0 tj:lg:divide-x tj:lg:divide-y-0 tj:lg:px-0 tj:lg:py-5 tj:[&_dd]:m-0 tj:[&>div]:grid tj:[&>div]:content-center tj:[&>div]:gap-0.5 tj:[&>div]:py-4 tj:lg:[&>div]:px-5 tj:lg:[&>div]:py-1 tj:xl:[&>div]:px-7">
 				<div class="tj:grid-cols-[auto_minmax(0,1fr)] tj:gap-x-3.5! tj:sm:col-span-full tj:lg:col-span-1">
 					<dt class="<?php echo $label; ?> tj:col-start-2 tj:self-end">Hlavní vedoucí</dt>
-					<dd class="tj-contact-value tj:col-start-2 tj:self-start tj:font-heading tj:text-[1.3rem] tj:leading-tight tj:font-extrabold tj:whitespace-nowrap">
+					<dd class="tj:col-start-2 tj:self-start tj:font-heading tj:text-[1.3rem] tj:leading-tight tj:font-extrabold tj:whitespace-nowrap">
 						<?php if ($leader) : ?><a class="tj-link" href="<?php echo esc_url(get_permalink($leader)); ?>"><?php echo esc_html($leaderName); ?></a><?php else : echo esc_html($leaderName); endif; ?>
 					</dd>
 					<?php if ($leader && has_post_thumbnail($leader)) : ?>
@@ -359,8 +407,8 @@ $newsSection = static function () use ($part, $year, $pinned, $plain): void {
 				<div class="tj:sm:hidden!">
 					<dt class="tj:sr-only">Telefon a e-mail</dt>
 					<dd class="tj:grid tj:gap-2.5">
-						<a class="tj-btn tj:w-full" href="<?php echo esc_attr(Home::PHONE_URI); ?>"><?php echo $icon('<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/>'); // phpcs:ignore WordPress.Security.EscapeOutput -- static SVG ?>Zavolat <?php echo esc_html(str_replace(' ', "\u{00A0}", Home::PHONE)); ?></a>
-						<a class="tj-btn tj-btn-quiet tj:w-full" href="mailto:<?php echo esc_attr($email); ?>"><?php echo $icon('<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/>'); // phpcs:ignore WordPress.Security.EscapeOutput -- static SVG ?><?php echo esc_html($email); ?></a>
+						<a class="tj-contact-btn tj-btn tj:w-full" href="<?php echo esc_attr(Home::PHONE_URI); ?>"><?php echo $icon('<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/>'); // phpcs:ignore WordPress.Security.EscapeOutput -- static SVG ?>Zavolat <?php echo esc_html(str_replace(' ', "\u{00A0}", Home::PHONE)); ?></a>
+						<a class="tj-contact-btn tj-btn tj-btn-quiet tj:w-full" href="mailto:<?php echo esc_attr($email); ?>"><?php echo $icon('<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/>'); // phpcs:ignore WordPress.Security.EscapeOutput -- static SVG ?><?php echo esc_html($email); ?></a>
 					</dd>
 				</div>
 				<div class="tj:sm:col-span-full tj:lg:col-span-1">

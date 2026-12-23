@@ -229,9 +229,11 @@ Once the association is registered in the register (spolkový rejstřík), the a
 - the same controller change in Podmínky přihlášky if it names the organiser, and in the e-mail footers if they show it;
 - update `ZASADY-OCHRANY-OSOBNICH-UDAJU.md` and this section.
 
-## Informace pro rodiče and the binding reservation (7. 12. 2026; on stage the same day, not yet on production)
+## Informace pro rodiče and the binding reservation (7. 12. 2026; on stage the same day, on production 8. 12. 2026)
 
 Page `informace-pro-rodice` (ID 289) was checked section by section against this year's binding reservation. The section "Documents frozen until the association's forms" above must already be on the target (it is on stage and production since 6. 12. 2026). Local baseline: `pre-parents-reservation-20261207-161448.sql`.
+
+The ready console script `console/page-289-reservation.js` (next to this skill) does all of it on stage or production: it checks every old text, lists the changes, saves only after a confirm dialog and reads the page back. Production got it on 8. 12. 2026 (the user ran the script in the production admin; the public page was checked afterwards).
 
 Apply as exact old → new replacements on the target's own content, through the REST API from a signed-in page. Report any old text that is not found instead of overwriting the page. The PDF links carry the target's own host, so match their `href` by the path (`/wp-content/uploads/2024/05/zdravotni_zpusobilost.pdf`, `/wp-content/uploads/2020/06/bezinfekcnost_souhlas_rodicu.pdf`) and replace the whole `<a …>…</a>`.
 
@@ -256,3 +258,26 @@ Undo, once the association is registered (together with `$tj-reservation-to-regi
 - Jak to bude s placením: the paragraph from the reservation skill;
 - Co jsme zač: "budeme pořádat" → "pořádáme" (or the association's own wording);
 - update this section.
+
+## Informace pro rodiče: paramedic answer and a stray "a" (8. 12. 2026; on stage and production the same day)
+
+Page 289, both environments, with `console/page-289-bubu-a.js` (same use as the reservation script):
+
+- Kdo se postará…: "stará Miluška Kosková, v posledních letech v tandemu s Janou Bublákovou." → "stará Miluška Kosková." with the name linking to her profile (the only paramedic among the people);
+- Co Vaše dítě na táboře čeká: "posouvají jednotlivé skupiny v ději a směrem" → "… v ději směrem".
+
+"Nejzkušenější harcovník" is intended, not a typo.
+
+## Team order: the profiles' dates (9. 12. 2026)
+
+The homepage team list goes by role groups (hlavní vedoucí, kuchyně, zdravotnice, fotograf, vedoucí; `Home::people()`) and, within a group, oldest date first, so a new profile comes last. The old profiles had hand-set dates of 18. 11. 2018 meant for newest-first, so they were mirrored once (the latest profile time goes to the earliest; the old dates are that mirror back). Local done 9. 12. 2026. Hlavní vedoucí keeps his 2021 date.
+
+Stage and production: upload the theme with the date-ascending order, then run `console/people-order-dates.js` in the admin console (same use as the page 289 scripts: finds the profiles by slug, shows a table, saves after a confirm, reads back). Until the script runs, the leaders show in reverse order. Status: stage and production done 9. 12. 2026 (theme uploaded, 18 dates changed, Emma already matched; homepage order checked against local).
+
+The group comes from the role named first in the title. Elen Cholevová's title became „Elen Cholevová (vedoucí a fotografka)“ (was „fotografka a vedoucí“), local, stage and production, 9. 12. 2026; slug unchanged.
+
+Console scripts here are written for pasting by hand and ask with `window.confirm`. Claude runs them itself in the user's Chrome (`$tj-deploy` section 6) with the confirm stripped, since a dialog freezes the browser extension.
+
+## Packing list year and the climbing title (9. 12. 2026)
+
+Local, stage and production, done 9. 12. 2026 (Claude, REST in the user's Chrome): page `obsah-taboroveho-kufru` „<strong>2026:</strong> Bílé tričko“ → „<strong>2027:</strong> Bílé tričko“ in the red "Extra potřeby" list (the 2027 look shows red-marked lists as a yellow note box); post `horolezectvi` title „Horolezectví“ without the quotes. Change the year again at the next season migration.
