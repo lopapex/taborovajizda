@@ -12,6 +12,9 @@ final class Forms
         'tj_registration_submit' => 'registration',
     ];
 
+    /** The production server itself answers 404 to /odeslat-dotaz/ (it never reaches WordPress), so the form must not use it. */
+    public const PATH = 'odeslat-prihlasku';
+
     private FormResponse $response;
     private RegistrationHandler $registration;
 
@@ -30,11 +33,11 @@ final class Forms
         add_action('template_redirect', [$this, 'routeFormPage'], 0);
     }
 
-    /** The registration form posts to /odeslat-dotaz/ instead of admin-post.php. */
+    /** The registration form posts to /odeslat-prihlasku/ instead of admin-post.php. */
     public function routeFormPage(): void
     {
         $path = wp_parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH);
-        if (! is_string($path) || IndexPermalinks::relativeRequestPath($path) !== 'odeslat-dotaz') {
+        if (! is_string($path) || IndexPermalinks::relativeRequestPath($path) !== self::PATH) {
             return;
         }
 

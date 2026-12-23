@@ -58,7 +58,7 @@ final class Countdown
     {
         $path = trim($path, '/');
 
-        return ($path === 'odeslat-dotaz' && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST')
+        return ($path === Forms\Forms::PATH && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST')
             || ($path === 'e-prihlaska' && (isset($_GET['success']) || isset($_GET['chyba'])));
     }
 

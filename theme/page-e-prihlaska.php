@@ -77,7 +77,7 @@ get_header();
 				<?php endforeach; ?>
 			</ol>
 
-			<form id="eprihlaska" class="tj:group/form tj:grid tj:gap-5" action="<?php echo esc_url(home_url('/odeslat-dotaz/')); ?>" method="post" data-registration-form>
+			<form id="eprihlaska" class="tj:group/form tj:grid tj:gap-5" action="<?php echo esc_url(home_url('/' . \TaborovaJizda\Theme\Forms\Forms::PATH . '/')); ?>" method="post" data-registration-form>
 				<input type="hidden" name="action" value="tj_registration_submit">
 				<?php wp_nonce_field('tj_form_submit', 'tj_nonce'); ?>
 				<p class="tj:m-0 tj:leading-normal tj:text-muted">Pole označená <span class="tj:text-ember">*</span> jsou povinná. <strong class="tj:text-ink">Odeslaná přihláška je závazná</strong>, před odesláním si ji ještě zkontrolujete.</p>

@@ -824,7 +824,7 @@ function initialisePageDialog(): void {
     if (url.origin !== window.location.origin || !url.pathname.startsWith(homePath)) return null;
     // Path relative to the site root, without the "index.php/" of stage permalinks.
     const path = '/' + url.pathname.slice(homePath.length).replace(/^index\.php(?:\/|$)/, '');
-    if (path === '/' || /^\/(?:wp-admin|wp-content|wp-includes|wp-json|feed|category|tag|rocnik|author|page|e-prihlaska|odeslat-dotaz)(?:\/|$)/.test(path) || /\.[a-z0-9]{2,5}$/i.test(path)) return null;
+    if (path === '/' || /^\/(?:wp-admin|wp-content|wp-includes|wp-json|feed|category|tag|rocnik|author|page|e-prihlaska|odeslat-prihlasku)(?:\/|$)/.test(path) || /\.[a-z0-9]{2,5}$/i.test(path)) return null;
     return url;
   };
 
