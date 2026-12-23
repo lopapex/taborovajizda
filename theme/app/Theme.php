@@ -44,6 +44,7 @@ final class Theme
             add_filter('pre_wp_mail', [self::class, 'simulateMail']);
         }
 
+        (new Countdown())->register(); // Temporary, see the class.
         (new Forms())->register();
         (new YouTubeEmbeds())->register();
         (new ContactLinks())->register();
