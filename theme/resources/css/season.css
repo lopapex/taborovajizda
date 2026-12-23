@@ -389,11 +389,34 @@
   transition: background-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s var(--tj-ease-out);
 }
 
+.season-2027 .tj-news-list li:last-child {
+  margin-bottom: 0;
+}
+
 .season-2027 .tj-news-list a::before {
   display: none;
 }
 
-.season-2027 .tj-news-list svg {
+@media (width >= 64rem) {
+  /* The panels' own position would turn the sticky offset into a plain shift down. */
+  .season-2027 .tj-card.tj-news-sticky {
+    position: sticky;
+  }
+
+  /* One to three stories beside the lead one are panels of its height, not rows: the same frame and room inside. */
+  .season-2027 .tj-news-list .tj-news-open {
+    padding: clamp(1.25rem, 2.4vw, 1.9rem);
+    border-width: 3px;
+    box-shadow: 0.3rem 0.3rem 0 var(--tj-ink);
+  }
+
+  .season-2027 .tj-news-open .tj-news-title {
+    margin-top: 0.4rem;
+    font-size: 1.5rem;
+  }
+}
+
+.season-2027 .tj-news-list a > svg {
   right: 0.85rem;
   color: var(--tj-ink);
 }
