@@ -871,8 +871,9 @@
 /*
  * The hero's buttons are the comic's call to action: lettered in Bangers, inked, with a hard shadow in the flag's red
  * (an ink one is lost on the night band). Signing up tilts like the name's arrow and carries an arrow of its own,
- * which flies forward under the pointer; the trailer is a paper-edged panel with a yellow shadow. The header's sign-up
- * button is the same one, smaller and without the arrow, to save room.
+ * which flies forward under the pointer; the trailer is a paper sticker with a yellow shadow, as the social links and
+ * the countdown are, tilted the other way, with a red play sign that moves as the arrow does. The header's sign-up
+ * button is the same one as the hero's, smaller and without the arrow, to save room.
  */
 .season-2027 :is([aria-labelledby="hero-title"], [data-site-header]) .tj-btn {
   min-height: 3.25rem;
@@ -908,10 +909,30 @@
   transition: translate 0.2s var(--tj-ease-out);
 }
 
+/* A size below the sign-up button, which stays the main one. */
 .season-2027 [aria-labelledby="hero-title"] .tj-btn-quiet {
-  border-color: var(--tj-color-on-night);
-  color: var(--tj-color-on-night);
+  min-height: 3rem;
+  border-color: var(--tj-color-surface);
+  padding-inline: 1.2rem;
+  font-size: 1.3rem;
+  background: var(--tj-color-surface);
+  color: var(--tj-color-ink);
   box-shadow: 0.35rem 0.35rem 0 var(--tj-color-sun);
+  rotate: 1deg;
+}
+
+.season-2027 [aria-labelledby="hero-title"] .tj-btn-quiet > svg {
+  width: 1.05rem;
+  height: 1.05rem;
+  margin-top: -0.1rem;
+  color: var(--tj-color-ember);
+  transition: translate 0.2s var(--tj-ease-out), scale 0.2s var(--tj-ease-out);
+}
+
+/* Stacked, the two tilted buttons would touch at a corner. */
+.season-2027 [aria-labelledby="hero-title"] :has(> .tj-btn) {
+  row-gap: 1rem;
+  column-gap: 1.25rem;
 }
 
 .season-2027 [aria-labelledby="hero-title"] .tj-btn:active {
@@ -1210,8 +1231,13 @@ html:has(> body.season-2027) {
   }
 
   .season-2027 [aria-labelledby="hero-title"] .tj-btn-quiet:hover {
-    background: transparent;
+    background: var(--tj-color-surface);
     box-shadow: 0.5rem 0.5rem 0 var(--tj-color-sun);
+  }
+
+  .season-2027 [aria-labelledby="hero-title"] .tj-btn-quiet:hover > svg {
+    scale: 1.15;
+    translate: 0.15rem 0;
   }
 
   .season-2027 [data-site-header] .tj-btn:hover {
@@ -1279,7 +1305,7 @@ html:has(> body.season-2027) {
     transform-origin: 100% 50%;
     animation: tj-arrow-in 0.75s ease-out 0.15s both;
   }
-  /* Right after the arrow lands, the sign-up button pops like a sound effect. */
+  /* Right after the arrow lands, the sign-up button pops like a sound effect; the trailer follows, a beat later. */
   @keyframes tj-pop {
     0% {
       opacity: 0;
@@ -1294,6 +1320,10 @@ html:has(> body.season-2027) {
 
   .season-2027 [aria-labelledby="hero-title"] .tj-btn:not(.tj-btn-quiet) {
     animation: tj-pop 0.42s ease-out 0.85s both;
+  }
+
+  .season-2027 [aria-labelledby="hero-title"] .tj-btn-quiet {
+    animation: tj-pop 0.42s ease-out 1s both;
   }
 }
 
